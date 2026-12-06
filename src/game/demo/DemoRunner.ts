@@ -24,6 +24,7 @@ export class DemoRunner {
   private readonly ctx: DemoContext = { turnedAtStart: 0, staged: -1 };
   private audio: HTMLAudioElement | null = null;
   private audioPlaying = false;
+  private voiceToken = 0;
   finished = false;
   muted = false;
 
@@ -60,6 +61,7 @@ export class DemoRunner {
   finish() {
     this.finished = true;
     this.stopAudio();
+    this.voiceToken++;
     this.session.timeScale = 1;
     const c = this.session.controls;
     c.throttle = 0;
@@ -87,6 +89,7 @@ export class DemoRunner {
 
   dispose() {
     this.stopAudio();
+    if (this.audio) this.audio.src = "";
   }
 
   private enter() {
@@ -99,29 +102,36 @@ export class DemoRunner {
   }
 
   private stopAudio() {
-    if (this.audio) {
-      this.audio.pause();
-      this.audio = null;
-    }
+    if (this.audio) this.audio.pause();
     this.audioPlaying = false;
   }
 
+  /**
+   * One audio element for the whole demo, created and first played from the
+   * "Watch the demo" click. Safari, iOS and the Quest browser only allow sound
+   * started by a tap, but keep allowing an element once it has played, so
+   * every later clip reuses this one rather than making a new player.
+   */
   private playVoice(id: string) {
     this.stopAudio();
-    const url = `/audio/demo/${id}.m4a`;
-    const el = new Audio(url);
+    if (!this.audio) {
+      this.audio = new Audio();
+      this.audio.preload = "auto";
+      this.audio.addEventListener("ended", () => (this.audioPlaying = false));
+      // No file (or the dev server's HTML fallback): play silently with the caption.
+      this.audio.addEventListener("error", () => (this.audioPlaying = false));
+    }
+    const el = this.audio;
     el.muted = this.muted;
-    el.preload = "auto";
-    this.audio = el;
+    el.src = `/audio/demo/${id}.m4a`;
     this.audioPlaying = true;
-    const done = () => {
-      if (this.audio === el) this.audioPlaying = false;
-    };
-    el.addEventListener("ended", done);
-    // No file (or the dev server's HTML fallback): play silently with the caption.
-    el.addEventListener("error", done);
-    void el.play().catch(done);
+    const token = ++this.voiceToken;
+    void el.play().catch(() => {
+      if (token === this.voiceToken) this.audioPlaying = false;
+    });
     // Never hold a step forever if audio stalls.
-    setTimeout(done, 45000);
+    setTimeout(() => {
+      if (token === this.voiceToken) this.audioPlaying = false;
+    }, 45000);
   }
 }
