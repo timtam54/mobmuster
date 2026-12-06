@@ -494,6 +494,7 @@ export const CATTLE_MODEL_URL = "/models/brahman.glb";
 
 /** Rigged saddled horse (idle and walk); see static/models/README.md for credits and licence. */
 export const HORSE_MODEL_URL = "/models/horse.glb";
+export const BIKE_MODEL_URL = "/models/bike.glb";
 
 export interface PanoramaInfo {
   texture: THREE.Texture;

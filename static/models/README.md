@@ -10,3 +10,8 @@
   licensed **CC BY-NC 4.0 (non-commercial)**: fine for private demos, but must be replaced
   (e.g. by the paid WildMesh pack) before any commercial use. Converted to metal/rough
   materials, textures resized to 1K WebP, animations resampled.
+- `bike.glb` — "Honda NXR Bros 2003" by andersonfo on Sketchfab
+  (https://sketchfab.com/3d-models/honda-nxr-bros-2003-2e88ff65e98e4d0c802242bdeccaf28d),
+  licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Textures converted to
+  1K WebP (18 MB → 3.8 MB) and the lights' glass (transmission) effect removed for speed.
+  Attribution must stay in the app credits.

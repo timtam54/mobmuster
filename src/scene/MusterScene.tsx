@@ -1,3 +1,5 @@
+import { Html } from "@react-three/drei";
+import { findGroups } from "@/src/sim/metrics";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { IS_TOUCH } from "@/src/game/device";
 import { useCallback, useState } from "react";
@@ -45,7 +47,16 @@ function Atmosphere({ pano }: { pano: PanoramaInfo | null }) {
  * The 3D paddock. Mount order matters: SimDriver's useFrame runs first, so
  * everything else draws this frame's sim state.
  */
-export function MusterScene({ session, running }: { session: Session; running: boolean }) {
+export function MusterScene({
+  session,
+  running,
+  briefing = false,
+}: {
+  session: Session;
+  running: boolean;
+  /** Opening fly-over: shows where the gate and yards are. */
+  briefing?: boolean;
+}) {
   const [pano, setPano] = useState<PanoramaInfo | null>(null);
   const onPano = useCallback((info: PanoramaInfo) => setPano(info), []);
   return (
@@ -66,7 +77,31 @@ export function MusterScene({ session, running }: { session: Session; running: b
       <Grass session={session} />
       <Cattle herd={session.herd} />
       <Dust herd={session.herd} />
-      <RiderView session={session} lookEnabled={running} />
+      <RiderView session={session} lookEnabled={running} briefing={briefing} />
+      {briefing && <GoalLabels session={session} />}
     </Canvas>
+  );
+}
+
+/** Labels over the gate, the yards and each mob, shown only during the opening fly-over. */
+function GoalLabels({ session }: { session: Session }) {
+  const { gate, yard } = session.world;
+  // The mobs as they stand at the start (they barely move before riding begins).
+  const [mobs] = useState(() => findGroups(session.herd, 12).filter((g) => g.size >= 3));
+  const label = "pointer-events-none whitespace-nowrap rounded-full px-3 py-1 text-sm font-semibold shadow-lg";
+  return (
+    <>
+      <Html position={[gate.x, 3, gate.z]} center>
+        <div className={`${label} bg-amber-500 text-black`}>Open gate</div>
+      </Html>
+      <Html position={[(yard.minX + yard.maxX) / 2, 22, (yard.minZ + yard.maxZ) / 2]} center>
+        <div className={`${label} bg-black/70 text-stone-100`}>Yards: bring them in here</div>
+      </Html>
+      {mobs.map((g, k) => (
+        <Html key={k} position={[g.cx, 10, g.cz]} center>
+          <div className={`${label} bg-black/55 text-xs text-stone-100`}>{g.size} head</div>
+        </Html>
+      ))}
+    </>
   );
 }

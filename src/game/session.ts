@@ -26,6 +26,8 @@ export interface Session {
   controls: RiderControls;
   /** Where the rider is looking relative to the horse (radians); mouse and touch both move it. */
   look: { yaw: number; pitch: number; idle: number };
+  /** The goal was reached and the result shown (riding on to yard the rest doesn't show it again). */
+  finished: boolean;
   /** Total time simulated, seconds. */
   elapsed: number;
   /** Fraction of a sim step left over, for render interpolation if needed. */
@@ -54,6 +56,7 @@ export function createSession(
     riderState: startNearMob(world, herd),
     controls: { throttle: 0, brake: 0, steer: 0 },
     look: { yaw: 0, pitch: LOOK_PITCH, idle: 0 },
+    finished: false,
     elapsed: 0,
     accumulator: 0,
     timeScale: 1,

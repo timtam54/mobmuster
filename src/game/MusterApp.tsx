@@ -7,6 +7,7 @@ import { Coach, CoachVoice, mobMood, side, type MobMood } from "./coach";
 import { DemoRunner, type DemoView } from "./demo/DemoRunner";
 import { DEMO_HERD, DEMO_SEED } from "./demo/demoScript";
 import { GuidePopup } from "./GuidePopup";
+import { goalCount, goalReached, musterResult, type MusterResult } from "./goal";
 import { InstallPrompt } from "./InstallPrompt";
 import { CoachSwitch, type CoachMode } from "./CoachSwitch";
 import { markOnboardingSeen, Onboarding, onboardingSeen, type OnboardStep } from "./Onboarding";
@@ -52,6 +53,8 @@ export default function MusterApp() {
   const [coachMode, setCoachModeState] = useState<CoachMode>(loadCoachMode);
   const coachModeRef = useRef<CoachMode>(coachMode);
   const [onboard, setOnboard] = useState<OnboardStep | null>(null);
+  const [briefing, setBriefing] = useState(false);
+  const [result, setResult] = useState<MusterResult | null>(null);
   const [coachVoice] = useState(() => new CoachVoice());
   const [tip, setTip] = useState<{ text: string; until: number } | null>(null);
   const [demo, setDemo] = useState<DemoRunner | null>(null);
@@ -63,13 +66,8 @@ export default function MusterApp() {
 
   useKeyboardControls(session.controls, running && !demo);
 
-  const start = useCallback(() => {
-    // First ride in this browser: the two welcome cards come first. Riding
-    // (and the mouse lock) starts from their last OK click.
-    if (!onboardingSeen()) {
-      setOnboard("ride");
-      return;
-    }
+  /** Actually start riding. Called from a click, so audio and the mouse lock are allowed. */
+  const beginRide = useCallback(() => {
     setRunning(true);
     // Unlock audio from this click so Clancy's tips can play later (Safari / Quest).
     coachVoice.unlock();
@@ -79,6 +77,28 @@ export default function MusterApp() {
     canvas?.requestPointerLock?.()?.catch?.(() => {});
   }, [coachVoice]);
 
+  /**
+   * The Ride button. A fresh muster opens with the briefing (fly-over and the
+   * job); the first ride in this browser then shows the two welcome cards.
+   */
+  const start = useCallback(() => {
+    if (session.elapsed === 0 && !briefing) {
+      setBriefing(true);
+      return;
+    }
+    if (!onboardingSeen()) {
+      setOnboard("ride");
+      return;
+    }
+    beginRide();
+  }, [session, briefing, beginRide]);
+
+  const endBriefing = useCallback(() => {
+    setBriefing(false);
+    if (!onboardingSeen()) setOnboard("ride");
+    else beginRide();
+  }, [beginRide]);
+
   const nextOnboard = useCallback(() => {
     if (onboard === "ride") {
       setOnboard("coach");
@@ -86,10 +106,13 @@ export default function MusterApp() {
     }
     setOnboard(null);
     markOnboardingSeen();
-    start();
-  }, [onboard, start]);
+    beginRide();
+  }, [onboard, beginRide]);
 
-  const switchRider = (kind: RiderKind) => setSession(createSession(kind));
+  const switchRider = (kind: RiderKind) => {
+    setResult(null);
+    setSession(createSession(kind));
+  };
 
   const startDemo = useCallback(() => {
     const s = createSession("horse", DEMO_SEED, DEMO_HERD);
@@ -195,6 +218,14 @@ export default function MusterApp() {
         mood: mobMood(session),
       });
 
+      // The goal: enough of them in the yards. Stop and show how it went.
+      if (!session.driver && !session.finished && goalReached(session)) {
+        session.finished = true;
+        if (document.pointerLockElement) document.exitPointerLock();
+        setRunning(false);
+        setResult(musterResult(session));
+      }
+
       if (coachModeRef.current !== "off" && session.elapsed > 0 && !session.driver) {
         const t = coach.update(session, 0.2);
         if (t) {
@@ -228,11 +259,12 @@ export default function MusterApp() {
       ref={shellRef}
       className="relative h-screen w-full overflow-hidden bg-black font-sans text-stone-100"
     >
-      <MusterScene key={session.id} session={session} running={running} />
+      <MusterScene key={session.id} session={session} running={running} briefing={briefing} />
 
       <div className="pointer-events-none absolute left-4 top-4 rounded-lg bg-black/45 px-4 py-3 text-sm leading-6 backdrop-blur-sm">
         <div className="text-lg font-semibold">
           Yarded {hud?.yarded ?? 0} / {hud?.total ?? session.herd.count}
+          <span className="ml-2 text-xs font-normal text-stone-400">goal {goalCount(session)}</span>
         </div>
         <div className="tabular-nums">
           {formatTime(hud?.elapsed ?? 0)} · {hud?.kmh.toFixed(0) ?? 0} km/h
@@ -399,7 +431,24 @@ export default function MusterApp() {
         <CoachSwitch mode={coachMode} onChange={setCoachMode} showKeys={!IS_TOUCH} highlight={onboard === "coach"} />
       )}
 
-      {!running && !onboard && (
+      {briefing && <Briefing session={session} onGo={endBriefing} />}
+
+      {result && (
+        <Result
+          result={result}
+          onAgain={() => switchRider(session.riderKind)}
+          onKeepRiding={() => {
+            setResult(null);
+            beginRide();
+          }}
+          onDemo={() => {
+            setResult(null);
+            startDemo();
+          }}
+        />
+      )}
+
+      {!running && !onboard && !briefing && !result && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/35">
           <div className="w-[min(92vw,420px)] rounded-2xl bg-[#25231e]/90 p-6 text-center shadow-2xl">
             <h1 className="text-2xl font-semibold">Mustering Demo</h1>
@@ -558,4 +607,93 @@ function loadCoachMode(): CoachMode {
     // Storage blocked: use the default.
   }
   return "voice";
+}
+
+/** The job, shown over the opening fly-over. */
+function Briefing({ session, onGo }: { session: Session; onGo: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        onGo();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onGo]);
+  const total = session.herd.count;
+  return (
+    <div className="absolute bottom-16 left-1/2 z-30 w-[min(92vw,520px)] -translate-x-1/2 rounded-2xl bg-[#25231e]/90 p-6 text-stone-100 shadow-2xl backdrop-blur-sm">
+      <div className="text-xs font-semibold uppercase tracking-wider text-amber-400">Your muster</div>
+      <p className="mt-2 text-[15px] leading-6">
+        There are <b>{total} head</b> in this paddock, cows, calves and weaners, scattered in mobs. Gather them into one
+        mob, settle them, and walk them quietly through the <b>open gate</b> into the <b>yards</b>.
+      </p>
+      <p className="mt-2 text-sm leading-6 text-stone-300">
+        Done when <b>{goalCount(session)}</b> are yarded. You're scored on how quietly you do it: blow-outs happen, but
+        don't chase them.
+      </p>
+      <button
+        onClick={onGo}
+        className="mt-4 w-full rounded-full bg-amber-500 py-2.5 font-semibold text-black hover:bg-amber-400"
+      >
+        Let's go
+      </button>
+    </div>
+  );
+}
+
+/** End of the muster: how it went, in Clancy's terms. */
+function Result({
+  result,
+  onAgain,
+  onKeepRiding,
+  onDemo,
+}: {
+  result: MusterResult;
+  onAgain: () => void;
+  onKeepRiding: () => void;
+  onDemo: () => void;
+}) {
+  const rows: [string, string][] = [
+    ["Yarded", `${result.yarded} / ${result.total}`],
+    ["Time", formatTime(result.seconds)],
+    ["Blew out", String(result.blownOut)],
+    ["Brought back", String(result.broughtBack)],
+    ["Chased away", String(result.chased)],
+  ];
+  return (
+    <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/45 p-4">
+      <div className="w-[min(92vw,440px)] rounded-2xl bg-[#25231e]/95 p-6 text-center text-stone-100 shadow-2xl">
+        <div className="text-xs font-semibold uppercase tracking-wider text-amber-400">Muster complete</div>
+        <div className="mt-2 text-3xl tracking-widest text-amber-400" aria-label={`${result.stars} out of 3 stars`}>
+          {"★".repeat(result.stars)}
+          <span className="text-stone-600">{"★".repeat(3 - result.stars)}</span>
+        </div>
+        <p className="mt-3 text-[15px] leading-6 text-stone-200">{result.verdict}</p>
+        <dl className="mx-auto mt-4 grid max-w-xs grid-cols-2 gap-x-6 gap-y-1 text-left text-sm">
+          {rows.map(([k, v]) => (
+            <div key={k} className="contents">
+              <dt className="text-stone-400">{k}</dt>
+              <dd className="text-right font-semibold tabular-nums">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <button
+          onClick={onAgain}
+          className="mt-6 w-full rounded-full bg-amber-500 py-2.5 font-semibold text-black hover:bg-amber-400"
+        >
+          Muster again
+        </button>
+        <div className="mt-2 flex gap-2">
+          <button onClick={onKeepRiding} className="flex-1 rounded-full bg-stone-700 py-2 text-sm font-semibold hover:bg-stone-600">
+            Yard the rest
+          </button>
+          <button onClick={onDemo} className="flex-1 rounded-full bg-stone-700 py-2 text-sm font-semibold hover:bg-stone-600">
+            Watch Clancy's demo
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }

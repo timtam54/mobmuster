@@ -4,8 +4,9 @@ import * as THREE from "three";
 import { lookBy, recentreLook, type Session } from "@/src/game/session";
 import { RIDERS } from "@/src/riders";
 import { gaitFor } from "@/src/riders/horse";
+import { loadBike, type BikeModel } from "./bikeModel";
 import { loadHorse, type HorseModel } from "./horse/horseModel";
-import { BIKE_COLOUR, bikeForeGeometry, HORSE_MODEL_URL, horseForeGeometry } from "./models";
+import { BIKE_COLOUR, BIKE_MODEL_URL, bikeForeGeometry, HORSE_MODEL_URL, horseForeGeometry } from "./models";
 
 const MOUSE_SENSITIVITY = 0.0022;
 const WHEEL_SENSITIVITY = 0.003;
@@ -13,6 +14,8 @@ const WHEEL_SENSITIVITY = 0.003;
 // Load once per page; later musters reuse it.
 let horsePromise: Promise<HorseModel> | null = null;
 const getHorse = () => (horsePromise ??= loadHorse(HORSE_MODEL_URL));
+let bikePromise: Promise<BikeModel> | null = null;
+const getBike = () => (bikePromise ??= loadBike(BIKE_MODEL_URL));
 
 /**
  * First-person desktop view from the saddle (or bike seat). The camera sits
@@ -24,29 +27,47 @@ const getHorse = () => (horsePromise ??= loadHorse(HORSE_MODEL_URL));
  * Uses the rigged horse model when it loads, with the procedural horse as
  * the fallback (and for the moment while it loads).
  */
-export function RiderView({ session, lookEnabled }: { session: Session; lookEnabled: boolean }) {
+export function RiderView({
+  session,
+  lookEnabled,
+  briefing = false,
+}: {
+  session: Session;
+  lookEnabled: boolean;
+  /** Play the opening fly-over: the paddock, then the gate and yards, then down into the saddle. */
+  briefing?: boolean;
+}) {
+  const briefStart = useRef<number | null>(null);
   const camera = useThree((s) => s.camera);
   const gl = useThree((s) => s.gl);
   const foreRef = useRef<THREE.Group>(null);
   const neckRef = useRef<THREE.Mesh>(null);
   const [horse, setHorse] = useState<HorseModel | null>(null);
+  const [bike, setBike] = useState<BikeModel | null>(null);
 
   const kind = session.riderKind;
 
   useEffect(() => {
-    if (kind !== "horse") return;
     let live = true;
-    getHorse().then(
-      (h) => live && setHorse(h),
-      (e) => console.warn("Horse model failed to load; using the procedural horse.", e),
-    );
+    if (kind === "horse") {
+      getHorse().then(
+        (h) => live && setHorse(h),
+        (e) => console.warn("Horse model failed to load; using the procedural horse.", e),
+      );
+    } else {
+      getBike().then(
+        (b) => live && setBike(b),
+        (e) => console.warn("Bike model failed to load; using the procedural bike.", e),
+      );
+    }
     return () => {
       live = false;
     };
   }, [kind]);
 
   const useModel = kind === "horse" && horse !== null;
-  const eye = useModel ? horse.eyeHeight : RIDERS[kind].eyeHeight;
+  const useBikeModel = kind === "bike" && bike !== null;
+  const eye = useModel ? horse.eyeHeight : useBikeModel ? bike.eyeHeight : RIDERS[kind].eyeHeight;
 
   const fore = useMemo(
     () =>
@@ -81,6 +102,12 @@ export function RiderView({ session, lookEnabled }: { session: Session; lookEnab
     camera.position.set(r.x, eye, r.z);
     // Camera looks down -z; the rider faces (sin h, cos h), so add PI.
     camera.rotation.set(session.look.pitch, r.heading + Math.PI + session.look.yaw, 0, "YXZ");
+    if (briefing) {
+      briefStart.current ??= state.clock.elapsedTime;
+      flyOver(camera, session, (state.clock.elapsedTime - briefStart.current) / BRIEFING_SECONDS);
+    } else {
+      briefStart.current = null;
+    }
 
     const g = foreRef.current!;
     g.position.set(r.x, 0, r.z);
@@ -106,7 +133,53 @@ export function RiderView({ session, lookEnabled }: { session: Session; lookEnab
 
   return (
     <group ref={foreRef}>
-      {useModel ? <primitive object={horse.root} /> : <mesh ref={neckRef} geometry={fore.geo} material={fore.mat} />}
+      {useModel ? (
+        <primitive object={horse.root} />
+      ) : useBikeModel ? (
+        <primitive object={bike.root} />
+      ) : (
+        <mesh ref={neckRef} geometry={fore.geo} material={fore.mat} />
+      )}
     </group>
   );
+}
+
+/** Length of the opening fly-over, seconds. */
+export const BRIEFING_SECONDS = 12;
+
+const _from = new THREE.Vector3();
+const _to = new THREE.Vector3();
+const _look = new THREE.Vector3();
+const _lookTo = new THREE.Vector3();
+
+/**
+ * The opening fly-over, t from 0 to 1: high over the whole paddock, across to
+ * the gate and yards, then down into the saddle. The camera already holds the
+ * rider's view, which is the last shot. Only used for the briefing; the ride
+ * itself is always from the saddle.
+ */
+function flyOver(camera: THREE.Camera, session: Session, t: number) {
+  if (t >= 1) return;
+  const w = session.world;
+  const gx = w.gate.x;
+  const gz = w.gate.z;
+  const span = w.paddock.maxZ - w.paddock.minZ;
+  // Rider's own view: where the camera is now, looking where it's looking.
+  const eye = camera.position.clone();
+  const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+  const riderLook = eye.clone().addScaledVector(fwd, 20);
+  const shots: [number, THREE.Vector3, THREE.Vector3][] = [
+    [0, new THREE.Vector3(0, span * 0.5, w.paddock.maxZ + span * 0.12), new THREE.Vector3(0, 0, -span * 0.12)],
+    [0.28, new THREE.Vector3(0, span * 0.45, w.paddock.maxZ), new THREE.Vector3(0, 0, -span * 0.2)],
+    [0.55, new THREE.Vector3(gx + 60, 55, gz + 70), new THREE.Vector3(gx, 0, gz - 15)],
+    [0.7, new THREE.Vector3(gx + 50, 45, gz + 60), new THREE.Vector3(gx, 0, gz - 15)],
+    [1, eye, riderLook],
+  ];
+  let k = 0;
+  while (k < shots.length - 2 && t > shots[k + 1][0]) k++;
+  const [t0, p0, l0] = shots[k];
+  const [t1, p1, l1] = shots[k + 1];
+  const u = THREE.MathUtils.smootherstep((t - t0) / (t1 - t0), 0, 1);
+  camera.position.copy(_from.copy(p0).lerp(_to.copy(p1), u));
+  camera.lookAt(_look.copy(l0).lerp(_lookTo.copy(l1), u));
 }

@@ -60,6 +60,8 @@ export interface BreakStats {
   spills: number;
   /** Strays brought back quietly by the rider after they'd settled. */
   fetched: number;
+  /** Bolters the rider chased away (got on their tail instead of letting them settle). */
+  chased: number;
 }
 
 export interface BreakawayState {
@@ -119,7 +121,7 @@ export function createBreakawayState(n: number): BreakawayState {
     ovZ: f32(),
     ovSpeed: f32(),
     events: [],
-    stats: { breaks: 0, turned: 0, escaped: 0, settled: 0, spills: 0, fetched: 0 },
+    stats: { breaks: 0, turned: 0, escaped: 0, settled: 0, spills: 0, fetched: 0, chased: 0 },
     buf: new Int32Array(64),
     far: new Int32Array(256),
   };
@@ -368,6 +370,7 @@ export function updateBreakaways(herd: Herd, sources: readonly PressureSource[],
           b.stats.escaped++;
           herd.drive[i] = 0;
           if (chasedAway) {
+            b.stats.chased++;
             // Chased away: still stirred up, and running has worked for it.
             b.tendency[i] = Math.min(1, b.tendency[i] + c.breakEscapeLearn);
             herd.agitation[i] *= 0.8;
