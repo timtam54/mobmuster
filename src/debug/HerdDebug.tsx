@@ -1,0 +1,423 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createBike } from "@/src/riders/bike";
+import { createRiderState, toPressureSource, type RiderControls } from "@/src/riders/types";
+import { cloneConfig, HERD_CONFIG, type HerdConfig } from "@/src/sim/config";
+import { BREAK_ALERT, BREAK_BOLT, BREAK_RETURN } from "@/src/sim/breakaway";
+import { createHerd, stepHerd, TROTTING, GRAZING, type Herd } from "@/src/sim/herd";
+import { measureHerd, type HerdMetrics } from "@/src/sim/metrics";
+import { createWorld, moveWithFences } from "@/src/sim/world";
+
+type ColourMode = "coat" | "state" | "agitation";
+
+const COAT_COLOURS = ["#d8d2c4", "#a5552e", "#3a2f29"];
+const STATE_COLOURS = ["#7a8a5a", "#e0c040", "#e04a2a"];
+
+/** Sliders shown in the tuning panel: [key, min, max, step]. */
+const TUNABLES: [keyof HerdConfig, number, number, number][] = [
+  ["flightRadius", 4, 40, 1],
+  ["balanceAngle", 45, 135, 5],
+  ["driveForwardBias", 0, 1, 0.05],
+  ["walkSpeed", 0.5, 2.5, 0.05],
+  ["runSpeed", 2, 10, 0.5],
+  ["drivePressureGain", 0, 4, 0.1],
+  ["driveDecay", 0, 0.5, 0.01],
+  ["driveContagion", 0, 3, 0.1],
+  ["startQuorum", 0, 1, 0.05],
+  ["agitationGain", 0, 0.3, 0.01],
+  ["agitationSpeedFactor", 0, 4, 0.1],
+  ["agitationCloseFactor", 0, 10, 0.5],
+  ["agitationDecay", 0, 0.3, 0.01],
+  ["agitationContagion", 0, 2, 0.05],
+  ["scatterThreshold", 0.1, 1, 0.05],
+  ["separationWeight", 0, 6, 0.1],
+  ["cohesionWeight", 0, 0.5, 0.01],
+  ["alignmentWeight", 0, 3, 0.05],
+  ["followWeight", 0, 3, 0.05],
+  ["followConeAngle", 10, 90, 5],
+  ["gateFunnelWeight", 0, 6, 0.1],
+  ["breakRate", 0, 1, 0.02],
+  ["breakSettleTime", 10, 400, 10],
+  ["breakJoinChance", 0, 1, 0.05],
+  ["breakHeadOffDistance", 5, 60, 1],
+  ["breakTurnLearn", 0, 1, 0.05],
+  ["breakEscapeLearn", 0, 1, 0.05],
+];
+
+interface Hud {
+  metrics: HerdMetrics;
+  time: number;
+  fps: number;
+  simMs: number;
+  riderKmh: number;
+  breaks: Herd["brk"]["stats"];
+}
+
+export default function HerdDebug() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const configRef = useRef<HerdConfig>(cloneConfig());
+  const herdRef = useRef<Herd | null>(null);
+  const seedRef = useRef(1);
+  const resetRef = useRef<() => void>(() => {});
+  const optsRef = useRef({ paused: false, timeScale: 1, colour: "coat" as ColourMode, zones: false, follow: false });
+
+  const [hud, setHud] = useState<Hud | null>(null);
+  const [opts, setOpts] = useState(optsRef.current);
+  const [, forceRender] = useState(0);
+  const [copied, setCopied] = useState(false);
+
+  const updateOpts = useCallback((patch: Partial<typeof opts>) => {
+    optsRef.current = { ...optsRef.current, ...patch };
+    setOpts(optsRef.current);
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current!;
+    const ctx = canvas.getContext("2d")!;
+    const world = createWorld();
+    const bike = createBike();
+    let rider = createRiderState();
+    const keys = new Set<string>();
+    let raf = 0;
+    let last = performance.now();
+    let frames = 0;
+    let fpsTimer = 0;
+    let fps = 0;
+    let simMs = 0;
+    let zoom = 1;
+
+    const reset = () => {
+      herdRef.current = createHerd(configRef.current, world, seedRef.current);
+      // Start at the gate end of the paddock, facing the mob.
+      rider = createRiderState(0, world.paddock.minZ + 30, 0);
+    };
+    resetRef.current = reset;
+    reset();
+
+    const onKey = (e: KeyboardEvent, down: boolean) => {
+      if ((e.target as HTMLElement)?.tagName === "INPUT") return;
+      const k = e.key.toLowerCase();
+      if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
+      if (down) keys.add(k);
+      else keys.delete(k);
+      if (!down) return;
+      if (k === "r") {
+        seedRef.current++;
+        reset();
+      } else if (k === "p") updateOpts({ paused: !optsRef.current.paused });
+      else if (k === "f") updateOpts({ follow: !optsRef.current.follow });
+      else if (k === "z") updateOpts({ zones: !optsRef.current.zones });
+      else if (k === "1" || k === "2" || k === "4") updateOpts({ timeScale: Number(k) });
+    };
+    const kd = (e: KeyboardEvent) => onKey(e, true);
+    const ku = (e: KeyboardEvent) => onKey(e, false);
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      zoom = Math.min(8, Math.max(1, zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+    };
+    window.addEventListener("keydown", kd);
+    window.addEventListener("keyup", ku);
+    canvas.addEventListener("wheel", onWheel, { passive: false });
+
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      frames++;
+      fpsTimer += dt;
+      const o = optsRef.current;
+      const herd = herdRef.current!;
+
+      if (!o.paused) {
+        const controls: RiderControls = {
+          throttle: keys.has("w") || keys.has("arrowup") ? 1 : 0,
+          brake: keys.has("s") || keys.has("arrowdown") || keys.has(" ") ? 1 : 0,
+          steer: (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0),
+        };
+        const t0 = performance.now();
+        for (let s = 0; s < o.timeScale; s++) {
+          const px = rider.x;
+          const pz = rider.z;
+          bike.step(rider, controls, dt);
+          const moved = moveWithFences(world, px, pz, rider.x, rider.z, 1);
+          if (moved.x === px && moved.z === pz && (rider.x !== px || rider.z !== pz)) rider.speed = 0;
+          rider.x = moved.x;
+          rider.z = moved.z;
+          stepHerd(herd, [toPressureSource(rider, bike)], dt);
+        }
+        simMs = simMs * 0.9 + (performance.now() - t0) * 0.1;
+      }
+
+      draw(ctx, canvas, world, herd, rider, o, zoom);
+
+      if (fpsTimer >= 0.25) {
+        fps = frames / fpsTimer;
+        frames = 0;
+        fpsTimer = 0;
+        setHud({ metrics: measureHerd(herd), time: herd.time, fps, simMs, riderKmh: Math.abs(rider.speed) * 3.6, breaks: { ...herd.brk.stats } });
+      }
+    };
+    raf = requestAnimationFrame(frame);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("keydown", kd);
+      window.removeEventListener("keyup", ku);
+      canvas.removeEventListener("wheel", onWheel);
+    };
+  }, [updateOpts]);
+
+  const cfg = configRef.current;
+  const changed = (Object.keys(cfg) as (keyof HerdConfig)[]).filter(
+    (k) => JSON.stringify(cfg[k]) !== JSON.stringify(HERD_CONFIG[k]),
+  );
+
+  const copyConfig = () => {
+    const diff = Object.fromEntries(changed.map((k) => [k, cfg[k]]));
+    void navigator.clipboard?.writeText(JSON.stringify(diff, null, 2));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
+  const m = hud?.metrics;
+  const largest = m?.groups[0];
+
+  return (
+    <div className="flex h-screen w-full overflow-hidden bg-[#2b2a24] font-mono text-xs text-stone-200">
+      <div className="relative flex-1">
+        <canvas ref={canvasRef} className="block h-full w-full" />
+        <div className="pointer-events-none absolute left-3 top-3 space-y-0.5 rounded bg-black/60 p-3 leading-5">
+          <div className="text-sm font-bold">
+            Yarded {m?.yarded ?? 0} / {m?.total ?? 0} &nbsp; {formatTime(hud?.time ?? 0)}
+          </div>
+          <div>
+            Rider {hud?.riderKmh.toFixed(0) ?? 0} km/h &nbsp; {hud?.fps.toFixed(0)} fps &nbsp; sim{" "}
+            {hud?.simMs.toFixed(2)} ms
+          </div>
+          <div>
+            grazing {m?.grazing} · walking {m?.walking} · trotting {m?.trotting}
+          </div>
+          <div>
+            agitation mean {m?.meanAgitation.toFixed(2)} max {m?.maxAgitation.toFixed(2)}
+          </div>
+          <div>
+            groups {m?.groups.length}: {m?.groups.slice(0, 6).map((g) => g.size).join(", ")}
+            {(m?.groups.length ?? 0) > 6 ? " …" : ""}
+          </div>
+          <div>
+            breakaways {hud?.breaks.breaks ?? 0} · turned {hud?.breaks.turned ?? 0} · got away {hud?.breaks.escaped ?? 0} ·
+            defused {hud?.breaks.settled ?? 0}
+          </div>
+          <div>
+            largest group length:width {largest?.elongation.toFixed(1)}
+            {largest && largest.elongation > 4 ? " (strung out)" : ""}
+          </div>
+          {opts.paused && <div className="text-amber-300">PAUSED</div>}
+        </div>
+        <div className="pointer-events-none absolute bottom-3 left-3 rounded bg-black/60 p-3 leading-5 text-stone-300">
+          W/S or ↑/↓ throttle/brake · A/D or ←/→ steer · R new herd · P pause · F follow · Z flight zones · 1/2/4
+          speed · wheel zoom
+        </div>
+      </div>
+
+      <aside className="w-72 shrink-0 overflow-y-auto border-l border-stone-700 bg-[#1f1e1a] p-3">
+        <div className="mb-3 flex flex-wrap gap-1">
+          {(["coat", "state", "agitation"] as ColourMode[]).map((c) => (
+            <button
+              key={c}
+              onClick={() => updateOpts({ colour: c })}
+              className={`rounded px-2 py-1 ${opts.colour === c ? "bg-amber-600 text-black" : "bg-stone-700"}`}
+            >
+              {c}
+            </button>
+          ))}
+          <button
+            onClick={() => updateOpts({ zones: !opts.zones })}
+            className={`rounded px-2 py-1 ${opts.zones ? "bg-amber-600 text-black" : "bg-stone-700"}`}
+          >
+            zones
+          </button>
+          <button
+            onClick={() => updateOpts({ follow: !opts.follow })}
+            className={`rounded px-2 py-1 ${opts.follow ? "bg-amber-600 text-black" : "bg-stone-700"}`}
+          >
+            follow
+          </button>
+        </div>
+        <div className="mb-3 flex gap-1">
+          <button
+            className="rounded bg-stone-700 px-2 py-1"
+            onClick={() => {
+              seedRef.current++;
+              resetRef.current();
+            }}
+          >
+            new herd
+          </button>
+          <button className="rounded bg-stone-700 px-2 py-1" onClick={() => resetRef.current()}>
+            restart
+          </button>
+          <button
+            className="rounded bg-stone-700 px-2 py-1"
+            onClick={() => {
+              Object.assign(configRef.current, cloneConfig());
+              forceRender((n) => n + 1);
+            }}
+          >
+            defaults
+          </button>
+        </div>
+        <div className="mb-2 text-stone-400">Tuning (live)</div>
+        {TUNABLES.map(([key, min, max, step]) => (
+          <label key={key} className="mb-2 block">
+            <div className="flex justify-between">
+              <span className={changed.includes(key) ? "text-amber-400" : ""}>{key}</span>
+              <span>{String(cfg[key])}</span>
+            </div>
+            <input
+              type="range"
+              min={min}
+              max={max}
+              step={step}
+              value={cfg[key] as number}
+              onChange={(e) => {
+                (configRef.current[key] as number) = Number(e.target.value);
+                forceRender((n) => n + 1);
+              }}
+              className="w-full accent-amber-500"
+            />
+          </label>
+        ))}
+        <button className="mt-2 w-full rounded bg-stone-700 px-2 py-1" onClick={copyConfig} disabled={!changed.length}>
+          {copied ? "copied" : `copy ${changed.length} changed values`}
+        </button>
+        <p className="mt-2 leading-4 text-stone-500">
+          Values are in src/sim/config.ts. Paste copied values there to keep them.
+        </p>
+      </aside>
+    </div>
+  );
+}
+
+function formatTime(t: number): string {
+  const m = Math.floor(t / 60);
+  const s = Math.floor(t % 60);
+  return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+function draw(
+  ctx: CanvasRenderingContext2D,
+  canvas: HTMLCanvasElement,
+  world: ReturnType<typeof createWorld>,
+  herd: Herd,
+  rider: ReturnType<typeof createRiderState>,
+  o: { colour: ColourMode; zones: boolean; follow: boolean },
+  zoom: number,
+) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+  }
+  const b = world.bounds;
+  const fit = Math.min(w / (b.maxX - b.minX), h / (b.maxZ - b.minZ)) * 0.96;
+  const scale = fit * zoom;
+  const cx = o.follow || zoom > 1 ? rider.x : (b.minX + b.maxX) / 2;
+  const cz = o.follow || zoom > 1 ? rider.z : (b.minZ + b.maxZ) / 2;
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#2b2a24";
+  ctx.fillRect(0, 0, w, h);
+  // World units from here: x right, z down (north up), metres.
+  ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * (w / 2 - cx * scale), dpr * (h / 2 - cz * scale));
+
+  const p = world.paddock;
+  ctx.fillStyle = "#b39a5c";
+  ctx.fillRect(p.minX, p.minZ, p.maxX - p.minX, p.maxZ - p.minZ);
+  const y = world.yard;
+  ctx.fillStyle = "#8f7a50";
+  ctx.fillRect(y.minX, y.minZ, y.maxX - y.minX, y.maxZ - y.minZ);
+
+  // 50 m grid
+  ctx.strokeStyle = "rgba(0,0,0,0.08)";
+  ctx.lineWidth = 0.4;
+  for (let gx = p.minX; gx <= p.maxX; gx += 50) line(ctx, gx, p.minZ, gx, p.maxZ);
+  for (let gz = p.minZ; gz <= p.maxZ; gz += 50) line(ctx, p.minX, gz, p.maxX, gz);
+
+  ctx.strokeStyle = "#f2ead8";
+  ctx.lineWidth = Math.max(0.6, 1.5 / scale);
+  for (const f of world.fences) line(ctx, f.ax, f.az, f.bx, f.bz);
+
+  const c = herd.config;
+  if (o.zones) {
+    ctx.lineWidth = Math.max(0.15, 0.6 / scale);
+    for (let i = 0; i < herd.count; i++) {
+      const r = c.flightRadius * (1 + herd.temperament[i] * c.flightFreshScale) * (1 + herd.agitation[i] * c.flightAgitationScale);
+      ctx.strokeStyle = herd.temperament[i] > 0.5 ? "rgba(255,120,60,0.25)" : "rgba(255,255,255,0.12)";
+      ctx.beginPath();
+      ctx.arc(herd.x[i], herd.z[i], r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  for (let i = 0; i < herd.count; i++) {
+    const s = herd.size[i];
+    const len = 2.2 * s;
+    const wid = 0.9 * s;
+    ctx.save();
+    ctx.translate(herd.x[i], herd.z[i]);
+    // Heading h faces (sin h, cos h); canvas rotate is clockwise from +x.
+    ctx.rotate(Math.atan2(Math.cos(herd.heading[i]), Math.sin(herd.heading[i])));
+    ctx.fillStyle =
+      o.colour === "coat"
+        ? COAT_COLOURS[herd.coat[i]]
+        : o.colour === "state"
+          ? STATE_COLOURS[herd.state[i]]
+          : agitationColour(herd.agitation[i]);
+    ctx.globalAlpha = herd.state[i] === GRAZING && o.colour === "coat" ? 0.8 : 1;
+    ctx.fillRect(-len / 2, -wid / 2, len, wid);
+    // head
+    ctx.fillRect(len / 2 - 0.1, -wid * 0.3, 0.5 * s, wid * 0.6);
+    const bs = herd.brk.state[i];
+    if (bs === BREAK_ALERT || bs === BREAK_BOLT || bs === BREAK_RETURN) {
+      // Breakaway markers: amber = the tell, red = bolting, green = turned back.
+      ctx.strokeStyle = bs === BREAK_ALERT ? "#ffc020" : bs === BREAK_BOLT ? "#ff3020" : "#30d070";
+      ctx.lineWidth = 0.5;
+      ctx.strokeRect(-len / 2 - 0.4, -wid / 2 - 0.4, len + 0.8, wid + 0.8);
+    } else if (herd.state[i] === TROTTING && o.colour === "coat") {
+      ctx.strokeStyle = "#e04a2a";
+      ctx.lineWidth = 0.3;
+      ctx.strokeRect(-len / 2, -wid / 2, len, wid);
+    }
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+
+  // Rider: base flight radius ring, body, heading.
+  ctx.strokeStyle = "rgba(80,160,255,0.5)";
+  ctx.lineWidth = Math.max(0.2, 0.8 / scale);
+  ctx.beginPath();
+  ctx.arc(rider.x, rider.z, c.flightRadius, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = "#3a8dff";
+  ctx.beginPath();
+  ctx.arc(rider.x, rider.z, Math.max(1.2, 3 / scale), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#3a8dff";
+  ctx.lineWidth = Math.max(0.4, 1.5 / scale);
+  line(ctx, rider.x, rider.z, rider.x + Math.sin(rider.heading) * 5, rider.z + Math.cos(rider.heading) * 5);
+}
+
+function line(ctx: CanvasRenderingContext2D, ax: number, az: number, bx: number, bz: number) {
+  ctx.beginPath();
+  ctx.moveTo(ax, az);
+  ctx.lineTo(bx, bz);
+  ctx.stroke();
+}
+
+function agitationColour(a: number): string {
+  const r = Math.round(120 + 135 * a);
+  const g = Math.round(200 - 150 * a);
+  return `rgb(${r},${g},60)`;
+}

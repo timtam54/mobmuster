@@ -13,9 +13,8 @@
 # testing
 /coverage
 
-# next.js
-/.next/
-/out/
+# build output
+/dist/
 
 # production
 /build
@@ -33,9 +32,13 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
-# vercel
-.vercel
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts
+
+# reference footage (large; keep out of git and Tailwind scanning)
+/public/*.mp4
+/public/*.MP4
+/public/*.mov
+/public/*.MOV
+/reference/

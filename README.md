@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Mustering Demo
 
-## Getting Started
+First-person cattle mustering simulator: ride a horse (or motorbike) in a paddock,
+gather a scattered mob and walk them through the gate into the yard. Built with
+three.js / React Three Fiber on Vite; WebXR (Meta Quest) support is in progress.
 
-First, run the development server:
+## Run
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000 (also on your LAN IP for the headset)
+npm test           # herd simulation and rider tests (vitest)
+npm run lint
+npm run build      # static site in dist/
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- `/` — the game (W/S urge/check, A/D steer, mouse look, Esc pause)
+- `/debug` — top-down herd tuning tool (developer only, not part of the game)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Needs Node 20.19+ or 22+ (Vite 6).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Layout
 
-## Learn More
+- `src/sim/` — herd simulation, pure TypeScript with no rendering. All tuning values
+  live in `src/sim/config.ts`.
+- `src/riders/` — horse and bike physics behind a common rider interface.
+- `src/game/` — session (fixed-step sim loop), input, HUD/start screen.
+- `src/scene/` — 3D scene. `models.ts` is the single place models and textures come from.
+- `static/` — files served as-is: `panoramas/paddock.jpg` (360° sky/horizon) and
+  `textures/` (CC0 photo-scanned materials). See the READMEs there for sources.
+- `public/` — reference footage only; git-ignored and never bundled.
 
-To learn more about Next.js, take a look at the following resources:
+## Deploy (Azure Static Web Apps)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+One-off: in the Azure portal create a **Static Web App** (plan Free or Standard,
+deployment source **Other**), then copy its **deployment token** from the overview page.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Each deploy, from this folder:
 
-## Deploy on Vercel
+```bash
+export SWA_CLI_DEPLOYMENT_TOKEN='<token>'   # keep this out of git and chat
+npm run deploy                               # builds dist/ and uploads it
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`static/staticwebapp.config.json` makes `/debug` and `/cattle` load directly and
+serves `.glb` models with the right type. The site is static: no database or server.

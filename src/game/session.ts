@@ -1,0 +1,86 @@
+import { DEFAULT_RIDER, RIDERS, type RiderKind } from "@/src/riders";
+import { createRiderState, toPressureSource, type RiderControls, type RiderModel, type RiderState } from "@/src/riders/types";
+import { cloneConfig, type HerdConfig } from "@/src/sim/config";
+import { createHerd, stepHerd, yardedCount, type Herd } from "@/src/sim/herd";
+import { findGroups } from "@/src/sim/metrics";
+import { createWorld, moveWithFences, type World } from "@/src/sim/world";
+
+const SIM_STEP = 1 / 60;
+/** How far off the mob the rider starts, m. Outside a fresh beast's flight zone. */
+const START_DISTANCE = 45;
+let nextId = 1;
+
+/**
+ * One muster: world, herd and rider, stepped at a fixed rate independent of
+ * frame rate. Plain object, no React; the scene reads it every frame.
+ */
+export interface Session {
+  /** Unique per muster, for React keys. */
+  id: number;
+  world: World;
+  herd: Herd;
+  config: HerdConfig;
+  riderKind: RiderKind;
+  rider: RiderModel;
+  riderState: RiderState;
+  controls: RiderControls;
+  /** Total time simulated, seconds. */
+  elapsed: number;
+  /** Fraction of a sim step left over, for render interpolation if needed. */
+  accumulator: number;
+}
+
+export function createSession(riderKind: RiderKind = DEFAULT_RIDER, seed = Math.floor(Math.random() * 1e9)): Session {
+  const world = createWorld();
+  const config = cloneConfig();
+  const herd = createHerd(config, world, seed);
+  return {
+    id: nextId++,
+    world,
+    herd,
+    config,
+    riderKind,
+    rider: RIDERS[riderKind].create(),
+    riderState: startNearMob(world, herd),
+    controls: { throttle: 0, brake: 0, steer: 0 },
+    elapsed: 0,
+    accumulator: 0,
+  };
+}
+
+export function advanceSession(s: Session, frameDt: number): void {
+  s.accumulator += Math.min(frameDt, 0.1);
+  while (s.accumulator >= SIM_STEP) {
+    const r = s.riderState;
+    const px = r.x;
+    const pz = r.z;
+    s.rider.step(r, s.controls, SIM_STEP);
+    const moved = moveWithFences(s.world, px, pz, r.x, r.z, 1);
+    if (moved.x === px && moved.z === pz && (r.x !== px || r.z !== pz)) r.speed = 0;
+    r.x = moved.x;
+    r.z = moved.z;
+    stepHerd(s.herd, [toPressureSource(r, s.rider)], SIM_STEP);
+    s.elapsed += SIM_STEP;
+    s.accumulator -= SIM_STEP;
+  }
+}
+
+export function sessionYarded(s: Session): number {
+  return yardedCount(s.herd);
+}
+
+/**
+ * Like the reference footage: start a short way off the biggest mob, on its
+ * far side from the gate, facing it. Pushing straight on walks them gateward.
+ */
+function startNearMob(world: World, herd: Herd): RiderState {
+  const [mob] = findGroups(herd, 12);
+  const awayX = mob.cx - world.gate.x;
+  const awayZ = mob.cz - world.gate.z;
+  const d = Math.hypot(awayX, awayZ) || 1;
+  const p = world.paddock;
+  const m = 6;
+  const x = Math.min(p.maxX - m, Math.max(p.minX + m, mob.cx + (awayX / d) * START_DISTANCE));
+  const z = Math.min(p.maxZ - m, Math.max(p.minZ + m, mob.cz + (awayZ / d) * START_DISTANCE));
+  return createRiderState(x, z, Math.atan2(mob.cx - x, mob.cz - z));
+}
