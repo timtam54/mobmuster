@@ -72,6 +72,8 @@ export interface BreakawayState {
   hard: Uint8Array;
   /** How far a spill goes before it drifts back, m. */
   spillDist: Float32Array;
+  /** Staged by the guided demo: this animal's tell always ends in a committed bolt. */
+  forceHard: Uint8Array;
   /** Seconds spent quietly in the mob; makes breaks less likely. */
   calm: Float32Array;
   /** Got away earlier and hasn't been brought back yet. */
@@ -101,6 +103,7 @@ export function createBreakawayState(n: number): BreakawayState {
     stamina: new Float32Array(n).fill(1),
     hard: new Uint8Array(n),
     spillDist: f32(),
+    forceHard: new Uint8Array(n),
     calm: f32(),
     stray: new Uint8Array(n),
     override: new Uint8Array(n),
@@ -231,7 +234,7 @@ export function updateBreakaways(herd: Herd, sources: readonly PressureSource[],
         b.ovZ[i] = b.dirZ[i];
         b.ovSpeed[i] = 0;
         b.timer[i] -= dt;
-        if (pressure < 0.05) {
+        if (pressure < 0.05 && !b.forceHard[i]) {
           // Rider eased off: it thinks better of it.
           b.state[i] = BREAK_NONE;
           b.stats.settled++;
@@ -248,8 +251,9 @@ export function updateBreakaways(herd: Herd, sources: readonly PressureSource[],
             b.dirZ[i] = ez;
           }
           const hard =
-            b.ageClass[i] !== CALF &&
-            herd.rng() < c.breakHardChance * (0.4 + b.tendency[i]) * (1 + herd.agitation[i]);
+            b.forceHard[i] === 1 ||
+            (b.ageClass[i] !== CALF && herd.rng() < c.breakHardChance * (0.4 + b.tendency[i]) * (1 + herd.agitation[i]));
+          b.forceHard[i] = 0;
           b.hard[i] = hard ? 1 : 0;
           b.spillDist[i] = c.breakSpillDistance * randRange(herd.rng, 0.5, 1.2);
           startBolt(herd, i, true);

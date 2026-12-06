@@ -28,6 +28,8 @@ export interface Session {
   elapsed: number;
   /** Fraction of a sim step left over, for render interpolation if needed. */
   accumulator: number;
+  /** Sim speed multiplier (the guided demo time-lapses long stretches). */
+  timeScale: number;
 }
 
 export function createSession(riderKind: RiderKind = DEFAULT_RIDER, seed = Math.floor(Math.random() * 1e9)): Session {
@@ -45,11 +47,12 @@ export function createSession(riderKind: RiderKind = DEFAULT_RIDER, seed = Math.
     controls: { throttle: 0, brake: 0, steer: 0 },
     elapsed: 0,
     accumulator: 0,
+    timeScale: 1,
   };
 }
 
 export function advanceSession(s: Session, frameDt: number): void {
-  s.accumulator += Math.min(frameDt, 0.1);
+  s.accumulator += Math.min(frameDt, 0.1) * s.timeScale;
   while (s.accumulator >= SIM_STEP) {
     const r = s.riderState;
     const px = r.x;

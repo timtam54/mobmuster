@@ -3,6 +3,7 @@ import { RIDERS, type RiderKind } from "@/src/riders";
 import { gaitFor } from "@/src/riders/horse";
 import { MusterScene } from "@/src/scene/MusterScene";
 import { AGE_NAMES, BREAK_BOLT, type BreakEvent } from "@/src/sim/breakaway";
+import { Coach, mobMood, playCoachAudio, side, type MobMood } from "./coach";
 import { createSession, sessionYarded, type Session } from "./session";
 import { useKeyboardControls } from "./useKeyboardControls";
 
@@ -19,6 +20,7 @@ interface Hud {
   lost: number;
   /** Nearest animal currently bolting, relative to the horse's heading. */
   bolter: { angle: number; dist: number } | null;
+  mood: MobMood;
 }
 
 interface Message {
@@ -39,6 +41,9 @@ export default function MusterApp() {
   const [running, setRunning] = useState(false);
   const [hud, setHud] = useState<Hud | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [coachOn, setCoachOn] = useState(true);
+  const coachOnRef = useRef(true);
+  const [tip, setTip] = useState<{ text: string; until: number } | null>(null);
   const shellRef = useRef<HTMLDivElement>(null);
   const seenEvents = useRef(0);
 
@@ -53,19 +58,31 @@ export default function MusterApp() {
 
   const switchRider = (kind: RiderKind) => setSession(createSession(kind));
 
+  const toggleCoach = useCallback(() => {
+    coachOnRef.current = !coachOnRef.current;
+    setCoachOn(coachOnRef.current);
+    if (!coachOnRef.current) setTip(null);
+  }, []);
+
   useEffect(() => {
     const onLockChange = () => {
       if (!document.pointerLockElement) setRunning(false);
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === "c") toggleCoach();
+    };
     document.addEventListener("pointerlockchange", onLockChange);
+    window.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("pointerlockchange", onLockChange);
+      window.removeEventListener("keydown", onKey);
     };
-  }, []);
+  }, [toggleCoach]);
 
   useEffect(() => {
     seenEvents.current = 0;
     let msgId = 0;
+    const coach = new Coach();
     const id = setInterval(() => {
       const r = session.riderState;
       const brk = session.herd.brk;
@@ -79,7 +96,17 @@ export default function MusterApp() {
         turned: brk.stats.turned,
         lost: brk.stats.escaped,
         bolter: nearestBolter(session),
+        mood: mobMood(session),
       });
+
+      if (coachOnRef.current && session.elapsed > 0) {
+        const t = coach.update(session, 0.2);
+        if (t) {
+          setTip({ text: t.text, until: performance.now() + 7000 });
+          playCoachAudio(t.id);
+        }
+      }
+      setTip((cur) => (cur && cur.until < performance.now() ? null : cur));
 
       // New breakaway events become short messages, described from the saddle.
       const events = brk.events;
@@ -125,6 +152,15 @@ export default function MusterApp() {
             Turned back {hud.turned} · Got away {hud.lost}
           </div>
         )}
+        {hud && (
+          <div className="text-stone-300">
+            Mob:{" "}
+            <span className={hud.mood.label === "settled" ? "text-emerald-300" : hud.mood.label === "fresh" ? "text-amber-300" : ""}>
+              {hud.mood.label}
+              {hud.mood.label === "settling" ? ` ${Math.round(hud.mood.settledFraction * 100)}%` : ""}
+            </span>
+          </div>
+        )}
         {hud?.bolter && (
           <div className="mt-1 flex items-center gap-2 font-semibold text-amber-300">
             <span
@@ -153,10 +189,16 @@ export default function MusterApp() {
       </div>
 
 
+      {running && coachOn && tip && (
+        <div className="pointer-events-none absolute bottom-14 left-1/2 w-[min(92vw,620px)] -translate-x-1/2 rounded-xl bg-[#1f1d18]/80 px-5 py-3 text-center text-[15px] leading-6 text-stone-100 shadow-xl backdrop-blur-sm">
+          <span className="mr-2 text-xs font-semibold uppercase tracking-wider text-amber-400">Coach</span>
+          {tip.text}
+        </div>
+      )}
+
       {running && (
         <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/40 px-4 py-1.5 text-xs text-stone-300">
-          W/S {session.riderKind === "horse" ? "urge / check" : "throttle / brake"} · A/D steer · mouse look · Esc
-          pause
+          W/S {session.riderKind === "horse" ? "urge / check" : "throttle / brake"} · A/D steer · mouse look · C coach {coachOn ? "on" : "off"} · Esc pause
         </div>
       )}
 
@@ -188,6 +230,10 @@ export default function MusterApp() {
             >
               {session.elapsed > 0 ? "Keep riding" : "Ride"}
             </button>
+            <label className="mt-4 flex cursor-pointer items-center justify-center gap-2 text-sm text-stone-300">
+              <input type="checkbox" checked={coachOn} onChange={toggleCoach} className="accent-amber-500" />
+              Coach tips while riding
+            </label>
             <div className="mt-3 flex justify-center gap-4 text-xs text-stone-400">
               <button onClick={() => switchRider(session.riderKind)} className="hover:text-stone-200">
                 New muster
@@ -213,22 +259,12 @@ function gateBearing(s: Session): { gateAngle: number; gateDist: number } {
   return { gateAngle: Math.atan2(Math.sin(a), Math.cos(a)), gateDist: Math.hypot(dx, dz) };
 }
 
-/** Which side something is on, from the saddle. */
-function sideOf(s: Session, x: number, z: number): string {
-  const r = s.riderState;
-  const a = Math.atan2(x - r.x, z - r.z) - r.heading;
-  const rel = Math.atan2(Math.sin(a), Math.cos(a));
-  if (Math.abs(rel) < Math.PI / 6) return "ahead";
-  if (Math.abs(rel) > (5 * Math.PI) / 6) return "behind you";
-  return rel > 0 ? "on your left" : "on your right";
-}
-
 function describe(s: Session, e: BreakEvent): { text: string; tone: Message["tone"] } | null {
   const who = AGE_NAMES[s.herd.brk.ageClass[e.animal]];
   const name = who === "cow" ? "a cow" : `a ${who}`;
   switch (e.kind) {
     case "break":
-      return { text: `${cap(name)}'s broken out ${sideOf(s, e.x, e.z)}!`, tone: "warn" };
+      return { text: `${cap(name)}'s broken out ${side(s, e.x, e.z)}!`, tone: "warn" };
     case "turned":
       return { text: `Turned the ${who} back`, tone: "good" };
     case "escaped":
