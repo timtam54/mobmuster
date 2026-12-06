@@ -1,13 +1,14 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { lookBy, type Session } from "@/src/game/session";
+import { lookBy, recentreLook, type Session } from "@/src/game/session";
 import { RIDERS } from "@/src/riders";
 import { gaitFor } from "@/src/riders/horse";
 import { loadHorse, type HorseModel } from "./horse/horseModel";
 import { BIKE_COLOUR, bikeForeGeometry, HORSE_MODEL_URL, horseForeGeometry } from "./models";
 
 const MOUSE_SENSITIVITY = 0.0022;
+const WHEEL_SENSITIVITY = 0.003;
 
 // Load once per page; later musters reuse it.
 let horsePromise: Promise<HorseModel> | null = null;
@@ -61,12 +62,22 @@ export function RiderView({ session, lookEnabled }: { session: Session; lookEnab
       if (document.pointerLockElement !== gl.domElement) return;
       lookBy(session, -e.movementX * MOUSE_SENSITIVITY, -e.movementY * MOUSE_SENSITIVITY);
     };
+    // Two-finger swipe on a trackpad (or Magic Mouse) also looks around.
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      lookBy(session, -e.deltaX * WHEEL_SENSITIVITY, -e.deltaY * WHEEL_SENSITIVITY);
+    };
     window.addEventListener("mousemove", onMove);
-    return () => window.removeEventListener("mousemove", onMove);
+    gl.domElement.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      gl.domElement.removeEventListener("wheel", onWheel);
+    };
   }, [gl, lookEnabled, session]);
 
   useFrame((state, dt) => {
     const r = session.riderState;
+    if (lookEnabled) recentreLook(session, Math.min(dt, 0.1));
     camera.position.set(r.x, eye, r.z);
     // Camera looks down -z; the rider faces (sin h, cos h), so add PI.
     camera.rotation.set(session.look.pitch, r.heading + Math.PI + session.look.yaw, 0, "YXZ");

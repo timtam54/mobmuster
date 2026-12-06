@@ -8,19 +8,16 @@ const LOOK_SPEED = 0.006;
 /**
  * Phone and tablet controls: a thumb stick bottom-left (up urges the horse on,
  * back checks it, left/right reins), drag anywhere else to look around, and
- * pause / coach / guide buttons top-right (no keyboard on a phone).
+ * help and pause buttons top-right (no keyboard on a phone). The coach
+ * switch bottom-right is shared with the computer layout.
  */
 export function TouchControls({
   session,
-  coachOn,
   onPause,
-  onToggleCoach,
   onGuide,
 }: {
   session: Session;
-  coachOn: boolean;
   onPause: () => void;
-  onToggleCoach: () => void;
   onGuide: () => void;
 }) {
   const [knob, setKnob] = useState({ x: 0, y: 0 });
@@ -135,16 +132,10 @@ export function TouchControls({
         }}
       >
         <button
-          onClick={onToggleCoach}
-          className="rounded-full bg-black/50 px-3 py-2 text-xs font-semibold text-stone-100 backdrop-blur-sm"
-        >
-          Coach {coachOn ? "on" : "off"}
-        </button>
-        <button
           onClick={onGuide}
           className="rounded-full bg-black/50 px-3 py-2 text-xs font-semibold text-stone-100 backdrop-blur-sm"
         >
-          Guide
+          Help
         </button>
         <button
           onClick={onPause}

@@ -25,7 +25,7 @@ export interface Session {
   riderState: RiderState;
   controls: RiderControls;
   /** Where the rider is looking relative to the horse (radians); mouse and touch both move it. */
-  look: { yaw: number; pitch: number };
+  look: { yaw: number; pitch: number; idle: number };
   /** Total time simulated, seconds. */
   elapsed: number;
   /** Fraction of a sim step left over, for render interpolation if needed. */
@@ -53,7 +53,7 @@ export function createSession(
     rider: RIDERS[riderKind].create(),
     riderState: startNearMob(world, herd),
     controls: { throttle: 0, brake: 0, steer: 0 },
-    look: { yaw: 0, pitch: -0.12 },
+    look: { yaw: 0, pitch: LOOK_PITCH, idle: 0 },
     elapsed: 0,
     accumulator: 0,
     timeScale: 1,
@@ -79,14 +79,37 @@ export function advanceSession(s: Session, frameDt: number): void {
 }
 
 const MAX_PITCH = (70 * Math.PI) / 180;
+/** Resting head angle: slightly down, over the horse's ears. */
+const LOOK_PITCH = -0.12;
+/** Seconds without looking around before the head turns back to the front. */
+const LOOK_RECENTRE_AFTER = 5;
+/** How quickly it turns back (per second); about 1.5 s to face forward. */
+const LOOK_RECENTRE_RATE = 2;
 
 /** Turn the rider's head by a look delta (radians), clamping how far up or down they can look. */
 export function lookBy(s: Session, dYaw: number, dPitch: number): void {
+  s.look.idle = 0;
   s.look.yaw += dYaw;
   s.look.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, s.look.pitch + dPitch));
 }
 
 /** Set the rider's controls from an analogue input (touch stick); each 0..1, steer -1..1. */
+/**
+ * After a few seconds without looking around, ease the rider's head back to
+ * face where the horse is going, so the arrow keys steer the way you're
+ * looking. Called every frame.
+ */
+export function recentreLook(s: Session, dt: number): void {
+  const l = s.look;
+  l.idle += dt;
+  if (l.idle < LOOK_RECENTRE_AFTER) return;
+  // Wrap first so it turns back the short way after a full spin.
+  l.yaw = Math.atan2(Math.sin(l.yaw), Math.cos(l.yaw));
+  const k = 1 - Math.exp(-LOOK_RECENTRE_RATE * dt);
+  l.yaw -= l.yaw * k;
+  l.pitch += (LOOK_PITCH - l.pitch) * k;
+}
+
 export function setRiderControls(s: Session, steer: number, throttle: number, brake: number): void {
   s.controls.steer = steer;
   s.controls.throttle = throttle;

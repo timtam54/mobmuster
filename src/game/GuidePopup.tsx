@@ -4,7 +4,16 @@ import { useEffect } from "react";
  * The field guide (static/guide.html, built by `npm run guide`) shown over the
  * game. Opens from the start screen's Guide button or H while riding.
  */
-export function GuidePopup({ onClose, section }: { onClose: () => void; section?: string }) {
+export function GuidePopup({
+  onClose,
+  section,
+  onReplayWelcome,
+}: {
+  onClose: () => void;
+  section?: string;
+  /** Show the first-ride welcome (controls and coach) again. */
+  onReplayWelcome?: () => void;
+}) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -30,6 +39,11 @@ export function GuidePopup({ onClose, section }: { onClose: () => void; section?
           <a href={`/guide.html${section ? `#${section}` : ""}`} target="_blank" rel="noreferrer" className="text-xs text-stone-400 hover:text-stone-200">
             Open in a new tab
           </a>
+          {onReplayWelcome && (
+            <button onClick={onReplayWelcome} className="text-xs text-amber-400 hover:text-amber-300">
+              Show the welcome again
+            </button>
+          )}
           <button
             onClick={onClose}
             className="ml-auto rounded-full bg-stone-700 px-3 py-1 text-sm hover:bg-stone-600"

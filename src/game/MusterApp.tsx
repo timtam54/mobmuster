@@ -8,6 +8,8 @@ import { DemoRunner, type DemoView } from "./demo/DemoRunner";
 import { DEMO_HERD, DEMO_SEED } from "./demo/demoScript";
 import { GuidePopup } from "./GuidePopup";
 import { InstallPrompt } from "./InstallPrompt";
+import { CoachSwitch, type CoachMode } from "./CoachSwitch";
+import { markOnboardingSeen, Onboarding, onboardingSeen, type OnboardStep } from "./Onboarding";
 import { IS_TOUCH } from "./device";
 import { TouchControls } from "./TouchControls";
 import { createSession, sessionYarded, type Session } from "./session";
@@ -47,8 +49,9 @@ export default function MusterApp() {
   const [running, setRunning] = useState(false);
   const [hud, setHud] = useState<Hud | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
-  const [coachOn, setCoachOn] = useState(true);
-  const coachOnRef = useRef(true);
+  const [coachMode, setCoachModeState] = useState<CoachMode>(loadCoachMode);
+  const coachModeRef = useRef<CoachMode>(coachMode);
+  const [onboard, setOnboard] = useState<OnboardStep | null>(null);
   const [coachVoice] = useState(() => new CoachVoice());
   const [tip, setTip] = useState<{ text: string; until: number } | null>(null);
   const [demo, setDemo] = useState<DemoRunner | null>(null);
@@ -61,6 +64,12 @@ export default function MusterApp() {
   useKeyboardControls(session.controls, running && !demo);
 
   const start = useCallback(() => {
+    // First ride in this browser: the two welcome cards come first. Riding
+    // (and the mouse lock) starts from their last OK click.
+    if (!onboardingSeen()) {
+      setOnboard("ride");
+      return;
+    }
     setRunning(true);
     // Unlock audio from this click so Clancy's tips can play later (Safari / Quest).
     coachVoice.unlock();
@@ -69,6 +78,16 @@ export default function MusterApp() {
     // Pointer lock can be refused (e.g. some embedded browsers); riding still works without mouse look.
     canvas?.requestPointerLock?.()?.catch?.(() => {});
   }, [coachVoice]);
+
+  const nextOnboard = useCallback(() => {
+    if (onboard === "ride") {
+      setOnboard("coach");
+      return;
+    }
+    setOnboard(null);
+    markOnboardingSeen();
+    start();
+  }, [onboard, start]);
 
   const switchRider = (kind: RiderKind) => setSession(createSession(kind));
 
@@ -111,12 +130,25 @@ export default function MusterApp() {
     };
   }, [demo, exitDemo]);
 
-  const toggleCoach = useCallback(() => {
-    coachOnRef.current = !coachOnRef.current;
-    setCoachOn(coachOnRef.current);
-    coachVoice.setEnabled(coachOnRef.current);
-    if (!coachOnRef.current) setTip(null);
-  }, [coachVoice]);
+  const setCoachMode = useCallback(
+    (m: CoachMode) => {
+      coachModeRef.current = m;
+      setCoachModeState(m);
+      coachVoice.setEnabled(m === "voice");
+      if (m === "off") setTip(null);
+      try {
+        localStorage.setItem(COACH_KEY, m);
+      } catch {
+        // Private browsing: it just won't be remembered.
+      }
+    },
+    [coachVoice],
+  );
+  const cycleCoach = useCallback(
+    () => setCoachMode(coachModeRef.current === "off" ? "tips" : coachModeRef.current === "tips" ? "voice" : "off"),
+    [setCoachMode],
+  );
+  useEffect(() => coachVoice.setEnabled(coachModeRef.current === "voice"), [coachVoice]);
 
   useEffect(() => {
     const onLockChange = () => {
@@ -124,7 +156,10 @@ export default function MusterApp() {
     };
     const onKey = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
-      if (k === "c") toggleCoach();
+      if (k === "c") cycleCoach();
+      if (k === "o") setCoachMode("off");
+      if (k === "t") setCoachMode("tips");
+      if (k === "v") setCoachMode("voice");
       if (k === "h") {
         // Pause the ride and free the mouse so the guide can be scrolled.
         if (document.pointerLockElement) document.exitPointerLock();
@@ -138,7 +173,7 @@ export default function MusterApp() {
       document.removeEventListener("pointerlockchange", onLockChange);
       window.removeEventListener("keydown", onKey);
     };
-  }, [toggleCoach]);
+  }, [cycleCoach, setCoachMode]);
 
   useEffect(() => {
     seenEvents.current = 0;
@@ -160,7 +195,7 @@ export default function MusterApp() {
         mood: mobMood(session),
       });
 
-      if (coachOnRef.current && session.elapsed > 0 && !session.driver) {
+      if (coachModeRef.current !== "off" && session.elapsed > 0 && !session.driver) {
         const t = coach.update(session, 0.2);
         if (t) {
           setTip({ text: t.text, until: performance.now() + 7000 });
@@ -329,13 +364,13 @@ export default function MusterApp() {
         </div>
       )}
 
-      {running && !demo && coachOn && tip && (
+      {running && !demo && coachMode !== "off" && tip && (
         <div
           className={`pointer-events-none absolute rounded-xl bg-[#1f1d18]/80 text-center text-stone-100 shadow-xl backdrop-blur-sm ${
             // On a phone, sit to the right of the thumb stick.
             IS_TOUCH
-              ? "bottom-4 left-48 right-3 px-3 py-2 text-[13px] leading-5"
-              : "bottom-14 left-1/2 w-[min(92vw,620px)] -translate-x-1/2 px-5 py-3 text-[15px] leading-6"
+              ? "bottom-16 left-48 right-3 px-3 py-2 text-[13px] leading-5"
+              : "bottom-16 left-1/2 w-[min(92vw,620px)] -translate-x-1/2 px-5 py-3 text-[15px] leading-6"
           }`}
         >
           <span className="mr-2 text-xs font-semibold uppercase tracking-wider text-amber-400">
@@ -348,9 +383,7 @@ export default function MusterApp() {
       {running && !demo && IS_TOUCH && (
         <TouchControls
           session={session}
-          coachOn={coachOn}
           onPause={() => setRunning(false)}
-          onToggleCoach={toggleCoach}
           onGuide={() => {
             setRunning(false);
             setGuideOpen(true);
@@ -358,34 +391,31 @@ export default function MusterApp() {
         />
       )}
 
-      {running && !demo && !IS_TOUCH && (
-        <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/40 px-4 py-1.5 text-xs text-stone-300">
-          W/S{" "}
-          {session.riderKind === "horse" ? "urge / check" : "throttle / brake"}{" "}
-          · A/D steer · mouse look · C coach {coachOn ? "on" : "off"} · H guide
-          · Esc pause
-        </div>
+      {onboard && (
+        <Onboarding step={onboard} touch={IS_TOUCH} bike={session.riderKind === "bike"} onNext={nextOnboard} />
       )}
 
-      {!running && (
+      {!demo && (
+        <CoachSwitch mode={coachMode} onChange={setCoachMode} showKeys={!IS_TOUCH} highlight={onboard === "coach"} />
+      )}
+
+      {!running && !onboard && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/35">
           <div className="w-[min(92vw,420px)] rounded-2xl bg-[#25231e]/90 p-6 text-center shadow-2xl">
             <h1 className="text-2xl font-semibold">Mustering Demo</h1>
-            <p className="mt-2 text-sm text-stone-300">
-              Gather the scattered mob and walk them through the gate into the
-              yard. Steady pressure from behind keeps them together; push too
-              hard and they split. Watch the edges: if a weaner stands head-up
-              facing out, ease off or be ready to head it.
+            <p className="mt-2 text-sm leading-6 text-stone-300">
+              Ride out to the mob, settle them, and walk them quietly through the gate into the yard. New to it? Watch
+              Clancy show you how first.
             </p>
-            <div className="mt-5 flex justify-center gap-2">
+            <div className="mt-5 flex justify-center gap-2" role="radiogroup" aria-label="Ride on">
               {(Object.keys(RIDERS) as RiderKind[]).map((k) => (
                 <button
                   key={k}
+                  role="radio"
+                  aria-checked={session.riderKind === k}
                   onClick={() => k !== session.riderKind && switchRider(k)}
                   className={`rounded-full px-4 py-1.5 text-sm ${
-                    session.riderKind === k
-                      ? "bg-amber-500 text-black"
-                      : "bg-stone-700 hover:bg-stone-600"
+                    session.riderKind === k ? "bg-amber-500 text-black" : "bg-stone-700 hover:bg-stone-600"
                   }`}
                 >
                   {RIDERS[k].label}
@@ -402,36 +432,24 @@ export default function MusterApp() {
               onClick={startDemo}
               className="mt-2 w-full rounded-full border border-amber-500/70 py-2.5 font-semibold text-amber-300 hover:bg-amber-500/10"
             >
-              Watch the demo
+              Watch the demo <span className="font-normal text-amber-300/70">· Clancy, 4 min</span>
             </button>
-            <label className="mt-4 flex cursor-pointer items-center justify-center gap-2 text-sm text-stone-300">
-              <input
-                type="checkbox"
-                checked={coachOn}
-                onChange={toggleCoach}
-                className="accent-amber-500"
-              />
-              Coach tips while riding
-            </label>
-            <div className="mt-3 flex justify-center gap-4 text-xs text-stone-400">
-              <button
-                onClick={() => switchRider(session.riderKind)}
-                className="hover:text-stone-200"
-              >
-                New muster
-              </button>
+            <div className="mt-2 flex gap-2">
               <button
                 onClick={() => setGuideOpen(true)}
-                className="hover:text-stone-200"
+                className="flex-1 rounded-full bg-stone-700 py-2.5 text-sm font-semibold hover:bg-stone-600"
               >
-                Guide
+                Help &amp; guide
               </button>
+              {session.elapsed > 0 && (
+                <button
+                  onClick={() => switchRider(session.riderKind)}
+                  className="flex-1 rounded-full bg-stone-700 py-2.5 text-sm font-semibold hover:bg-stone-600"
+                >
+                  Start again
+                </button>
+              )}
             </div>
-            <p className="mt-4 text-[10px] leading-4 text-stone-500">
-              Brahman cattle model by kunyong_Chen (Sketchfab), CC BY 4.0. Horse
-              by WildMesh 3D (Sketchfab), CC BY-NC 4.0, demo use only. Textures
-              and sky from Poly Haven (CC0).
-            </p>
           </div>
         </div>
       )}
@@ -451,7 +469,16 @@ export default function MusterApp() {
         </div>
       )}
 
-      {guideOpen && <GuidePopup onClose={() => setGuideOpen(false)} />}
+      {guideOpen && (
+        <GuidePopup
+          onClose={() => setGuideOpen(false)}
+          onReplayWelcome={() => {
+            setGuideOpen(false);
+            setRunning(false);
+            setOnboard("ride");
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -518,4 +545,17 @@ function formatTime(t: number): string {
   const m = Math.floor(t / 60);
   const s = Math.floor(t % 60);
   return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+const COACH_KEY = "muster-coach-mode";
+
+/** The coach setting the player chose last time (Voice the first time). */
+function loadCoachMode(): CoachMode {
+  try {
+    const m = localStorage.getItem(COACH_KEY);
+    if (m === "off" || m === "tips" || m === "voice") return m;
+  } catch {
+    // Storage blocked: use the default.
+  }
+  return "voice";
 }

@@ -80,8 +80,8 @@ export function InstallPrompt({ visible }: { visible: boolean }) {
 
   return (
     <div
-      className="absolute bottom-3 right-3 z-40 w-[min(calc(100vw-1.5rem),20rem)] rounded-2xl bg-[#1c130d]/95 p-4 text-stone-100 shadow-2xl ring-1 ring-amber-500/30"
-      style={{ marginBottom: "env(safe-area-inset-bottom, 0px)", marginRight: "env(safe-area-inset-right, 0px)" }}
+      className="absolute bottom-3 left-3 z-40 w-[min(calc(100vw-1.5rem),20rem)] rounded-2xl bg-[#1c130d]/95 p-4 text-stone-100 shadow-2xl ring-1 ring-amber-500/30"
+      style={{ marginBottom: "env(safe-area-inset-bottom, 0px)", marginLeft: "env(safe-area-inset-left, 0px)" }}
     >
       <button
         type="button"
