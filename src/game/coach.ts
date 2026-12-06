@@ -7,10 +7,12 @@ import type { Session } from "./session";
  * /audio/coach/<id>.mp3 exists it's played as well, so recorded voice-over
  * (e.g. the instructor's) can be dropped in without code changes.
  *
- * Tips are based on the technique in the reference footage: ring a fresh mob
- * first, hold the side a spill is heading for, head bolters by getting ahead
- * of their shoulder (never chase from behind), ease off when they settle, then
- * let the lead string out towards the gate with steady wing pressure.
+ * Tips follow Clancy's method from his course videos: block the fresh mob up
+ * and let them have a look at you, turn the heads of anything poking out,
+ * ring them by picking up each "bubble" off the edge and carrying it round,
+ * don't chase a weaner that blows out (let it stand off and settle, then
+ * bring it back quietly), back off when they ring at a walk, change their
+ * shape to walk off, and roll the lead back on itself if it takes off.
  */
 
 export type CoachTipId =
@@ -117,18 +119,29 @@ export class Coach {
     }
 
     if (bolter >= 0) {
-      // Behind it and following, not getting ahead?
+      // Behind it and on its tail?
       const fx = Math.sin(h.heading[bolter]);
       const fz = Math.cos(h.heading[bolter]);
       const ahead = ((r.x - h.x[bolter]) * fx + (r.z - h.z[bolter]) * fz) / (bolterD || 1);
       this.chasingFor = ahead < -0.3 && bolterD < 30 ? this.chasingFor + dt : 0;
-      if (this.chasingFor > 2.5) {
-        out.push({ id: "chasing", text: "You're chasing it. Swing wide and get out in front of its shoulder." });
+      const walking = mobIsWalking(s);
+      if (this.chasingFor > 2 && !walking) {
+        out.push({
+          id: "chasing",
+          text: "You're on the blade of it. Back off, you'll only chase it away. Let it settle and think about it.",
+        });
       }
-      out.push({
-        id: "bolt",
-        text: `Bolter ${side(s, h.x[bolter], h.z[bolter])}! Get ahead of its shoulder and turn it back along the mob. Don't chase from behind.`,
-      });
+      out.push(
+        walking
+          ? {
+              id: "bolt",
+              text: `The lead's taken off ${side(s, h.x[bolter], h.z[bolter])}. Roll it: get round to the far side, pick it up and roll it back down the wing onto itself.`,
+            }
+          : {
+              id: "bolt",
+              text: `One's blown out ${side(s, h.x[bolter], h.z[bolter])}. Don't chase it. One or two blowing out isn't a big deal: let it stand off and settle. It'll often come back on its own.`,
+            },
+      );
     } else {
       this.chasingFor = 0;
     }
@@ -136,11 +149,14 @@ export class Coach {
     if (tell >= 0) {
       out.push({
         id: "tell",
-        text: `A ${AGE_NAMES[b.ageClass[tell]]} is eyeing off ${side(s, h.x[tell], h.z[tell])}: head up, facing out. Ease off, or be ready to head it.`,
+        text: `A ${AGE_NAMES[b.ageClass[tell]]} is poking out ${side(s, h.x[tell], h.z[tell])}, head up. Turn its head back in quietly so it tucks in and gives.`,
       });
     }
     if (spill >= 0) {
-      out.push({ id: "spill", text: `A few drifting out ${side(s, h.x[spill], h.z[spill])}. Hold that side and they'll come back in.` });
+      out.push({
+        id: "spill",
+        text: `A little bubble's come off ${side(s, h.x[spill], h.z[spill])}. Pick it up and carry it round the mob.`,
+      });
     }
     if (nearCount > 5 && agSum / nearCount > 0.35 && Math.abs(r.speed) > 4) {
       out.push({ id: "too-fast", text: "Too much pressure, they're stirred up. Ease back to a walk and give them room." });
@@ -148,7 +164,7 @@ export class Coach {
     if (stray >= 0 && bolter < 0) {
       out.push({
         id: "stray",
-        text: `Stray ${side(s, h.x[stray], h.z[stray])}, ${Math.round(strayD)} m. Fetch it back round the outside, quietly.`,
+        text: `One's standing off ${side(s, h.x[stray], h.z[stray])}, ${Math.round(strayD)} m. Once it's settled, sneak out round it and bring it back quietly.`,
       });
     }
 
@@ -157,20 +173,36 @@ export class Coach {
     if (mood.label === "fresh" && nearCount > 10) {
       out.push({
         id: "ring",
-        text: "Fresh mob: ring them first. Walk a steady circle round them, clockwise, 10–20 m off the edge, and turn back anything that leaves.",
+        text: "Fresh mob: hold them up and let every one of them have a look at you. Then ring them: pick up any bubble that comes off the edge and carry it round the mob.",
       });
     } else if (mood.label === "settled" && gd > 60) {
       out.push({
         id: "settled",
-        text: `They've settled. Back off to 15–20 m and let the lead string out towards the gate ${side(s, s.world.gate.x, s.world.gate.z)}.`,
+        text: "They're ringing at a walk and slowing down: they're telling you they're ready. Back off and let them settle.",
       });
-      out.push({ id: "drive", text: "Ride the wing, not the tail. Steady pressure from the side keeps the lead thin and the mob connected." });
+      out.push({
+        id: "drive",
+        text: `Change their shape: put your weight on the front, take a cut forward, and they'll string out and march. The gate's ${side(s, s.world.gate.x, s.world.gate.z)}.`,
+      });
     }
     if (gd < 60 && nearCount > 10) {
       out.push({ id: "gate", text: "At the gate: hold the wings so they can't spill past, and don't crowd the tail. Let them draw through." });
     }
     return out;
   }
+}
+
+/** Is the mob on the move (walking off), rather than being ringed or held? */
+function mobIsWalking(s: Session): boolean {
+  const h = s.herd;
+  let sp = 0;
+  let n = 0;
+  for (let i = 0; i < h.count; i++) {
+    if (h.yarded[i] || h.brk.state[i] !== BREAK_NONE) continue;
+    sp += h.speed[i];
+    n++;
+  }
+  return n > 0 && sp / n > 0.8 && mobMood(s).label === "settled";
 }
 
 /** Which side something is on, from the saddle. */

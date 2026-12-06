@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { BREAK_ALERT, BREAK_BOLT, BREAK_NONE, BREAK_RETURN, WEANER } from "../breakaway";
 import { HERD_CONFIG } from "../config";
-import type { Herd } from "../herd";
-import { blockOf, placedHerd, run, stationary } from "./helpers";
+import { stepHerd, type Herd } from "../herd";
+import { blockOf, DT, placedHerd, run, stationary } from "./helpers";
 
 const EAST = Math.PI / 2; // forward = (sin h, cos h)
 
@@ -92,16 +92,47 @@ describe("breakaways", () => {
     expect(herd.brk.stats.turned).toBe(0);
   });
 
-  it("left alone it gets away, becomes a stray and is bolder next time", () => {
+  it("a weaner that blows out and is left alone pulls up about 50 m off and settles, no bolder", () => {
     const { herd, tester } = mobWithTester();
     herd.x[tester] = 25;
     herd.brk.tendency[tester] = 0.3;
     bolt(herd, tester, 1, 0);
-    run(herd, HERD_CONFIG.breakMaxTime + 5);
+    run(herd, HERD_CONFIG.breakMaxTime + 3);
     expect(herd.brk.stats.escaped).toBe(1);
     expect(herd.brk.stray[tester]).toBe(1);
+    expect(herd.brk.tendency[tester]).toBeCloseTo(0.3, 5);
+    expect(herd.x[tester] - 25).toBeGreaterThan(35);
+    expect(herd.x[tester] - 25).toBeLessThan(HERD_CONFIG.breakEscapeDistance + 15);
+    expect(herd.agitation[tester]).toBeLessThan(0.35);
+  });
+
+  it("chasing a blow-out from behind chases it further and makes it bolder", () => {
+    const { herd, tester } = mobWithTester();
+    herd.x[tester] = 25;
+    herd.brk.tendency[tester] = 0.3;
+    bolt(herd, tester, 1, 0);
+    // Chase it until it pulls up (keep chasing and it just goes again).
+    for (let t = 0; t < 60 && herd.brk.stats.escaped === 0; t += DT) {
+      stepHerd(herd, [{ x: herd.x[tester] - 9, z: herd.z[tester], vx: 6, vz: 0, pressure: 1 }], DT);
+    }
+    expect(herd.brk.stats.escaped).toBe(1);
+    expect(herd.x[tester] - 25).toBeGreaterThan(HERD_CONFIG.breakEscapeDistance * 1.5);
     expect(herd.brk.tendency[tester]).toBeCloseTo(0.3 + HERD_CONFIG.breakEscapeLearn, 5);
-    expect(herd.x[tester]).toBeGreaterThan(60);
+  });
+
+  it("a settled stray brought back quietly learns its lesson", () => {
+    // Break chance near zero so the test is only about fetching it back.
+    const { herd, tester } = mobWithTester({ breakRate: 1e-9 });
+    // Standing off the mob, settled.
+    herd.x[tester] = 40;
+    herd.brk.stray[tester] = 1;
+    herd.brk.tendency[tester] = 0.8;
+    herd.agitation[tester] = 0;
+    // Rider walks round behind it and eases it back towards the mob.
+    run(herd, 60, () => [{ x: Math.max(herd.x[tester] + 14, 25), z: -40, vx: -1, vz: 0, pressure: 0.9 }]);
+    expect(herd.brk.stray[tester]).toBe(0);
+    expect(herd.brk.stats.fetched).toBe(1);
+    expect(herd.brk.tendency[tester]).toBeCloseTo(0.8 * HERD_CONFIG.breakTurnLearn, 5);
   });
 
   it("a bolter gallops, and slows as it tires", () => {

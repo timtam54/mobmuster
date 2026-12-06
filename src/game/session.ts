@@ -30,11 +30,17 @@ export interface Session {
   accumulator: number;
   /** Sim speed multiplier (the guided demo time-lapses long stretches). */
   timeScale: number;
+  /** Called every frame (real seconds) before the sim steps; the guided demo drives the horse here. */
+  driver?: (dt: number) => void;
 }
 
-export function createSession(riderKind: RiderKind = DEFAULT_RIDER, seed = Math.floor(Math.random() * 1e9)): Session {
+export function createSession(
+  riderKind: RiderKind = DEFAULT_RIDER,
+  seed = Math.floor(Math.random() * 1e9),
+  overrides: Partial<HerdConfig> = {},
+): Session {
   const world = createWorld();
-  const config = cloneConfig();
+  const config = cloneConfig(overrides);
   const herd = createHerd(config, world, seed);
   return {
     id: nextId++,
@@ -52,6 +58,7 @@ export function createSession(riderKind: RiderKind = DEFAULT_RIDER, seed = Math.
 }
 
 export function advanceSession(s: Session, frameDt: number): void {
+  s.driver?.(Math.min(frameDt, 0.1));
   s.accumulator += Math.min(frameDt, 0.1) * s.timeScale;
   while (s.accumulator >= SIM_STEP) {
     const r = s.riderState;

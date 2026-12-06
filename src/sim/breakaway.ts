@@ -17,8 +17,11 @@ import { randRange, type Rng } from "./random";
  *    often taking a mate or two with them, and tire after ~20 s.
  *  - Heading it off (getting ahead of its shoulder, on its escape line) turns
  *    it back to the mob. Each lesson makes it less likely to try again.
- *  - Left alone it gets away, learns that running works, and becomes a stray
- *    that has to be fetched.
+ *  - A lone weaner that blows out runs ~50 m and stands off. Left alone it
+ *    settles and either comes back by itself (no mates out there) or can be
+ *    brought back quietly once it has settled, which is a lesson too.
+ *    Chasing it straight away just chases it further and makes it bolder
+ *    ("get on the blade of them and you'll just chase them away").
  *  - Cattle settle with time spent quietly in the mob, so testers come out
  *    early (while "ringing" a fresh mob) and the drive gets quieter.
  */
@@ -55,6 +58,8 @@ export interface BreakStats {
   settled: number;
   /** Low-commitment spills (walk/trot out a short way, then drift back). */
   spills: number;
+  /** Strays brought back quietly by the rider after they'd settled. */
+  fetched: number;
 }
 
 export interface BreakawayState {
@@ -72,6 +77,8 @@ export interface BreakawayState {
   hard: Uint8Array;
   /** How far a spill goes before it drifts back, m. */
   spillDist: Float32Array;
+  /** Seconds a rider has been on this bolter's tail (chasing it). */
+  chased: Float32Array;
   /** Staged by the guided demo: this animal's tell always ends in a committed bolt. */
   forceHard: Uint8Array;
   /** Seconds spent quietly in the mob; makes breaks less likely. */
@@ -104,6 +111,7 @@ export function createBreakawayState(n: number): BreakawayState {
     hard: new Uint8Array(n),
     spillDist: f32(),
     forceHard: new Uint8Array(n),
+    chased: f32(),
     calm: f32(),
     stray: new Uint8Array(n),
     override: new Uint8Array(n),
@@ -111,7 +119,7 @@ export function createBreakawayState(n: number): BreakawayState {
     ovZ: f32(),
     ovSpeed: f32(),
     events: [],
-    stats: { breaks: 0, turned: 0, escaped: 0, settled: 0, spills: 0 },
+    stats: { breaks: 0, turned: 0, escaped: 0, settled: 0, spills: 0, fetched: 0 },
     buf: new Int32Array(64),
     far: new Int32Array(256),
   };
@@ -200,6 +208,11 @@ export function updateBreakaways(herd: Herd, sources: readonly PressureSource[],
 
         if (b.stray[i] && k >= 4) {
           b.stray[i] = 0;
+          // Brought back quietly by the rider (rather than wandering back alone): a lesson.
+          if (src && d < 40 && herd.agitation[i] < 0.4) {
+            b.tendency[i] *= c.breakTurnLearn;
+            b.stats.fetched++;
+          }
           emit(herd, "rejoined", i);
         }
         if (pressure <= 0 || b.tendency[i] <= 0) break;
@@ -330,6 +343,16 @@ export function updateBreakaways(herd: Herd, sources: readonly PressureSource[],
         }
         // It has to actually be running before getting in front of it counts as heading it.
         if (b.timer[i] < MIN_BOLT_BEFORE_HEAD) headed = false;
+        // A rider on its tail is chasing it: it runs further and comes away bolder.
+        for (const s of sources) {
+          const rx = s.x - xi;
+          const rz = s.z - zi;
+          const rd = Math.hypot(rx, rz) || 1;
+          const fwd = (rx * Math.sin(heading[i]) + rz * Math.cos(heading[i])) / rd;
+          if (rd < c.breakHeadOffDistance * s.pressure && fwd < -0.2) b.chased[i] += dt;
+        }
+        const chasedAway = b.chased[i] > 2;
+        const reach = chasedAway ? c.breakChaseFactor : 1;
         const run = Math.hypot(xi - b.originX[i], zi - b.originZ[i]);
         if (headed) {
           b.state[i] = BREAK_RETURN;
@@ -337,16 +360,21 @@ export function updateBreakaways(herd: Herd, sources: readonly PressureSource[],
           b.tendency[i] *= c.breakTurnLearn;
           b.stats.turned++;
           emit(herd, "turned", i);
-        } else if (run > c.breakEscapeDistance || b.timer[i] > c.breakMaxTime || b.stamina[i] <= 0) {
-          // Got away (or ran itself out): running worked, so it'll try again.
+        } else if (run > c.breakEscapeDistance * reach || b.timer[i] > c.breakMaxTime * reach || b.stamina[i] <= 0) {
+          // Out on its own now: it pulls up and stands off the mob.
           b.state[i] = BREAK_NONE;
           b.stray[i] = 1;
           b.calm[i] = 0;
-          b.tendency[i] = Math.min(1, b.tendency[i] + c.breakEscapeLearn);
           b.stats.escaped++;
           herd.drive[i] = 0;
-          // It's run itself out: off the boil, it pulls up and starts grazing.
-          herd.agitation[i] *= 0.3;
+          if (chasedAway) {
+            // Chased away: still stirred up, and running has worked for it.
+            b.tendency[i] = Math.min(1, b.tendency[i] + c.breakEscapeLearn);
+            herd.agitation[i] *= 0.8;
+          } else {
+            // Left alone: it settles and thinks about it.
+            herd.agitation[i] *= 0.3;
+          }
           emit(herd, "escaped", i);
         }
         break;
@@ -396,6 +424,7 @@ function startBolt(herd: Herd, i: number, leader: boolean) {
   const b = herd.brk;
   b.state[i] = BREAK_BOLT;
   b.timer[i] = 0;
+  b.chased[i] = 0;
   b.originX[i] = herd.x[i];
   b.originZ[i] = herd.z[i];
   if (b.hard[i]) b.stats.breaks++;

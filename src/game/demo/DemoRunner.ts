@@ -1,5 +1,5 @@
 import type { Session } from "../session";
-import { Autopilot } from "./autopilot";
+import { Autopilot, nearestBolter } from "./autopilot";
 import { DEMO_STEPS, type DemoContext, type DemoStep } from "./demoScript";
 
 export interface DemoView {
@@ -41,7 +41,9 @@ export class DemoRunner {
     const step = this.steps[this.index];
     this.t += dt;
     s.timeScale = step.timeScale ?? 1;
-    this.autopilot.drive(s, step.behaviour, s.controls);
+    // Walking off, a lead that takes off gets rolled back; while ringing, a blow-out is left to settle.
+    const reacting = step.onBolt === "roll" && nearestBolter(s) >= 0;
+    this.autopilot.drive(s, reacting ? { kind: "headOff", speed: 10 } : step.behaviour, s.controls);
     const ready = this.t >= step.minTime && (!step.done || step.done(s, this.ctx));
     if (!this.audioPlaying && (ready || this.t >= step.maxTime)) this.next();
   }
@@ -106,7 +108,7 @@ export class DemoRunner {
 
   private playVoice(id: string) {
     this.stopAudio();
-    const url = `/audio/demo/${id}.mp3`;
+    const url = `/audio/demo/${id}.m4a`;
     const el = new Audio(url);
     el.muted = this.muted;
     el.preload = "auto";

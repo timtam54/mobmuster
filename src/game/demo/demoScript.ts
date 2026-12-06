@@ -1,4 +1,4 @@
-import { BREAK_BOLT } from "@/src/sim/breakaway";
+import { BREAK_NONE } from "@/src/sim/breakaway";
 import { mobMood } from "../coach";
 import type { Session } from "../session";
 import { mainMob, mobRadius, stageBreakaway, type Behaviour } from "./autopilot";
@@ -6,7 +6,7 @@ import { mainMob, mobRadius, stageBreakaway, type Behaviour } from "./autopilot"
 /**
  * The guided demo: a muster ridden by the autopilot in the real game, one
  * step at a time. Each step's `id` is also its voice-over file,
- * /audio/demo/<id>.mp3 (Clancy's voice); without the file it plays silently
+ * /audio/demo/<id>.m4a (Clancy's voice); without the file it plays silently
  * with the caption.
  */
 export interface DemoStep {
@@ -22,6 +22,8 @@ export interface DemoStep {
   /** Sim speed for this step (time-lapse long stretches). */
   timeScale?: number;
   onEnter?: (s: Session, ctx: DemoContext) => void;
+  /** If one breaks during this step: leave it be (ringing), or roll it back (walking off). Default leave it. */
+  onBolt?: "leave" | "roll";
 }
 
 export interface DemoContext {
@@ -32,6 +34,9 @@ export interface DemoContext {
 
 /** Seed for the demo's herd, so it always starts the same. */
 export const DEMO_SEED = 20261206;
+
+/** The demo starts from one fresh mob already blocked up (Clancy's ringing videos start there), not scattered groups. */
+export const DEMO_HERD = { initialGroups: 1, strayFraction: 0 };
 
 const nearMob = (dist: number) => (s: Session) => {
   const m = mainMob(s);
@@ -64,45 +69,50 @@ export const DEMO_STEPS: DemoStep[] = [
     id: "ring",
     title: "Ring them",
     caption:
-      "Ring them: walk a steady circle round the mob, clockwise. Instead of looking for a gap, they start to follow each other round.",
-    behaviour: { kind: "ring", radius: 14, speed: 2.4, clockwise: true },
+      "Ring them: any little bubble that comes off the edge, pick it up and carry it round the mob. They start following each other round instead of looking for a gap.",
+    behaviour: { kind: "ring", radius: 18, speed: 2.4, clockwise: true },
     minTime: 22,
     maxTime: 30,
   },
   {
-    id: "tell",
-    title: "The tell",
-    caption: "Watch the edge. That weaner has stopped, head up, facing out. That's the tell: it's about to test you.",
-    behaviour: { kind: "ring", radius: 14, speed: 1.6, clockwise: true },
-    minTime: 2.5,
-    maxTime: 8,
+    id: "blowout",
+    title: "One blows out",
+    caption:
+      "A weaner's blown out. Don't chase it: get on the blade of it and you'll just chase it away. One or two blowing out isn't a big deal. Keep ringing.",
+    behaviour: { kind: "ring", radius: 18, speed: 1.8, clockwise: true },
+    minTime: 6,
+    maxTime: 20,
     onEnter: (s, ctx) => {
       ctx.staged = stageBreakaway(s);
+      // Staged walkthrough: after this one the ringing has done its job and the rest test far less
+      // (normal play keeps the full break behaviour).
+      s.config.breakRate *= 0.15;
     },
-    done: (s, ctx) => ctx.staged < 0 || s.herd.brk.state[ctx.staged] === BREAK_BOLT,
+    // Moves on once it has pulled up and is standing off the mob.
+    done: (s, ctx) => ctx.staged < 0 || (s.herd.brk.stray[ctx.staged] === 1 && s.herd.brk.state[ctx.staged] === BREAK_NONE),
   },
   {
-    id: "headoff",
-    title: "Head it, don't chase it",
-    caption: "It's gone. Don't chase it from behind: get out in front of its shoulder and turn it back along the mob.",
-    behaviour: { kind: "headOff", speed: 10 },
-    minTime: 3,
-    maxTime: 25,
-    done: (s, ctx) => s.herd.brk.stats.turned > ctx.turnedAtStart,
+    id: "standoff",
+    title: "Let it settle",
+    caption: "It's stood off about 50 metres out on its own. Let it settle and think about it. With no mates out there, it'll want to come back.",
+    behaviour: { kind: "ring", radius: 20, speed: 1.8, clockwise: true },
+    minTime: 10,
+    maxTime: 14,
   },
   {
-    id: "lesson",
-    title: "A lesson learnt",
-    caption: "Turned back. It's learnt that leaving the mob means a chase, so it's less likely to try again. Back to ringing.",
-    behaviour: { kind: "ring", radius: 16, speed: 2.2, clockwise: true },
-    minTime: 8,
-    maxTime: 12,
+    id: "fetch",
+    title: "Bring it back quietly",
+    caption: "Now it's settled, sneak out round it and bring it back quietly. It's learnt that leaving the mob doesn't pay.",
+    behaviour: { kind: "fetch", speed: 1.8 },
+    minTime: 6,
+    maxTime: 40,
+    done: (s, ctx) => ctx.staged < 0 || s.herd.brk.stray[ctx.staged] === 0,
   },
   {
     id: "settle",
     title: "Settled and connected",
-    caption: "Keep ringing until they're settled: calm, tucked in and following each other. (Time-lapse.)",
-    behaviour: { kind: "ring", radius: 16, speed: 2.2, clockwise: true },
+    caption: "Keep ringing until they're settled and connected: when they ring at a walk and start to slow down, they're telling you they're ready. (Time-lapse.)",
+    behaviour: { kind: "ring", radius: 20, speed: 2.2, clockwise: true },
     timeScale: 3,
     minTime: 8,
     maxTime: 45,
@@ -111,7 +121,7 @@ export const DEMO_STEPS: DemoStep[] = [
   {
     id: "backoff",
     title: "Ease off",
-    caption: "Settled. Now ease off to 15–20 m. Taking the pressure off is their reward.",
+    caption: "They're ready. Back off and let them settle. Taking the pressure off is their reward.",
     behaviour: { kind: "backOff", distance: 20, speed: 1.5 },
     minTime: 6,
     maxTime: 14,
@@ -120,21 +130,23 @@ export const DEMO_STEPS: DemoStep[] = [
     id: "wing",
     title: "Ride the wing",
     caption:
-      "Ride the wing, not the tail. Let the lead string out towards the gate; steady pressure from the side keeps them moving and connected. (Time-lapse.)",
+      "Change their shape: weight on the front, take a cut forward, and they go from a circle to strung out and marching. Ride the wing towards the gate. (Time-lapse.)",
     behaviour: { kind: "wing", side: "left", distance: 12, speed: 1.8 },
+    onBolt: "roll",
     timeScale: 3,
     minTime: 10,
     maxTime: 90,
     done: (s) => {
       const m = mainMob(s);
-      return !m || Math.hypot(m.cx - s.world.gate.x, m.cz - s.world.gate.z) < 55;
+      return !m || Math.hypot(m.cx - s.world.gate.x, m.cz - s.world.gate.z) < 40;
     },
   },
   {
     id: "gate",
     title: "Through the gate",
     caption: "At the gate, hold the wing so they can't spill past, and let them draw through. Don't crowd the tail. (Time-lapse.)",
-    behaviour: { kind: "gate", speed: 2 },
+    behaviour: { kind: "gate", speed: 1.8 },
+    onBolt: "roll",
     timeScale: 2.5,
     minTime: 10,
     maxTime: 70,
@@ -147,7 +159,7 @@ export const DEMO_STEPS: DemoStep[] = [
   {
     id: "end",
     title: "Yarded",
-    caption: "That's the job: read the mob, ring them, turn back the testers, and walk them in quietly. Now it's your turn.",
+    caption: "That's the job: read the mob, ring them till they're connected, let the testers settle and bring them back quietly, then walk them in. Now it's your turn.",
     behaviour: { kind: "stand" },
     minTime: 8,
     maxTime: 10,

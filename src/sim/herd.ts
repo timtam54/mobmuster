@@ -375,8 +375,8 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
       agIn += c.agitationContagion * Math.max(0, agSum / nCount - ag);
     }
 
-    // Strays walk back to the nearest mob they can see.
-    if (nCount < c.isolatedNeighbourCount) {
+    // Strays walk back to the nearest mob they can see, once they've settled.
+    if (nCount < c.isolatedNeighbourCount && !(brk.stray[i] && ag > 0.3)) {
       const far = herd.farNeighbours;
       const fc = herd.grid.query(xi, zi, c.rejoinRadius, far, i);
       if (fc > 0) {
@@ -481,6 +481,17 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
         const k = c.gateFunnelWeight * (1 - gd / c.gateAttractRadius);
         Dx += (gx / gd) * k;
         Dz += (gz / gd) * k;
+      }
+      // Cattle pushed onto the gate's fence trace it along to the opening.
+      const toGateX = w.gate.x - xi;
+      const toGateZ = w.gate.z - zi;
+      const along = toGateX * w.gate.nz - toGateZ * w.gate.nx; // distance along the fence line (signed)
+      const offFence = -(toGateX * w.gate.nx + toGateZ * w.gate.nz); // distance in from the fence
+      if (offFence >= 0 && offFence < c.gateFenceTrace && Math.abs(along) < c.gateAttractRadius * 2 && Math.abs(along) > w.gate.width * 0.4) {
+        const k = c.gateFunnelWeight * (1 - offFence / c.gateFenceTrace);
+        const dirSign = Math.sign(along);
+        Dx += w.gate.nz * dirSign * k;
+        Dz += -w.gate.nx * dirSign * k;
       }
     }
     if (inThisYard) {

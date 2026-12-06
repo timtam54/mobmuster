@@ -4,6 +4,8 @@ import { gaitFor } from "@/src/riders/horse";
 import { MusterScene } from "@/src/scene/MusterScene";
 import { AGE_NAMES, BREAK_BOLT, type BreakEvent } from "@/src/sim/breakaway";
 import { Coach, mobMood, playCoachAudio, side, type MobMood } from "./coach";
+import { DemoRunner, type DemoView } from "./demo/DemoRunner";
+import { DEMO_HERD, DEMO_SEED } from "./demo/demoScript";
 import { createSession, sessionYarded, type Session } from "./session";
 import { useKeyboardControls } from "./useKeyboardControls";
 
@@ -44,10 +46,13 @@ export default function MusterApp() {
   const [coachOn, setCoachOn] = useState(true);
   const coachOnRef = useRef(true);
   const [tip, setTip] = useState<{ text: string; until: number } | null>(null);
+  const [demo, setDemo] = useState<DemoRunner | null>(null);
+  const [demoView, setDemoView] = useState<DemoView | null>(null);
+  const [demoMuted, setDemoMuted] = useState(false);
   const shellRef = useRef<HTMLDivElement>(null);
   const seenEvents = useRef(0);
 
-  useKeyboardControls(session.controls, running);
+  useKeyboardControls(session.controls, running && !demo);
 
   const start = useCallback(() => {
     setRunning(true);
@@ -57,6 +62,43 @@ export default function MusterApp() {
   }, []);
 
   const switchRider = (kind: RiderKind) => setSession(createSession(kind));
+
+  const startDemo = useCallback(() => {
+    const s = createSession("horse", DEMO_SEED, DEMO_HERD);
+    const runner = new DemoRunner(s);
+    runner.setMuted(demoMuted);
+    s.driver = (dt) => runner.tick(dt);
+    setSession(s);
+    setDemo(runner);
+    setDemoView(runner.view());
+    setRunning(true);
+  }, [demoMuted]);
+
+  const exitDemo = useCallback(
+    (thenRide: boolean) => {
+      demo?.dispose();
+      setDemo(null);
+      setDemoView(null);
+      setSession(createSession(session.riderKind === "bike" ? "bike" : "horse"));
+      setRunning(false);
+      if (thenRide) setTimeout(() => start(), 50);
+    },
+    [demo, session.riderKind, start],
+  );
+
+  useEffect(() => {
+    if (!demo) return;
+    const id = setInterval(() => setDemoView(demo.view()), 250);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") exitDemo(false);
+      if (e.key === "ArrowRight") demo.next();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [demo, exitDemo]);
 
   const toggleCoach = useCallback(() => {
     coachOnRef.current = !coachOnRef.current;
@@ -93,13 +135,13 @@ export default function MusterApp() {
         kmh: Math.abs(r.speed) * 3.6,
         gait: session.riderKind === "horse" ? gaitFor(r.speed) : "",
         ...gateBearing(session),
-        turned: brk.stats.turned,
+        turned: brk.stats.turned + brk.stats.fetched,
         lost: brk.stats.escaped,
         bolter: nearestBolter(session),
         mood: mobMood(session),
       });
 
-      if (coachOnRef.current && session.elapsed > 0) {
+      if (coachOnRef.current && session.elapsed > 0 && !session.driver) {
         const t = coach.update(session, 0.2);
         if (t) {
           setTip({ text: t.text, until: performance.now() + 7000 });
@@ -149,7 +191,7 @@ export default function MusterApp() {
         )}
         {hud && (hud.turned > 0 || hud.lost > 0) && (
           <div className="text-stone-300">
-            Turned back {hud.turned} · Got away {hud.lost}
+            Blown out {hud.lost} · Brought back {hud.turned}
           </div>
         )}
         {hud && (
@@ -189,14 +231,55 @@ export default function MusterApp() {
       </div>
 
 
-      {running && coachOn && tip && (
+      {demo && demoView && (
+        <div className="absolute bottom-6 left-1/2 w-[min(94vw,720px)] -translate-x-1/2 rounded-2xl bg-[#1f1d18]/85 px-6 py-4 text-stone-100 shadow-2xl backdrop-blur-sm">
+          <div className="flex items-center gap-3 text-xs">
+            <span className="font-semibold uppercase tracking-wider text-amber-400">Guided demo</span>
+            <span className="tabular-nums text-stone-400">
+              {demoView.index + 1} / {demoView.total}
+            </span>
+            {demoView.timeLapse && <span className="rounded-full bg-stone-700 px-2 py-0.5 text-stone-200">Time-lapse</span>}
+            <div className="ml-auto flex gap-2">
+              <button
+                onClick={() => {
+                  demo.setMuted(!demoMuted);
+                  setDemoMuted(!demoMuted);
+                }}
+                className="rounded-full bg-stone-700 px-3 py-1 hover:bg-stone-600"
+              >
+                {demoMuted ? "Sound off" : "Sound on"}
+              </button>
+              {!demoView.finished && (
+                <button onClick={() => demo.next()} className="rounded-full bg-stone-700 px-3 py-1 hover:bg-stone-600">
+                  Next ›
+                </button>
+              )}
+              <button onClick={() => exitDemo(false)} className="rounded-full bg-stone-700 px-3 py-1 hover:bg-stone-600">
+                Exit
+              </button>
+            </div>
+          </div>
+          <div className="mt-2 text-lg font-semibold">{demoView.title}</div>
+          <p className="mt-1 text-[15px] leading-6 text-stone-200">{demoView.caption}</p>
+          {demoView.finished && (
+            <button
+              onClick={() => exitDemo(true)}
+              className="mt-3 rounded-full bg-amber-500 px-5 py-2 font-semibold text-black hover:bg-amber-400"
+            >
+              Ride it yourself
+            </button>
+          )}
+        </div>
+      )}
+
+      {running && !demo && coachOn && tip && (
         <div className="pointer-events-none absolute bottom-14 left-1/2 w-[min(92vw,620px)] -translate-x-1/2 rounded-xl bg-[#1f1d18]/80 px-5 py-3 text-center text-[15px] leading-6 text-stone-100 shadow-xl backdrop-blur-sm">
           <span className="mr-2 text-xs font-semibold uppercase tracking-wider text-amber-400">Coach</span>
           {tip.text}
         </div>
       )}
 
-      {running && (
+      {running && !demo && (
         <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/40 px-4 py-1.5 text-xs text-stone-300">
           W/S {session.riderKind === "horse" ? "urge / check" : "throttle / brake"} · A/D steer · mouse look · C coach {coachOn ? "on" : "off"} · Esc pause
         </div>
@@ -229,6 +312,12 @@ export default function MusterApp() {
               className="mt-5 w-full rounded-full bg-amber-500 py-3 font-semibold text-black hover:bg-amber-400"
             >
               {session.elapsed > 0 ? "Keep riding" : "Ride"}
+            </button>
+            <button
+              onClick={startDemo}
+              className="mt-2 w-full rounded-full border border-amber-500/70 py-2.5 font-semibold text-amber-300 hover:bg-amber-500/10"
+            >
+              Watch the demo
             </button>
             <label className="mt-4 flex cursor-pointer items-center justify-center gap-2 text-sm text-stone-300">
               <input type="checkbox" checked={coachOn} onChange={toggleCoach} className="accent-amber-500" />
@@ -266,9 +355,9 @@ function describe(s: Session, e: BreakEvent): { text: string; tone: Message["ton
     case "break":
       return { text: `${cap(name)}'s broken out ${side(s, e.x, e.z)}!`, tone: "warn" };
     case "turned":
-      return { text: `Turned the ${who} back`, tone: "good" };
+      return { text: `Rolled the ${who} back in`, tone: "good" };
     case "escaped":
-      return { text: `The ${who} got away. Fetch it back`, tone: "bad" };
+      return { text: `The ${who}'s pulled up and is standing off ${side(s, e.x, e.z)}. Let it settle`, tone: "warn" };
     case "rejoined":
       return null;
     default:

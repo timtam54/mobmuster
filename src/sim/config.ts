@@ -156,10 +156,12 @@ export interface HerdConfig {
   /** Heading off: rider within this distance (scaled by rider pressure), ahead of the shoulder (cos of angle from the nose). */
   breakHeadOffDistance: number;
   breakHeadOffAhead: number;
-  /** A bolter that runs this far (m) or this long (s) unchallenged gets away. */
+  /** A bolter runs this far (m) or this long (s) before pulling up to stand off the mob as a stray. */
   breakEscapeDistance: number;
   breakMaxTime: number;
-  /** Tendency multiplier after being turned back, and tendency added after getting away. */
+  /** A bolter chased from behind runs this many times further (and comes away bolder). */
+  breakChaseFactor: number;
+  /** Tendency multiplier after a lesson (headed off, or fetched back quietly), and tendency added after being chased away. */
   breakTurnLearn: number;
   breakEscapeLearn: number;
   /** How far a turned animal looks for the mob to rejoin. */
@@ -185,6 +187,8 @@ export interface HerdConfig {
   bodyRadius: number;
   gateAttractRadius: number;
   gateFunnelWeight: number;
+  /** Cattle within this distance of the gate's fence line slide along it towards the opening (m). */
+  gateFenceTrace: number;
   /** Animals in the yard drift away from the gate towards the yard centre. */
   yardSettleWeight: number;
 }
@@ -232,7 +236,7 @@ export const HERD_CONFIG: HerdConfig = {
   followConeAngle: 45,
   followWeight: 0.9,
   isolatedNeighbourCount: 2,
-  rejoinRadius: 45,
+  rejoinRadius: 70,
   rejoinWeight: 1,
   calfFollowWeight: 1.2,
   wanderWeight: 0.6,
@@ -260,7 +264,7 @@ export const HERD_CONFIG: HerdConfig = {
   breakTendencyCow: 0.05,
   breakTendencyWeaner: 0.6,
   breakTendencyCalf: 0.15,
-  breakRate: 0.2,
+  breakRate: 0.12,
   breakReactScale: 1.4,
   breakSettleTime: 100,
   breakAlertMin: 2,
@@ -275,8 +279,9 @@ export const HERD_CONFIG: HerdConfig = {
   breakStaminaRecover: 0.02,
   breakHeadOffDistance: 25,
   breakHeadOffAhead: 0.25,
-  breakEscapeDistance: 130,
-  breakMaxTime: 35,
+  breakEscapeDistance: 55,
+  breakMaxTime: 15,
+  breakChaseFactor: 2.5,
   breakTurnLearn: 0.45,
   breakEscapeLearn: 0.2,
   breakReturnSearch: 70,
@@ -293,7 +298,8 @@ export const HERD_CONFIG: HerdConfig = {
   fenceAvoidWeight: 3,
   bodyRadius: 0.7,
   gateAttractRadius: 30,
-  gateFunnelWeight: 2,
+  gateFunnelWeight: 2.5,
+  gateFenceTrace: 10,
   yardSettleWeight: 0.5,
 };
 

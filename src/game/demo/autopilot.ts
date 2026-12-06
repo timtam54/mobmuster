@@ -16,6 +16,7 @@ export type Behaviour =
   | { kind: "approach"; distance: number; speed: number }
   | { kind: "ring"; radius: number; speed: number; clockwise: boolean }
   | { kind: "headOff"; speed: number }
+  | { kind: "fetch"; speed: number }
   | { kind: "backOff"; distance: number; speed: number }
   | { kind: "wing"; side: "left" | "right"; distance: number; speed: number }
   | { kind: "gate"; speed: number };
@@ -74,7 +75,7 @@ export class Autopilot {
 
   private target(s: Session, b: Behaviour): { x: number; z: number; speed: number } | null {
     const r = s.riderState;
-    const mob = b.kind === "stand" || b.kind === "goto" ? null : mainMob(s);
+    const mob = b.kind === "stand" || b.kind === "goto" || b.kind === "headOff" ? null : mainMob(s);
     switch (b.kind) {
       case "stand":
         return null;
@@ -112,6 +113,25 @@ export class Autopilot {
         const side = Math.sign((r.x - h.x[i]) * fz - (r.z - h.z[i]) * fx) || 1;
         return { x: h.x[i] + fx * 14 + fz * side * 6, z: h.z[i] + fz * 14 - fx * side * 6, speed: b.speed };
       }
+      case "fetch": {
+        // Ride quietly round behind the nearest stray (far side from the mob) and ease it back in.
+        const h = s.herd;
+        let best = -1;
+        let bestD = Infinity;
+        for (let i = 0; i < h.count; i++) {
+          if (!h.brk.stray[i]) continue;
+          const d = Math.hypot(h.x[i] - r.x, h.z[i] - r.z);
+          if (d < bestD) {
+            bestD = d;
+            best = i;
+          }
+        }
+        if (best < 0 || !mob) return null;
+        const ox = h.x[best] - mob.cx;
+        const oz = h.z[best] - mob.cz;
+        const od = Math.hypot(ox, oz) || 1;
+        return { x: h.x[best] + (ox / od) * 16, z: h.z[best] + (oz / od) * 16, speed: b.speed };
+      }
       case "wing": {
         if (!mob) return null;
         // Beside and a little behind the mob, relative to the gate.
@@ -125,13 +145,20 @@ export class Autopilot {
         // Left of the direction of travel is +90° (heading increases to the left).
         const px = uz * sideSign;
         const pz = -ux * sideSign;
+        // On the wing about 35° off the tail: pressure from there walks them on towards the gate.
         const rad = mobRadius(mob.size) + b.distance;
-        return { x: mob.cx - ux * rad * 0.5 + px * rad, z: mob.cz - uz * rad * 0.5 + pz * rad, speed: b.speed };
+        const back = Math.cos(0.6);
+        const out = Math.sin(0.6);
+        return { x: mob.cx - ux * rad * back + px * rad * out, z: mob.cz - uz * rad * back + pz * rad * out, speed: b.speed };
       }
       case "gate": {
-        // Stand off the gate on the paddock side, holding the wing.
+        // Hold the far wing: sit on the side of the mob away from the gate, along the fence,
+        // so they walk along the fence and into the opening instead of spilling past.
+        if (!mob) return null;
         const g = s.world.gate;
-        return { x: g.x + 18, z: g.z + 22, speed: b.speed };
+        const along = Math.sign(mob.cx - g.x) || 1;
+        const rad = mobRadius(mob.size);
+        return { x: mob.cx + along * (rad + 8), z: mob.cz - g.nz * 10, speed: b.speed };
       }
     }
   }
