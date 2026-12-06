@@ -50,6 +50,18 @@ CLIPS = [
     ("demo/settle",   "basic_steps_ringing", "this mob here is just walking around so beautifully", "they're ready to go"),
     ("demo/backoff",  "basic_steps_ringing", "everything they've told us is really good", "let them sort of settle down"),
     ("demo/wing",     "basic_steps_ringing", "Let's change our shape", "starting to march on"),
+    # In-game coach tips (played while riding)
+    ("coach/ring",     "getting_fresh_mob_to_ring", "this is the ringing step", "ringing effect going"),
+    ("coach/tell",     "getting_fresh_mob_to_ring", "turn heads of any", "get them to give"),
+    ("coach/spill",    "getting_fresh_mob_to_ring", "one or two horsemen just poke in", "take it around the mob"),
+    ("coach/bolt",     "basic_steps_ringing", "I never get too worried", "50 metres off the mob"),
+    ("coach/chasing",  "basic_steps_ringing", "But the worst thing you can do", "let them settle and think about it"),
+    ("coach/stray",    "basic_steps_ringing", "They'll either want to come back", "a minute or two"),
+    ("coach/settled",  "basic_steps_ringing", "this mob here is just walking around so beautifully", "they're ready to go"),
+    ("coach/drive",    "basic_steps_ringing", "Let's change our shape", "starting to march on"),
+    ("coach/roll",     "rolling_fast_lead", "ride up that wing", "settle Out again"),
+    ("coach/too-fast", "settling_breaking_in", "the mobs always going to tell us", "to get in there close"),
+    ("coach/gate",     "step1_rolling_face", "once you've got onto the back of the pen", "making the gateway a bad spot"),
 ]
 
 if __name__ == "__main__":

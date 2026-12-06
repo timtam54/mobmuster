@@ -3,7 +3,7 @@ import { RIDERS, type RiderKind } from "@/src/riders";
 import { gaitFor } from "@/src/riders/horse";
 import { MusterScene } from "@/src/scene/MusterScene";
 import { AGE_NAMES, BREAK_BOLT, type BreakEvent } from "@/src/sim/breakaway";
-import { Coach, mobMood, playCoachAudio, side, type MobMood } from "./coach";
+import { Coach, CoachVoice, mobMood, side, type MobMood } from "./coach";
 import { DemoRunner, type DemoView } from "./demo/DemoRunner";
 import { DEMO_HERD, DEMO_SEED } from "./demo/demoScript";
 import { createSession, sessionYarded, type Session } from "./session";
@@ -45,6 +45,7 @@ export default function MusterApp() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [coachOn, setCoachOn] = useState(true);
   const coachOnRef = useRef(true);
+  const [coachVoice] = useState(() => new CoachVoice());
   const [tip, setTip] = useState<{ text: string; until: number } | null>(null);
   const [demo, setDemo] = useState<DemoRunner | null>(null);
   const [demoView, setDemoView] = useState<DemoView | null>(null);
@@ -56,10 +57,12 @@ export default function MusterApp() {
 
   const start = useCallback(() => {
     setRunning(true);
+    // Unlock audio from this click so Clancy's tips can play later (Safari / Quest).
+    coachVoice.unlock();
     const canvas = shellRef.current?.querySelector("canvas");
     // Pointer lock can be refused (e.g. some embedded browsers); riding still works without mouse look.
     canvas?.requestPointerLock?.()?.catch?.(() => {});
-  }, []);
+  }, [coachVoice]);
 
   const switchRider = (kind: RiderKind) => setSession(createSession(kind));
 
@@ -103,8 +106,9 @@ export default function MusterApp() {
   const toggleCoach = useCallback(() => {
     coachOnRef.current = !coachOnRef.current;
     setCoachOn(coachOnRef.current);
+    coachVoice.setEnabled(coachOnRef.current);
     if (!coachOnRef.current) setTip(null);
-  }, []);
+  }, [coachVoice]);
 
   useEffect(() => {
     const onLockChange = () => {
@@ -145,7 +149,7 @@ export default function MusterApp() {
         const t = coach.update(session, 0.2);
         if (t) {
           setTip({ text: t.text, until: performance.now() + 7000 });
-          playCoachAudio(t.id);
+          coachVoice.play(t.id);
         }
       }
       setTip((cur) => (cur && cur.until < performance.now() ? null : cur));
@@ -163,8 +167,11 @@ export default function MusterApp() {
       }
       setMessages((m) => [...m.filter((x) => x.until > now), ...add].slice(-3));
     }, 200);
-    return () => clearInterval(id);
-  }, [session]);
+    return () => {
+      clearInterval(id);
+      coachVoice.stop();
+    };
+  }, [session, coachVoice]);
 
   return (
     <div ref={shellRef} className="relative h-screen w-full overflow-hidden bg-black font-sans text-stone-100">

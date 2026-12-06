@@ -3,9 +3,9 @@ import type { Session } from "./session";
 
 /**
  * In-saddle coaching: picks the most useful tip for what's happening right
- * now, in the words a musterer would use. Each tip has an id; if
- * /audio/coach/<id>.mp3 exists it's played as well, so recorded voice-over
- * (e.g. the instructor's) can be dropped in without code changes.
+ * now, in the words a musterer would use. Each tip has an id, and
+ * /audio/coach/<id>.m4a is Clancy saying it (cut from his course videos;
+ * see assets-src/clancy/cut_clips.py). A missing file just means no voice.
  *
  * Tips follow Clancy's method from his course videos: block the fresh mob up
  * and let them have a look at you, turn the heads of anything poking out,
@@ -20,6 +20,7 @@ export type CoachTipId =
   | "tell"
   | "spill"
   | "bolt"
+  | "roll"
   | "chasing"
   | "too-fast"
   | "stray"
@@ -57,6 +58,7 @@ const COOLDOWN: Record<CoachTipId, number> = {
   tell: 8,
   spill: 10,
   bolt: 6,
+  roll: 8,
   chasing: 8,
   "too-fast": 15,
   stray: 20,
@@ -134,7 +136,7 @@ export class Coach {
       out.push(
         walking
           ? {
-              id: "bolt",
+              id: "roll",
               text: `The lead's taken off ${side(s, h.x[bolter], h.z[bolter])}. Roll it: get round to the far side, pick it up and roll it back down the wing onto itself.`,
             }
           : {
@@ -215,31 +217,47 @@ export function side(s: Session, x: number, z: number): string {
   return rel > 0 ? "on your left" : "on your right";
 }
 
-// --- optional recorded voice-over ---
+// --- Clancy's voice for the tips ---
 
-const audioState = new Map<CoachTipId, HTMLAudioElement | null | "checking">();
+/** Tips urgent enough to cut off whatever he's saying. */
+const URGENT = new Set<CoachTipId>(["bolt", "roll", "chasing"]);
+/** A 44-byte silent WAV, played from the Ride click to unlock audio. */
+const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 
-/** Play /audio/coach/<id>.mp3 if it exists (checked once); silent otherwise. */
-export function playCoachAudio(id: CoachTipId) {
-  const st = audioState.get(id);
-  if (st instanceof HTMLAudioElement) {
-    st.currentTime = 0;
-    void st.play().catch(() => {});
-    return;
+/**
+ * Plays the coach's voice clips through one audio element. Safari, iOS and the
+ * Quest browser only allow sound started by a tap but keep allowing an element
+ * that has played once, so call unlock() from the Ride click.
+ */
+export class CoachVoice {
+  private el: HTMLAudioElement | null = null;
+  private enabled = true;
+
+  unlock() {
+    if (!this.el) {
+      this.el = new Audio();
+      this.el.preload = "auto";
+    }
+    this.el.src = SILENT;
+    void this.el.play().catch(() => {});
   }
-  if (st === null || st === "checking") return;
-  audioState.set(id, "checking");
-  const url = `/audio/coach/${id}.mp3`;
-  fetch(url, { method: "HEAD" })
-    .then((res) => {
-      // Dev servers answer unknown paths with the app's HTML; only accept real audio.
-      if (res.ok && (res.headers.get("content-type") ?? "").startsWith("audio")) {
-        const el = new Audio(url);
-        audioState.set(id, el);
-        void el.play().catch(() => {});
-      } else {
-        audioState.set(id, null);
-      }
-    })
-    .catch(() => audioState.set(id, null));
+
+  setEnabled(on: boolean) {
+    this.enabled = on;
+    if (!on) this.el?.pause();
+  }
+
+  /** Speak a tip. Urgent tips interrupt; others are skipped while he's still talking. */
+  play(id: CoachTipId) {
+    const el = this.el;
+    if (!el || !this.enabled) return;
+    const talking = !el.paused && !el.ended && !el.src.startsWith("data:");
+    if (talking && !URGENT.has(id)) return;
+    el.src = `/audio/coach/${id}.m4a`;
+    void el.play().catch(() => {});
+  }
+
+  stop() {
+    this.el?.pause();
+  }
 }
