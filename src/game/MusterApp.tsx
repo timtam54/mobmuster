@@ -453,8 +453,17 @@ export default function MusterApp() {
           <div className="w-[min(92vw,420px)] rounded-2xl bg-[#25231e]/90 p-6 text-center shadow-2xl">
             <h1 className="text-2xl font-semibold">Mustering Demo</h1>
             <p className="mt-2 text-sm leading-6 text-stone-300">
-              Ride out to the mob, settle them, and walk them quietly through the gate into the yard. New to it? Watch
-              Clancy show you how first.
+              Ride out to the mob, settle them, and walk them quietly through the gate into the yard.
+            </p>
+            <p className="mt-3 text-sm text-stone-300">
+              New to it?{" "}
+              <button
+                onClick={startDemo}
+                className="ml-1 inline-flex items-center gap-1.5 rounded-full border border-amber-500/70 px-3 py-1 font-semibold text-amber-300 hover:bg-amber-500/10"
+              >
+                <span aria-hidden>▶</span> Watch Clancy show you how
+                <span className="font-normal text-amber-300/70">· 4 min</span>
+              </button>
             </p>
             <div className="mt-5 flex justify-center gap-2" role="radiogroup" aria-label="Ride on">
               {(Object.keys(RIDERS) as RiderKind[]).map((k) => (
@@ -476,12 +485,6 @@ export default function MusterApp() {
               className="mt-5 w-full rounded-full bg-amber-500 py-3 font-semibold text-black hover:bg-amber-400"
             >
               {session.elapsed > 0 ? "Keep riding" : "Ride"}
-            </button>
-            <button
-              onClick={startDemo}
-              className="mt-2 w-full rounded-full border border-amber-500/70 py-2.5 font-semibold text-amber-300 hover:bg-amber-500/10"
-            >
-              Watch the demo <span className="font-normal text-amber-300/70">· Clancy, 4 min</span>
             </button>
             <div className="mt-2 flex gap-2">
               <button
