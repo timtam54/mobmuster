@@ -10,6 +10,8 @@ export interface DemoView {
   timeLapse: boolean;
   finished: boolean;
   voice: boolean;
+  /** Showing the view from above (the last step). */
+  aerial: boolean;
 }
 
 /**
@@ -42,11 +44,18 @@ export class DemoRunner {
     const step = this.steps[this.index];
     this.t += dt;
     s.timeScale = step.timeScale ?? 1;
-    // Walking off, a lead that takes off gets rolled back; while ringing, a blow-out is left to settle.
-    const reacting = step.onBolt === "roll" && nearestBolter(s) >= 0;
-    this.autopilot.drive(s, reacting ? { kind: "headOff", speed: 10 } : step.behaviour, s.controls);
     const ready = this.t >= step.minTime && (!step.done || step.done(s, this.ctx));
     if (!this.audioPlaying && (ready || this.t >= step.maxTime)) this.next();
+  }
+
+  /** Called before every sim step: the autopilot rides the current step. */
+  steer(simDt = 1 / 60) {
+    if (this.finished) return;
+    const s = this.session;
+    const step = this.steps[this.index];
+    // Walking off, a lead that takes off gets rolled back; while ringing, a blow-out is left to settle.
+    const reacting = step.onBolt === "roll" && nearestBolter(s) >= 0;
+    this.autopilot.drive(s, reacting ? { kind: "headOff", speed: 10 } : step.behaviour, s.controls, simDt);
   }
 
   next() {
@@ -84,6 +93,7 @@ export class DemoRunner {
       timeLapse: (step.timeScale ?? 1) > 1,
       finished: this.finished,
       voice: this.audioPlaying,
+      aerial: step.aerial ?? false,
     };
   }
 

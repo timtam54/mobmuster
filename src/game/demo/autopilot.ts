@@ -57,25 +57,112 @@ export function nearestBolter(s: Session): number {
 export class Autopilot {
   /** Ring progress angle, kept so the circle carries on smoothly. */
   private ringAngle: number | null = null;
+  /** The mob, looked up a few times a second rather than every sim step. */
+  private mob: MobGroup | null = null;
+  private mobAge = Infinity;
+  /** Smoothed goal point, so the horse holds a steady line instead of chasing every shuffle of the mob. */
+  private goal: { x: number; z: number } | null = null;
 
-  drive(s: Session, b: Behaviour, out: RiderControls): void {
+  /** Set the controls for one sim step of dt seconds. */
+  drive(s: Session, b: Behaviour, out: RiderControls, dt = 1 / 60): void {
+    this.mobAge += dt;
+    if (this.mobAge > 0.25) {
+      this.mob = mainMob(s);
+      this.mobAge = 0;
+    }
+    if (b.kind === "wing" && this.mob) {
+      this.walkOn(s, this.mob, b.distance, b.speed, out);
+      return;
+    }
     const target = this.target(s, b);
     if (!target) {
+      this.goal = null;
       out.throttle = 0;
       out.brake = Math.abs(s.riderState.speed) > 0.2 ? 1 : 0;
       out.steer = 0;
       return;
     }
-    steerTo(s, target.x, target.z, target.speed, out);
+    // Behaviours that follow the mob get a smoothed goal; the rest aim straight at theirs.
+    const follow = b.kind === "wing" || b.kind === "gate";
+    if (!follow || !this.goal || Math.hypot(target.x - this.goal.x, target.z - this.goal.z) > 30) {
+      this.goal = { x: target.x, z: target.z };
+    } else {
+      const k = 1 - Math.exp(-dt / 2);
+      this.goal.x += (target.x - this.goal.x) * k;
+      this.goal.z += (target.z - this.goal.z) * k;
+    }
+    const r = s.riderState;
+    const mob = this.mob;
+    if (follow && mob) {
+      // Getting round to the tail: swing wide round the mob at a trot, outside its
+      // flight zone, rather than cutting past it and pushing it the wrong way.
+      const wide = mobRadius(mob.size) + 22;
+      const ra = Math.atan2(r.x - mob.cx, r.z - mob.cz);
+      const ga = Math.atan2(this.goal.x - mob.cx, this.goal.z - mob.cz);
+      const gap = Math.atan2(Math.sin(ga - ra), Math.cos(ga - ra));
+      if (Math.abs(gap) > 0.5) {
+        const a = ra + Math.sign(gap) * 0.45;
+        steerTo(s, mob.cx + Math.sin(a) * wide, mob.cz + Math.cos(a) * wide, 3.2, out);
+        return;
+      }
+    }
+    if (follow && mob && Math.hypot(this.goal.x - r.x, this.goal.z - r.z) < 6) {
+      // In position: face the mob and walk on with it, rather than circling the spot.
+      steerTo(s, mob.cx, mob.cz, target.speed, out);
+      return;
+    }
+    steerTo(s, this.goal.x, this.goal.z, target.speed, out);
+  }
+
+  /**
+   * Walk a mob on from the tail: always face a point just ahead of the mob on
+   * the gate side (so the pressure line runs through the mob to the gate), walk
+   * on when dropping back past `distance` off the tail, check up when closer.
+   */
+  private walkOn(s: Session, mob: MobGroup, distance: number, speed: number, out: RiderControls) {
+    const r = s.riderState;
+    const g = s.world.gate;
+    const gd = Math.hypot(g.x - mob.cx, g.z - mob.cz) || 1;
+    const ux = (g.x - mob.cx) / gd;
+    const uz = (g.z - mob.cz) / gd;
+    // Where the rider sits relative to the line from the gate through the mob:
+    // `behind` along it (positive = on the tail side), `side` across it.
+    const rx = r.x - mob.cx;
+    const rz = r.z - mob.cz;
+    const behind = -(rx * ux + rz * uz);
+    const side = rx * uz - rz * ux;
+    const tail = mobRadius(mob.size) + distance;
+    let ax: number;
+    let az: number;
+    let want: number;
+    if (behind < tail * 0.6) {
+      // Drifted round the side: drop back to the tail first, without pushing.
+      ax = mob.cx - ux * tail * 1.3 + uz * Math.sign(side || 1) * tail;
+      az = mob.cz - uz * tail * 1.3 - ux * Math.sign(side || 1) * tail;
+      want = speed;
+    } else {
+      // On the tail: aim just ahead of the mob, leaning back towards the line so we stay behind it.
+      ax = mob.cx + ux * 12 - uz * side * 0.8;
+      az = mob.cz + uz * 12 + ux * side * 0.8;
+      const gap = Math.hypot(rx, rz) - tail;
+      // Keep steady weight on (that's what breaks a ring and strings them out); only stop right up on them.
+      want = gap < -6 ? 0 : Math.max(0.8, Math.min(speed, 0.9 + gap * 0.25));
+    }
+    const err = Math.atan2(Math.sin(Math.atan2(ax - r.x, az - r.z) - r.heading), Math.cos(Math.atan2(ax - r.x, az - r.z) - r.heading));
+    out.steer = Math.max(-1, Math.min(1, -err * 1.2));
+    out.throttle = r.speed < want - 0.15 ? 1 : 0;
+    out.brake = r.speed > want + 0.4 ? Math.min(1, (r.speed - want) / 2) : 0;
   }
 
   reset() {
     this.ringAngle = null;
+    this.goal = null;
+    this.mobAge = Infinity;
   }
 
   private target(s: Session, b: Behaviour): { x: number; z: number; speed: number } | null {
     const r = s.riderState;
-    const mob = b.kind === "stand" || b.kind === "goto" || b.kind === "headOff" ? null : mainMob(s);
+    const mob = b.kind === "stand" || b.kind === "goto" || b.kind === "headOff" ? null : this.mob;
     switch (b.kind) {
       case "stand":
         return null;
@@ -145,10 +232,10 @@ export class Autopilot {
         // Left of the direction of travel is +90° (heading increases to the left).
         const px = uz * sideSign;
         const pz = -ux * sideSign;
-        // On the wing about 35° off the tail: pressure from there walks them on towards the gate.
+        // On the tail, about 20° out to one side: steady pressure from there walks them on towards the gate.
         const rad = mobRadius(mob.size) + b.distance;
-        const back = Math.cos(0.6);
-        const out = Math.sin(0.6);
+        const back = Math.cos(0.35);
+        const out = Math.sin(0.35);
         return { x: mob.cx - ux * rad * back + px * rad * out, z: mob.cz - uz * rad * back + pz * rad * out, speed: b.speed };
       }
       case "gate": {
@@ -216,4 +303,24 @@ export function stageBreakaway(s: Session): number {
   b.forceHard[best] = 1;
   b.tendency[best] = 1;
   return best;
+}
+
+/**
+ * Cut to the tail (used where the demo time-lapses): put the horse behind the
+ * mob, on the line from the gate through it, facing the mob and standing.
+ */
+export function placeOnTail(s: Session, distance: number): void {
+  const mob = mainMob(s);
+  if (!mob) return;
+  const g = s.world.gate;
+  const gd = Math.hypot(g.x - mob.cx, g.z - mob.cz) || 1;
+  const ux = (g.x - mob.cx) / gd;
+  const uz = (g.z - mob.cz) / gd;
+  const back = mobRadius(mob.size) + distance;
+  const r = s.riderState;
+  r.x = mob.cx - ux * back;
+  r.z = mob.cz - uz * back;
+  r.heading = Math.atan2(ux, uz);
+  r.speed = 0;
+  s.look.yaw = 0;
 }

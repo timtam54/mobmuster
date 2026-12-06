@@ -120,6 +120,7 @@ export default function MusterApp() {
     const runner = new DemoRunner(s);
     runner.setMuted(demoMuted);
     s.driver = (dt) => runner.tick(dt);
+    s.steer = (dt) => runner.steer(dt);
     setSession(s);
     setDemo(runner);
     setDemoView(runner.view());
@@ -270,7 +271,7 @@ export default function MusterApp() {
         session={session}
         running={running}
         briefing={briefing}
-        gateView={gateView && running}
+        gateView={(gateView && running) || (demoView?.aerial ?? false)}
       />
 
       {gateView && running && (

@@ -36,6 +36,12 @@ export interface Session {
   timeScale: number;
   /** Called every frame (real seconds) before the sim steps; the guided demo drives the horse here. */
   driver?: (dt: number) => void;
+  /**
+   * Called before every sim step (sim seconds) to set the controls, e.g. the
+   * demo's autopilot. Steering per step rather than per frame keeps it the
+   * same at any frame rate and through time-lapses.
+   */
+  steer?: (simDt: number) => void;
 }
 
 export function createSession(
@@ -70,6 +76,7 @@ export function advanceSession(s: Session, frameDt: number): void {
     const r = s.riderState;
     const px = r.x;
     const pz = r.z;
+    s.steer?.(SIM_STEP);
     s.rider.step(r, s.controls, SIM_STEP);
     const moved = moveWithFences(s.world, px, pz, r.x, r.z, 1);
     if (moved.x === px && moved.z === pz && (r.x !== px || r.z !== pz)) r.speed = 0;

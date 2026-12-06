@@ -1,7 +1,7 @@
 import { BREAK_NONE } from "@/src/sim/breakaway";
 import { mobMood } from "../coach";
 import type { Session } from "../session";
-import { mainMob, mobRadius, stageBreakaway, type Behaviour } from "./autopilot";
+import { mainMob, mobRadius, placeOnTail, stageBreakaway, type Behaviour } from "./autopilot";
 
 /**
  * The guided demo: a muster ridden by the autopilot in the real game, one
@@ -24,6 +24,8 @@ export interface DemoStep {
   onEnter?: (s: Session, ctx: DemoContext) => void;
   /** If one breaks during this step: leave it be (ringing), or roll it back (walking off). Default leave it. */
   onBolt?: "leave" | "roll";
+  /** Show the view from above (rider, mob, gate and yards, labelled) and pause the muster. */
+  aerial?: boolean;
 }
 
 export interface DemoContext {
@@ -128,40 +130,29 @@ export const DEMO_STEPS: DemoStep[] = [
   },
   {
     id: "wing",
-    title: "Ride the wing",
+    title: "Change their shape",
     caption:
-      "Change their shape: weight on the front, take a cut forward, and they go from a circle to strung out and marching. Ride the wing towards the gate. (Time-lapse.)",
-    behaviour: { kind: "wing", side: "left", distance: 12, speed: 1.8 },
-    onBolt: "roll",
+      "Weight on the front, take a cut forward, and they go from a circle to strung out and marching. Ride the tail just off to one side and let them walk on towards the gate. (Time-lapse.)",
+    behaviour: { kind: "wing", side: "left", distance: 14, speed: 1.6 },
+    // Time-lapse cut: we pick up on the tail, ready to walk them on. The ringing has
+    // taught them to follow, so (for the demo) nothing new tests us on the walk.
+    onEnter: (s) => {
+      placeOnTail(s, 8);
+      s.config.breakRate = 0;
+    },
     timeScale: 3,
-    minTime: 10,
-    maxTime: 90,
-    done: (s) => {
-      const m = mainMob(s);
-      return !m || Math.hypot(m.cx - s.world.gate.x, m.cz - s.world.gate.z) < 40;
-    },
-  },
-  {
-    id: "gate",
-    title: "Through the gate",
-    caption: "At the gate, hold the wing so they can't spill past, and let them draw through. Don't crowd the tail. (Time-lapse.)",
-    behaviour: { kind: "gate", speed: 1.8 },
-    onBolt: "roll",
-    timeScale: 2.5,
-    minTime: 10,
-    maxTime: 70,
-    done: (s) => {
-      let y = 0;
-      for (let i = 0; i < s.herd.count; i++) y += s.herd.yarded[i];
-      return y / s.herd.count > 0.7;
-    },
+    // Runs past Clancy's line so the mob is well on its way by the end.
+    minTime: 30,
+    maxTime: 40,
   },
   {
     id: "end",
-    title: "Yarded",
-    caption: "That's the job: read the mob, ring them till they're connected, let the testers settle and bring them back quietly, then walk them in. Now it's your turn.",
+    title: "Now walk them in",
+    caption:
+      "From here it's your job: walk them quietly up to the open gate and into the yards. Keep it calm at the gate, so anything that goes wrong goes wrong back here. Ride it yourself.",
     behaviour: { kind: "stand" },
+    aerial: true,
     minTime: 8,
-    maxTime: 10,
+    maxTime: 20,
   },
 ];
