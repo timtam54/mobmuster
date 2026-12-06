@@ -24,6 +24,8 @@ export interface Session {
   rider: RiderModel;
   riderState: RiderState;
   controls: RiderControls;
+  /** Where the rider is looking relative to the horse (radians); mouse and touch both move it. */
+  look: { yaw: number; pitch: number };
   /** Total time simulated, seconds. */
   elapsed: number;
   /** Fraction of a sim step left over, for render interpolation if needed. */
@@ -51,6 +53,7 @@ export function createSession(
     rider: RIDERS[riderKind].create(),
     riderState: startNearMob(world, herd),
     controls: { throttle: 0, brake: 0, steer: 0 },
+    look: { yaw: 0, pitch: -0.12 },
     elapsed: 0,
     accumulator: 0,
     timeScale: 1,
@@ -73,6 +76,21 @@ export function advanceSession(s: Session, frameDt: number): void {
     s.elapsed += SIM_STEP;
     s.accumulator -= SIM_STEP;
   }
+}
+
+const MAX_PITCH = (70 * Math.PI) / 180;
+
+/** Turn the rider's head by a look delta (radians), clamping how far up or down they can look. */
+export function lookBy(s: Session, dYaw: number, dPitch: number): void {
+  s.look.yaw += dYaw;
+  s.look.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, s.look.pitch + dPitch));
+}
+
+/** Set the rider's controls from an analogue input (touch stick); each 0..1, steer -1..1. */
+export function setRiderControls(s: Session, steer: number, throttle: number, brake: number): void {
+  s.controls.steer = steer;
+  s.controls.throttle = throttle;
+  s.controls.brake = brake;
 }
 
 export function sessionYarded(s: Session): number {

@@ -1,15 +1,56 @@
 {
   "navigationFallback": {
     "rewrite": "/index.html",
-    "exclude": ["/assets/*", "/models/*", "/textures/*", "/panoramas/*", "/*.{ico,png,jpg,svg,glb,json}"]
+    "exclude": [
+      "/assets/*",
+      "/models/*",
+      "/textures/*",
+      "/panoramas/*",
+      "/audio/*",
+      "/icons/*",
+      "/*.{ico,png,jpg,svg,glb,json,webmanifest,js,html}"
+    ]
   },
   "mimeTypes": {
-    ".glb": "model/gltf-binary"
+    ".glb": "model/gltf-binary",
+    ".webmanifest": "application/manifest+json"
   },
   "routes": [
-    { "route": "/assets/*", "headers": { "cache-control": "public, max-age=31536000, immutable" } },
-    { "route": "/models/*", "headers": { "cache-control": "public, max-age=86400" } },
-    { "route": "/textures/*", "headers": { "cache-control": "public, max-age=86400" } },
-    { "route": "/panoramas/*", "headers": { "cache-control": "public, max-age=86400" } }
+    {
+      "route": "/sw.js",
+      "headers": {
+        "cache-control": "no-cache"
+      }
+    },
+    {
+      "route": "/manifest.webmanifest",
+      "headers": {
+        "cache-control": "no-cache"
+      }
+    },
+    {
+      "route": "/assets/*",
+      "headers": {
+        "cache-control": "public, max-age=31536000, immutable"
+      }
+    },
+    {
+      "route": "/models/*",
+      "headers": {
+        "cache-control": "public, max-age=86400"
+      }
+    },
+    {
+      "route": "/textures/*",
+      "headers": {
+        "cache-control": "public, max-age=86400"
+      }
+    },
+    {
+      "route": "/panoramas/*",
+      "headers": {
+        "cache-control": "public, max-age=86400"
+      }
+    }
   ]
 }

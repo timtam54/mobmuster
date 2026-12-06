@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Mustering demo app icon: a stock horse's head against an outback sunset. Original artwork. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b2a4a"/>
+      <stop offset="0.45" stop-color="#c8612a"/>
+      <stop offset="0.72" stop-color="#f2a93b"/>
+    </linearGradient>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6b4424"/>
+      <stop offset="1" stop-color="#3a2414"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <circle cx="150" cy="352" r="62" fill="#ffd27a" opacity="0.9"/>
+  <rect y="352" width="512" height="160" fill="url(#ground)"/>
+  <path d="M0 352 Q60 340 120 348 T260 346 T400 350 T512 344 V360 H0Z" fill="#4a2f1a"/>
+  <!-- Maskable version: Android crops to a circle, so the horse sits inside the safe zone. -->
+  <g transform="translate(300 512) scale(0.84) translate(-300 -512)">
+  <!-- Horse head and neck, facing left -->
+  <path fill="#1c130d" d="
+    M 300 58
+    C 306 80, 318 108, 326 132
+    C 372 150, 420 190, 452 250
+    C 480 302, 500 360, 512 420
+    L 512 512
+    L 364 512
+    C 364 474, 358 436, 348 408
+    C 342 392, 334 384, 326 386
+    C 330 418, 314 446, 282 448
+    C 252 450, 232 432, 206 420
+    C 186 412, 170 418, 156 426
+    C 142 433, 124 434, 110 426
+    C 96 416, 90 400, 94 386
+    C 98 372, 108 362, 118 350
+    C 150 300, 186 246, 216 200
+    C 230 178, 246 156, 262 138
+    C 266 112, 270 86, 276 64
+    C 280 72, 284 86, 288 104
+    C 290 88, 294 70, 300 58 Z"/>
+  <!-- mane along the crest -->
+  <path fill="#120c08" d="M 326 132 C 360 140, 386 156, 404 172 C 394 176, 388 182, 396 192 C 420 214, 440 240, 452 262 C 430 236, 404 214, 380 200 C 386 192, 380 184, 368 180 C 352 168, 338 152, 326 132 Z"/>
+  <!-- eye and nostril highlights -->
+  <ellipse cx="262" cy="196" rx="9" ry="6" fill="#f2a93b" opacity="0.55" transform="rotate(-30 262 196)"/>
+  <path d="M 118 392 C 124 384, 134 384, 138 392" stroke="#f2a93b" stroke-width="5" fill="none" opacity="0.45" stroke-linecap="round"/>
+  </g>
+</svg>

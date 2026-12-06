@@ -4,10 +4,12 @@ import * as THREE from "three";
 import type { Session } from "@/src/game/session";
 import { createRng } from "@/src/sim/random";
 import { grassTussockGeometry } from "./models";
+import { IS_TOUCH } from "@/src/game/device";
 
 /** Side of the square of grass kept around the rider, metres. */
 const AREA = 110;
-const COUNT = 6000;
+// Phones get half the grass.
+const COUNT = IS_TOUCH ? 3000 : 6000;
 
 /**
  * Dry tussock grass around the rider, one draw call. Each tussock has a fixed

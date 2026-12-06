@@ -7,6 +7,9 @@ import { Coach, CoachVoice, mobMood, side, type MobMood } from "./coach";
 import { DemoRunner, type DemoView } from "./demo/DemoRunner";
 import { DEMO_HERD, DEMO_SEED } from "./demo/demoScript";
 import { GuidePopup } from "./GuidePopup";
+import { InstallPrompt } from "./InstallPrompt";
+import { IS_TOUCH } from "./device";
+import { TouchControls } from "./TouchControls";
 import { createSession, sessionYarded, type Session } from "./session";
 import { useKeyboardControls } from "./useKeyboardControls";
 
@@ -61,6 +64,7 @@ export default function MusterApp() {
     setRunning(true);
     // Unlock audio from this click so Clancy's tips can play later (Safari / Quest).
     coachVoice.unlock();
+    if (IS_TOUCH) return; // No mouse to lock: touch controls handle looking.
     const canvas = shellRef.current?.querySelector("canvas");
     // Pointer lock can be refused (e.g. some embedded browsers); riding still works without mouse look.
     canvas?.requestPointerLock?.()?.catch?.(() => {});
@@ -84,7 +88,9 @@ export default function MusterApp() {
       demo?.dispose();
       setDemo(null);
       setDemoView(null);
-      setSession(createSession(session.riderKind === "bike" ? "bike" : "horse"));
+      setSession(
+        createSession(session.riderKind === "bike" ? "bike" : "horse"),
+      );
       setRunning(false);
       if (thenRide) setTimeout(() => start(), 50);
     },
@@ -183,7 +189,10 @@ export default function MusterApp() {
   }, [session, coachVoice]);
 
   return (
-    <div ref={shellRef} className="relative h-screen w-full overflow-hidden bg-black font-sans text-stone-100">
+    <div
+      ref={shellRef}
+      className="relative h-screen w-full overflow-hidden bg-black font-sans text-stone-100"
+    >
       <MusterScene key={session.id} session={session} running={running} />
 
       <div className="pointer-events-none absolute left-4 top-4 rounded-lg bg-black/45 px-4 py-3 text-sm leading-6 backdrop-blur-sm">
@@ -191,13 +200,16 @@ export default function MusterApp() {
           Yarded {hud?.yarded ?? 0} / {hud?.total ?? session.herd.count}
         </div>
         <div className="tabular-nums">
-          {formatTime(hud?.elapsed ?? 0)} · {hud?.kmh.toFixed(0) ?? 0} km/h{hud?.gait ? ` · ${hud.gait}` : ""}
+          {formatTime(hud?.elapsed ?? 0)} · {hud?.kmh.toFixed(0) ?? 0} km/h
+          {hud?.gait ? ` · ${hud.gait}` : ""}
         </div>
         {hud && (
           <div className="mt-1 flex items-center gap-2 text-stone-300">
             <span
               className="inline-block text-base leading-none"
-              style={{ transform: `rotate(${(-hud.gateAngle * 180) / Math.PI}deg)` }}
+              style={{
+                transform: `rotate(${(-hud.gateAngle * 180) / Math.PI}deg)`,
+              }}
               aria-hidden
             >
               ↑
@@ -213,9 +225,19 @@ export default function MusterApp() {
         {hud && (
           <div className="text-stone-300">
             Mob:{" "}
-            <span className={hud.mood.label === "settled" ? "text-emerald-300" : hud.mood.label === "fresh" ? "text-amber-300" : ""}>
+            <span
+              className={
+                hud.mood.label === "settled"
+                  ? "text-emerald-300"
+                  : hud.mood.label === "fresh"
+                    ? "text-amber-300"
+                    : ""
+              }
+            >
               {hud.mood.label}
-              {hud.mood.label === "settling" ? ` ${Math.round(hud.mood.settledFraction * 100)}%` : ""}
+              {hud.mood.label === "settling"
+                ? ` ${Math.round(hud.mood.settledFraction * 100)}%`
+                : ""}
             </span>
           </div>
         )}
@@ -223,7 +245,9 @@ export default function MusterApp() {
           <div className="mt-1 flex items-center gap-2 font-semibold text-amber-300">
             <span
               className="inline-block text-base leading-none"
-              style={{ transform: `rotate(${(-hud.bolter.angle * 180) / Math.PI}deg)` }}
+              style={{
+                transform: `rotate(${(-hud.bolter.angle * 180) / Math.PI}deg)`,
+              }}
               aria-hidden
             >
               ↑
@@ -238,7 +262,11 @@ export default function MusterApp() {
           <div
             key={m.id}
             className={`rounded-full px-4 py-1.5 text-sm font-medium shadow-lg backdrop-blur-sm ${
-              m.tone === "warn" ? "bg-amber-500/85 text-black" : m.tone === "good" ? "bg-emerald-600/85" : "bg-red-700/85"
+              m.tone === "warn"
+                ? "bg-amber-500/85 text-black"
+                : m.tone === "good"
+                  ? "bg-emerald-600/85"
+                  : "bg-red-700/85"
             }`}
           >
             {m.text}
@@ -246,15 +274,20 @@ export default function MusterApp() {
         ))}
       </div>
 
-
       {demo && demoView && (
         <div className="absolute bottom-6 left-1/2 w-[min(94vw,720px)] -translate-x-1/2 rounded-2xl bg-[#1f1d18]/85 px-6 py-4 text-stone-100 shadow-2xl backdrop-blur-sm">
           <div className="flex items-center gap-3 text-xs">
-            <span className="font-semibold uppercase tracking-wider text-amber-400">Guided demo</span>
+            <span className="font-semibold uppercase tracking-wider text-amber-400">
+              Guided demo
+            </span>
             <span className="tabular-nums text-stone-400">
               {demoView.index + 1} / {demoView.total}
             </span>
-            {demoView.timeLapse && <span className="rounded-full bg-stone-700 px-2 py-0.5 text-stone-200">Time-lapse</span>}
+            {demoView.timeLapse && (
+              <span className="rounded-full bg-stone-700 px-2 py-0.5 text-stone-200">
+                Time-lapse
+              </span>
+            )}
             <div className="ml-auto flex gap-2">
               <button
                 onClick={() => {
@@ -266,17 +299,25 @@ export default function MusterApp() {
                 {demoMuted ? "Sound off" : "Sound on"}
               </button>
               {!demoView.finished && (
-                <button onClick={() => demo.next()} className="rounded-full bg-stone-700 px-3 py-1 hover:bg-stone-600">
+                <button
+                  onClick={() => demo.next()}
+                  className="rounded-full bg-stone-700 px-3 py-1 hover:bg-stone-600"
+                >
                   Next ›
                 </button>
               )}
-              <button onClick={() => exitDemo(false)} className="rounded-full bg-stone-700 px-3 py-1 hover:bg-stone-600">
+              <button
+                onClick={() => exitDemo(false)}
+                className="rounded-full bg-stone-700 px-3 py-1 hover:bg-stone-600"
+              >
                 Exit
               </button>
             </div>
           </div>
           <div className="mt-2 text-lg font-semibold">{demoView.title}</div>
-          <p className="mt-1 text-[15px] leading-6 text-stone-200">{demoView.caption}</p>
+          <p className="mt-1 text-[15px] leading-6 text-stone-200">
+            {demoView.caption}
+          </p>
           {demoView.finished && (
             <button
               onClick={() => exitDemo(true)}
@@ -289,15 +330,40 @@ export default function MusterApp() {
       )}
 
       {running && !demo && coachOn && tip && (
-        <div className="pointer-events-none absolute bottom-14 left-1/2 w-[min(92vw,620px)] -translate-x-1/2 rounded-xl bg-[#1f1d18]/80 px-5 py-3 text-center text-[15px] leading-6 text-stone-100 shadow-xl backdrop-blur-sm">
-          <span className="mr-2 text-xs font-semibold uppercase tracking-wider text-amber-400">Coach</span>
+        <div
+          className={`pointer-events-none absolute rounded-xl bg-[#1f1d18]/80 text-center text-stone-100 shadow-xl backdrop-blur-sm ${
+            // On a phone, sit to the right of the thumb stick.
+            IS_TOUCH
+              ? "bottom-4 left-48 right-3 px-3 py-2 text-[13px] leading-5"
+              : "bottom-14 left-1/2 w-[min(92vw,620px)] -translate-x-1/2 px-5 py-3 text-[15px] leading-6"
+          }`}
+        >
+          <span className="mr-2 text-xs font-semibold uppercase tracking-wider text-amber-400">
+            Coach
+          </span>
           {tip.text}
         </div>
       )}
 
-      {running && !demo && (
+      {running && !demo && IS_TOUCH && (
+        <TouchControls
+          session={session}
+          coachOn={coachOn}
+          onPause={() => setRunning(false)}
+          onToggleCoach={toggleCoach}
+          onGuide={() => {
+            setRunning(false);
+            setGuideOpen(true);
+          }}
+        />
+      )}
+
+      {running && !demo && !IS_TOUCH && (
         <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/40 px-4 py-1.5 text-xs text-stone-300">
-          W/S {session.riderKind === "horse" ? "urge / check" : "throttle / brake"} · A/D steer · mouse look · C coach {coachOn ? "on" : "off"} · H guide · Esc pause
+          W/S{" "}
+          {session.riderKind === "horse" ? "urge / check" : "throttle / brake"}{" "}
+          · A/D steer · mouse look · C coach {coachOn ? "on" : "off"} · H guide
+          · Esc pause
         </div>
       )}
 
@@ -306,9 +372,10 @@ export default function MusterApp() {
           <div className="w-[min(92vw,420px)] rounded-2xl bg-[#25231e]/90 p-6 text-center shadow-2xl">
             <h1 className="text-2xl font-semibold">Mustering Demo</h1>
             <p className="mt-2 text-sm text-stone-300">
-              Gather the scattered mob and walk them through the gate into the yard. Steady pressure from behind keeps
-              them together; push too hard and they split. Watch the edges: if a weaner stands head-up facing out, ease
-              off or be ready to head it.
+              Gather the scattered mob and walk them through the gate into the
+              yard. Steady pressure from behind keeps them together; push too
+              hard and they split. Watch the edges: if a weaner stands head-up
+              facing out, ease off or be ready to head it.
             </p>
             <div className="mt-5 flex justify-center gap-2">
               {(Object.keys(RIDERS) as RiderKind[]).map((k) => (
@@ -316,7 +383,9 @@ export default function MusterApp() {
                   key={k}
                   onClick={() => k !== session.riderKind && switchRider(k)}
                   className={`rounded-full px-4 py-1.5 text-sm ${
-                    session.riderKind === k ? "bg-amber-500 text-black" : "bg-stone-700 hover:bg-stone-600"
+                    session.riderKind === k
+                      ? "bg-amber-500 text-black"
+                      : "bg-stone-700 hover:bg-stone-600"
                   }`}
                 >
                   {RIDERS[k].label}
@@ -336,24 +405,52 @@ export default function MusterApp() {
               Watch the demo
             </button>
             <label className="mt-4 flex cursor-pointer items-center justify-center gap-2 text-sm text-stone-300">
-              <input type="checkbox" checked={coachOn} onChange={toggleCoach} className="accent-amber-500" />
+              <input
+                type="checkbox"
+                checked={coachOn}
+                onChange={toggleCoach}
+                className="accent-amber-500"
+              />
               Coach tips while riding
             </label>
             <div className="mt-3 flex justify-center gap-4 text-xs text-stone-400">
-              <button onClick={() => switchRider(session.riderKind)} className="hover:text-stone-200">
+              <button
+                onClick={() => switchRider(session.riderKind)}
+                className="hover:text-stone-200"
+              >
                 New muster
               </button>
-              <button onClick={() => setGuideOpen(true)} className="hover:text-stone-200">
+              <button
+                onClick={() => setGuideOpen(true)}
+                className="hover:text-stone-200"
+              >
                 Guide
               </button>
             </div>
             <p className="mt-4 text-[10px] leading-4 text-stone-500">
-              Brahman cattle model by kunyong_Chen (Sketchfab), CC BY 4.0. Horse by WildMesh 3D (Sketchfab), CC BY-NC
-              4.0, demo use only. Textures and sky from Poly Haven (CC0).
+              Brahman cattle model by kunyong_Chen (Sketchfab), CC BY 4.0. Horse
+              by WildMesh 3D (Sketchfab), CC BY-NC 4.0, demo use only. Textures
+              and sky from Poly Haven (CC0).
             </p>
           </div>
         </div>
       )}
+      {/* Only on the start screen, never over the ride. */}
+      <InstallPrompt visible={!running && !demo && !guideOpen} />
+
+      {/* A first-person view needs the phone held sideways. */}
+      {IS_TOUCH && (
+        <div className="pointer-events-none absolute inset-0 z-30 hidden items-center justify-center bg-black/80 p-8 text-center text-stone-100 portrait:flex">
+          <div>
+            <div className="text-4xl" aria-hidden>
+              ⟳
+            </div>
+            <p className="mt-2 font-semibold">Turn your phone sideways</p>
+            <p className="mt-1 text-sm text-stone-400">The view from the saddle needs a wide screen.</p>
+          </div>
+        </div>
+      )}
+
       {guideOpen && <GuidePopup onClose={() => setGuideOpen(false)} />}
     </div>
   );
@@ -365,19 +462,31 @@ function gateBearing(s: Session): { gateAngle: number; gateDist: number } {
   const dx = s.world.gate.x - r.x;
   const dz = s.world.gate.z - r.z;
   const a = Math.atan2(dx, dz) - r.heading;
-  return { gateAngle: Math.atan2(Math.sin(a), Math.cos(a)), gateDist: Math.hypot(dx, dz) };
+  return {
+    gateAngle: Math.atan2(Math.sin(a), Math.cos(a)),
+    gateDist: Math.hypot(dx, dz),
+  };
 }
 
-function describe(s: Session, e: BreakEvent): { text: string; tone: Message["tone"] } | null {
+function describe(
+  s: Session,
+  e: BreakEvent,
+): { text: string; tone: Message["tone"] } | null {
   const who = AGE_NAMES[s.herd.brk.ageClass[e.animal]];
   const name = who === "cow" ? "a cow" : `a ${who}`;
   switch (e.kind) {
     case "break":
-      return { text: `${cap(name)}'s broken out ${side(s, e.x, e.z)}!`, tone: "warn" };
+      return {
+        text: `${cap(name)}'s broken out ${side(s, e.x, e.z)}!`,
+        tone: "warn",
+      };
     case "turned":
       return { text: `Rolled the ${who} back in`, tone: "good" };
     case "escaped":
-      return { text: `The ${who}'s pulled up and is standing off ${side(s, e.x, e.z)}. Let it settle`, tone: "warn" };
+      return {
+        text: `The ${who}'s pulled up and is standing off ${side(s, e.x, e.z)}. Let it settle`,
+        tone: "warn",
+      };
     case "rejoined":
       return null;
     default:

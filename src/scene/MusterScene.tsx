@@ -1,4 +1,5 @@
 import { Canvas, useFrame } from "@react-three/fiber";
+import { IS_TOUCH } from "@/src/game/device";
 import { useCallback, useState } from "react";
 import * as THREE from "three";
 import { advanceSession, type Session } from "@/src/game/session";
@@ -49,7 +50,8 @@ export function MusterScene({ session, running }: { session: Session; running: b
   const onPano = useCallback((info: PanoramaInfo) => setPano(info), []);
   return (
     <Canvas
-      dpr={[1, 1.5]}
+      // Phones have very dense screens; full resolution would cost too much frame rate.
+      dpr={IS_TOUCH ? [0.75, 1] : [1, 1.5]}
       camera={{ fov: 70, near: 0.1, far: 2500 }}
       gl={{ antialias: true, powerPreference: "high-performance" }}
       onCreated={({ scene }) => {
