@@ -63,6 +63,9 @@ export function Onboarding({
                 <b>Drag</b> anywhere else to look around.
               </li>
               <li>
+                <b>Tap Gate</b> top-left for a view from above of you and the gate.
+              </li>
+              <li>
                 <b>❚❚</b> top-right pauses.
               </li>
             </ul>
@@ -85,6 +88,9 @@ export function Onboarding({
                 </li>
                 <li>
                   <b>Mouse</b> Look around. Your view turns back to the front after a few seconds.
+                </li>
+                <li>
+                  <b>G</b> View from above: you, the gate and the mobs.
                 </li>
                 <li>
                   <b>Esc</b> Pause and get your mouse pointer back.

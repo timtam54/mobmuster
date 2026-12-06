@@ -19,6 +19,7 @@ const HAZE = "#d9dfd8";
 const SUN = new THREE.Vector3(-0.5, 0.65, 0.35).normalize();
 
 function SimDriver({ session, running }: { session: Session; running: boolean }) {
+  // Paused whenever the rider isn't riding (start screen, briefing, view from above).
   useFrame((_, dt) => {
     if (running) advanceSession(session, dt);
   });
@@ -51,11 +52,14 @@ export function MusterScene({
   session,
   running,
   briefing = false,
+  gateView = false,
 }: {
   session: Session;
   running: boolean;
   /** Opening fly-over: shows where the gate and yards are. */
   briefing?: boolean;
+  /** G: a paused look from above at the rider, the gate and the mobs. */
+  gateView?: boolean;
 }) {
   const [pano, setPano] = useState<PanoramaInfo | null>(null);
   const onPano = useCallback((info: PanoramaInfo) => setPano(info), []);
@@ -69,7 +73,7 @@ export function MusterScene({
         scene.background = new THREE.Color(SKY);
       }}
     >
-      <SimDriver session={session} running={running} />
+      <SimDriver session={session} running={running && !gateView} />
       <Panorama onLoaded={onPano} />
       <Atmosphere pano={pano} />
       <Landscape world={session.world} hasPanorama={pano !== null} />
@@ -77,16 +81,16 @@ export function MusterScene({
       <Grass session={session} />
       <Cattle herd={session.herd} />
       <Dust herd={session.herd} />
-      <RiderView session={session} lookEnabled={running} briefing={briefing} />
-      {briefing && <GoalLabels session={session} />}
+      <RiderView session={session} lookEnabled={running && !gateView} briefing={briefing} gateView={gateView} />
+      {(briefing || gateView) && <GoalLabels session={session} showRider={gateView} />}
     </Canvas>
   );
 }
 
-/** Labels over the gate, the yards and each mob, shown only during the opening fly-over. */
-function GoalLabels({ session }: { session: Session }) {
+/** Labels over the gate, the yards, each mob and (from above) the rider. Never shown while riding. */
+function GoalLabels({ session, showRider }: { session: Session; showRider: boolean }) {
   const { gate, yard } = session.world;
-  // The mobs as they stand at the start (they barely move before riding begins).
+  // The mobs as they stand now (the muster is paused while these are shown).
   const [mobs] = useState(() => findGroups(session.herd, 12).filter((g) => g.size >= 3));
   const label = "pointer-events-none whitespace-nowrap rounded-full px-3 py-1 text-sm font-semibold shadow-lg";
   return (
@@ -97,6 +101,11 @@ function GoalLabels({ session }: { session: Session }) {
       <Html position={[(yard.minX + yard.maxX) / 2, 22, (yard.minZ + yard.maxZ) / 2]} center>
         <div className={`${label} bg-black/70 text-stone-100`}>Yards: bring them in here</div>
       </Html>
+      {showRider && (
+        <Html position={[session.riderState.x, 8, session.riderState.z]} center>
+          <div className={`${label} bg-sky-500 text-black`}>You</div>
+        </Html>
+      )}
       {mobs.map((g, k) => (
         <Html key={k} position={[g.cx, 10, g.cz]} center>
           <div className={`${label} bg-black/55 text-xs text-stone-100`}>{g.size} head</div>

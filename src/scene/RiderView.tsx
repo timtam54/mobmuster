@@ -31,12 +31,16 @@ export function RiderView({
   session,
   lookEnabled,
   briefing = false,
+  gateView = false,
 }: {
   session: Session;
   lookEnabled: boolean;
   /** Play the opening fly-over: the paddock, then the gate and yards, then down into the saddle. */
   briefing?: boolean;
+  /** Rise up to a view from above of the rider and the gate (eases in and out). */
+  gateView?: boolean;
 }) {
+  const aerial = useRef(0);
   const briefStart = useRef<number | null>(null);
   const camera = useThree((s) => s.camera);
   const gl = useThree((s) => s.gl);
@@ -102,6 +106,9 @@ export function RiderView({
     camera.position.set(r.x, eye, r.z);
     // Camera looks down -z; the rider faces (sin h, cos h), so add PI.
     camera.rotation.set(session.look.pitch, r.heading + Math.PI + session.look.yaw, 0, "YXZ");
+    // View from above: ease up into it and back down to the saddle.
+    aerial.current = THREE.MathUtils.clamp(aerial.current + (gateView ? dt : -dt) / AERIAL_EASE_SECONDS, 0, 1);
+    if (aerial.current > 0) aerialView(camera, session, THREE.MathUtils.smootherstep(aerial.current, 0, 1));
     if (briefing) {
       briefStart.current ??= state.clock.elapsedTime;
       flyOver(camera, session, (state.clock.elapsedTime - briefStart.current) / BRIEFING_SECONDS);
@@ -182,4 +189,34 @@ function flyOver(camera: THREE.Camera, session: Session, t: number) {
   const u = THREE.MathUtils.smootherstep((t - t0) / (t1 - t0), 0, 1);
   camera.position.copy(_from.copy(p0).lerp(_to.copy(p1), u));
   camera.lookAt(_look.copy(l0).lerp(_lookTo.copy(l1), u));
+}
+
+/** Seconds to rise up to the view from above, or come back down. */
+const AERIAL_EASE_SECONDS = 1.2;
+
+const _q0 = new THREE.Quaternion();
+const _aerialPos = new THREE.Vector3();
+const _aerialLook = new THREE.Vector3();
+// A camera, not a plain Object3D: lookAt points a camera's -z at the target.
+const _aerialCam = new THREE.PerspectiveCamera();
+
+/**
+ * The G view: from above and behind the rider, looking toward the gate so
+ * both are in frame, blended with the rider's own view by u (0..1).
+ */
+function aerialView(camera: THREE.Camera, session: Session, u: number) {
+  const r = session.riderState;
+  const { gate } = session.world;
+  const dx = gate.x - r.x;
+  const dz = gate.z - r.z;
+  const dist = Math.hypot(dx, dz) || 1;
+  const height = Math.max(50, dist * 0.75);
+  const back = Math.max(25, dist * 0.35);
+  _aerialPos.set(r.x - (dx / dist) * back, height, r.z - (dz / dist) * back);
+  _aerialLook.set(r.x + dx * 0.5, 0, r.z + dz * 0.5);
+  _aerialCam.position.copy(_aerialPos);
+  _aerialCam.lookAt(_aerialLook);
+  _q0.copy(camera.quaternion);
+  camera.position.lerp(_aerialPos, u);
+  camera.quaternion.copy(_q0.slerp(_aerialCam.quaternion, u));
 }

@@ -54,6 +54,7 @@ export default function MusterApp() {
   const coachModeRef = useRef<CoachMode>(coachMode);
   const [onboard, setOnboard] = useState<OnboardStep | null>(null);
   const [briefing, setBriefing] = useState(false);
+  const [gateView, setGateView] = useState(false);
   const [result, setResult] = useState<MusterResult | null>(null);
   const [coachVoice] = useState(() => new CoachVoice());
   const [tip, setTip] = useState<{ text: string; until: number } | null>(null);
@@ -64,7 +65,7 @@ export default function MusterApp() {
   const shellRef = useRef<HTMLDivElement>(null);
   const seenEvents = useRef(0);
 
-  useKeyboardControls(session.controls, running && !demo);
+  useKeyboardControls(session.controls, running && !demo && !gateView);
 
   /** Actually start riding. Called from a click, so audio and the mouse lock are allowed. */
   const beginRide = useCallback(() => {
@@ -175,10 +176,15 @@ export default function MusterApp() {
 
   useEffect(() => {
     const onLockChange = () => {
-      if (!document.pointerLockElement) setRunning(false);
+      if (!document.pointerLockElement) {
+        setRunning(false);
+        setGateView(false);
+      }
     };
     const onKey = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
+      if (k === "g" && running && !demo) setGateView((v) => !v);
+      if (k.startsWith("arrow") || k === "w" || k === "a" || k === "s" || k === "d") setGateView(false);
       if (k === "c") cycleCoach();
       if (k === "o") setCoachMode("off");
       if (k === "t") setCoachMode("tips");
@@ -196,7 +202,7 @@ export default function MusterApp() {
       document.removeEventListener("pointerlockchange", onLockChange);
       window.removeEventListener("keydown", onKey);
     };
-  }, [cycleCoach, setCoachMode]);
+  }, [cycleCoach, setCoachMode, running, demo]);
 
   useEffect(() => {
     seenEvents.current = 0;
@@ -259,7 +265,30 @@ export default function MusterApp() {
       ref={shellRef}
       className="relative h-screen w-full overflow-hidden bg-black font-sans text-stone-100"
     >
-      <MusterScene key={session.id} session={session} running={running} briefing={briefing} />
+      <MusterScene
+        key={session.id}
+        session={session}
+        running={running}
+        briefing={briefing}
+        gateView={gateView && running}
+      />
+
+      {gateView && running && (
+        <div
+          className="absolute left-1/2 top-4 z-20 flex -translate-x-1/2 items-center gap-3 rounded-full bg-black/60 py-1.5 pl-4 pr-1.5 text-sm text-stone-100 shadow-lg backdrop-blur-sm"
+          style={{ marginTop: "env(safe-area-inset-top, 0px)" }}
+        >
+          <span>
+            View from above · muster paused{IS_TOUCH ? "" : " · G or an arrow key to ride on"}
+          </span>
+          <button
+            onClick={() => setGateView(false)}
+            className="rounded-full bg-amber-500 px-3 py-1 font-semibold text-black hover:bg-amber-400"
+          >
+            Back to the saddle
+          </button>
+        </div>
+      )}
 
       <div className="pointer-events-none absolute left-4 top-4 rounded-lg bg-black/45 px-4 py-3 text-sm leading-6 backdrop-blur-sm">
         <div className="text-lg font-semibold">
@@ -281,7 +310,18 @@ export default function MusterApp() {
             >
               ↑
             </span>
-            Gate {Math.round(hud.gateDist)} m
+            <button
+              onClick={() => running && !demo && setGateView((v) => !v)}
+              className="pointer-events-auto hover:text-stone-100"
+              title="View from above: you, the gate and the mobs (G)"
+            >
+              Gate {Math.round(hud.gateDist)} m
+              {!demo && (
+                <span className="ml-1.5 text-xs text-stone-400">
+                  {IS_TOUCH ? "· tap for view from above" : "· G view from above"}
+                </span>
+              )}
+            </button>
           </div>
         )}
         {hud && (hud.turned > 0 || hud.lost > 0) && (
@@ -633,7 +673,8 @@ function Briefing({ session, onGo }: { session: Session; onGo: () => void }) {
         mob, settle them, and walk them quietly through the <b>open gate</b> into the <b>yards</b>.
       </p>
       <p className="mt-2 text-sm leading-6 text-stone-300">
-        Done when <b>{goalCount(session)}</b> are yarded. You're scored on how quietly you do it: blow-outs happen, but
+        Lost your bearings while riding? {IS_TOUCH ? "Tap Gate in the top-left" : "Press G"} for a view from above of
+        you, the gate and the mobs. Done when <b>{goalCount(session)}</b> are yarded. You're scored on how quietly you do it: blow-outs happen, but
         don't chase them.
       </p>
       <button
