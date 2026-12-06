@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { IS_TOUCH } from "./device";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -19,7 +20,7 @@ function wasDismissed(): boolean {
  * Registers the service worker and invites phone users to put the app on
  * their home screen. Android Chrome gets an Install button; iPhone gets the
  * Share → Add to Home Screen steps (Safari has no install event). Hidden once
- * installed or dismissed, and on computers (the address bar's install icon is enough).
+ * installed or dismissed.
  */
 export function InstallPrompt({ visible }: { visible: boolean }) {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
@@ -73,11 +74,13 @@ export function InstallPrompt({ visible }: { visible: boolean }) {
     setDeferred(null);
   }
 
-  if (mode === "hidden" || !visible) return null;
+  // Phones and tablets only, in either orientation (a sideways phone is wider
+  // than a "mobile" breakpoint). On a computer the address bar's install icon is enough.
+  if (mode === "hidden" || !visible || !IS_TOUCH) return null;
 
   return (
     <div
-      className="absolute bottom-3 right-3 z-40 w-[min(calc(100vw-1.5rem),20rem)] rounded-2xl bg-[#1c130d]/95 p-4 text-stone-100 shadow-2xl ring-1 ring-amber-500/30 md:hidden"
+      className="absolute bottom-3 right-3 z-40 w-[min(calc(100vw-1.5rem),20rem)] rounded-2xl bg-[#1c130d]/95 p-4 text-stone-100 shadow-2xl ring-1 ring-amber-500/30"
       style={{ marginBottom: "env(safe-area-inset-bottom, 0px)", marginRight: "env(safe-area-inset-right, 0px)" }}
     >
       <button
