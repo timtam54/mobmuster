@@ -6,6 +6,7 @@ import { AGE_NAMES, BREAK_BOLT, type BreakEvent } from "@/src/sim/breakaway";
 import { Coach, CoachVoice, mobMood, side, type MobMood } from "./coach";
 import { DemoRunner, type DemoView } from "./demo/DemoRunner";
 import { DEMO_HERD, DEMO_SEED } from "./demo/demoScript";
+import { GuidePopup } from "./GuidePopup";
 import { createSession, sessionYarded, type Session } from "./session";
 import { useKeyboardControls } from "./useKeyboardControls";
 
@@ -50,6 +51,7 @@ export default function MusterApp() {
   const [demo, setDemo] = useState<DemoRunner | null>(null);
   const [demoView, setDemoView] = useState<DemoView | null>(null);
   const [demoMuted, setDemoMuted] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const shellRef = useRef<HTMLDivElement>(null);
   const seenEvents = useRef(0);
 
@@ -115,7 +117,14 @@ export default function MusterApp() {
       if (!document.pointerLockElement) setRunning(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() === "c") toggleCoach();
+      const k = e.key.toLowerCase();
+      if (k === "c") toggleCoach();
+      if (k === "h") {
+        // Pause the ride and free the mouse so the guide can be scrolled.
+        if (document.pointerLockElement) document.exitPointerLock();
+        setRunning(false);
+        setGuideOpen(true);
+      }
     };
     document.addEventListener("pointerlockchange", onLockChange);
     window.addEventListener("keydown", onKey);
@@ -288,7 +297,7 @@ export default function MusterApp() {
 
       {running && !demo && (
         <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/40 px-4 py-1.5 text-xs text-stone-300">
-          W/S {session.riderKind === "horse" ? "urge / check" : "throttle / brake"} · A/D steer · mouse look · C coach {coachOn ? "on" : "off"} · Esc pause
+          W/S {session.riderKind === "horse" ? "urge / check" : "throttle / brake"} · A/D steer · mouse look · C coach {coachOn ? "on" : "off"} · H guide · Esc pause
         </div>
       )}
 
@@ -334,6 +343,9 @@ export default function MusterApp() {
               <button onClick={() => switchRider(session.riderKind)} className="hover:text-stone-200">
                 New muster
               </button>
+              <button onClick={() => setGuideOpen(true)} className="hover:text-stone-200">
+                Guide
+              </button>
             </div>
             <p className="mt-4 text-[10px] leading-4 text-stone-500">
               Brahman cattle model by kunyong_Chen (Sketchfab), CC BY 4.0. Horse by WildMesh 3D (Sketchfab), CC BY-NC
@@ -342,6 +354,7 @@ export default function MusterApp() {
           </div>
         </div>
       )}
+      {guideOpen && <GuidePopup onClose={() => setGuideOpen(false)} />}
     </div>
   );
 }

@@ -293,6 +293,9 @@ export default function HerdDebug() {
         <p className="mt-2 leading-4 text-stone-500">
           Values are in src/sim/config.ts. Paste copied values there to keep them.
         </p>
+        <a href="/guide.html#debug" target="_blank" rel="noreferrer" className="mt-2 block text-amber-400 hover:text-amber-300">
+          What does all this mean? Open the guide ↗
+        </a>
       </aside>
     </div>
   );
