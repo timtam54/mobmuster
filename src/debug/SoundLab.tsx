@@ -3,13 +3,16 @@ import { engineSound } from "@/src/game/audio/engineSound";
 
 /** The raw motorcycle recordings (dev only: this page isn't in the production build). */
 const RECORDINGS = Object.entries(
-  import.meta.glob("/assets-src/engine/*.mp3", { query: "?url", import: "default", eager: true }) as Record<string, string>,
+  import.meta.glob("/assets-src/engine/*.{mp3,wav}", { query: "?url", import: "default", eager: true }) as Record<
+    string,
+    string
+  >,
 )
-  .map(([path, url]) => ({ name: path.split("/").pop()!.replace(".mp3", ""), url }))
+  .map(([path, url]) => ({ name: path.split("/").pop()!.replace(/\.(mp3|wav)$/, ""), url }))
   .sort((a, b) => a.name.localeCompare(b.name));
 
 /** The one the game's loops come from now. */
-const IN_USE = "090912-004";
+const IN_USE = "crm250-onboard";
 
 /**
  * Pick the bike sound by ear: play every recording, and try the in-game
@@ -100,7 +103,8 @@ export default function SoundLab() {
           ))}
         </ul>
         <p className="mt-4 text-xs text-stone-500">
-          Recordings: "Startup, Idle &amp; Rev" by dklon, OpenGameArt, CC BY-SA 3.0.
+          Recordings: crm250-* by martian on Freesound (on-board CC0; kick-start CC BY 4.0). 0909* from "Startup, Idle
+          &amp; Rev" by dklon, OpenGameArt, CC BY-SA 3.0.
         </p>
       </section>
     </div>

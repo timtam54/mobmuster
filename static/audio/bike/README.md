@@ -1,10 +1,9 @@
 # Bike engine loops
 
-`idle.wav`, `mid.wav` and `high.wav` are short seamless loops (about 1,700, 2,800 and 5,500 rpm)
-cut by assets-src/engine/cut_loops.py from recording 090912-004 in **"Startup, Idle & Rev" by dklon**
-(https://opengameart.org/content/engines-startup-idle-rev), licensed
-**CC BY-SA 3.0** (https://creativecommons.org/licenses/by-sa/3.0/).
+`idle.wav`, `mid.wav` and `high.wav` are short seamless loops (about 1,650, 3,000 and 5,760 rpm)
+cut by `assets-src/engine/cut_loops.py crm250-onboard.wav --two-stroke` from
+**"motorbike CRM 250 cc onboard ride pullaway" by martian** (https://freesound.org/s/148868/),
+a Honda CRM250 two-stroke trail bike recorded on board while riding. Licence: **CC0** (public
+domain): free to use, change and sell, no credit required (credited anyway).
 
-Changes: trimmed to whole engine firings, crossfaded at the loop point, levelled, mono
-44.1 kHz. As adaptations, these three files are also CC BY-SA 3.0.
-The credit must stay in the app (Help & guide, Credits).
+Changes: trimmed to whole engine firings, crossfaded at the loop point, levelled, mono 48 kHz.

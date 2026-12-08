@@ -1,7 +1,8 @@
 /**
- * The trail bike's engine, from real recordings: three short loops of a
- * single-cylinder bike (idle, mid revs, high revs), cut from "Startup, Idle &
- * Rev" by dklon on OpenGameArt (CC BY-SA 3.0; see static/audio/bike/README.md).
+ * The trail bike's engine, from a real recording: three short loops (idle,
+ * mid revs, high revs) cut from an on-board recording of a Honda CRM250
+ * two-stroke trail bike being ridden, "motorbike CRM 250 cc onboard ride
+ * pullaway" by martian on Freesound (CC0; see static/audio/bike/README.md).
  *
  * All three play at once, each sped up or slowed down to the current revs,
  * and they're blended by how close the revs are to each one, the way driving
@@ -23,9 +24,9 @@ const SHIFT_DOWN = 0.45;
 
 /** Each loop and the revs it was recorded at (measured from its firing rate; see assets-src/engine/cut_loops.py). */
 const LOOPS = [
-  { url: "/audio/bike/idle.wav", rpm: 1736 },
-  { url: "/audio/bike/mid.wav", rpm: 2768 },
-  { url: "/audio/bike/high.wav", rpm: 5490 },
+  { url: "/audio/bike/idle.wav", rpm: 1651 },
+  { url: "/audio/bike/mid.wav", rpm: 3013 },
+  { url: "/audio/bike/high.wav", rpm: 5760 },
 ];
 
 interface Voice {
