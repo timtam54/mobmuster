@@ -1,9 +1,7 @@
-# Bike engine loops
+# Bike engine sound
 
-`idle.wav`, `mid.wav` and `high.wav` are short seamless loops (about 1,650, 3,000 and 5,760 rpm)
-cut by `assets-src/engine/cut_loops.py crm250-onboard.wav --two-stroke` from
-**"motorbike CRM 250 cc onboard ride pullaway" by martian** (https://freesound.org/s/148868/),
-a Honda CRM250 two-stroke trail bike recorded on board while riding. Licence: **CC0** (public
-domain): free to use, change and sell, no credit required (credited anyway).
+`idle.wav` (4.8 s) and `ride.wav` (8.2 s): two stretches of **"motorbike CRM 250 cc onboard ride
+pullaway" by martian** (https://freesound.org/s/148868/), a Honda CRM250 two-stroke trail bike
+recorded on board. Licence **CC0** (public domain; credited anyway).
 
-Changes: trimmed to whole engine firings, crossfaded at the loop point, levelled, mono 48 kHz.
+Cut by `assets-src/engine/cut_beds.py`: crossfaded at the loop point, levelled, stereo 32 kHz.

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { engineSound } from "@/src/game/audio/engineSound";
+import { bedUrl, ENGINE_BEDS, engineSound } from "@/src/game/audio/engineSound";
 
 /** The raw motorcycle recordings (dev only: this page isn't in the production build). */
 const RECORDINGS = Object.entries(
@@ -12,6 +12,7 @@ const RECORDINGS = Object.entries(
   .sort((a, b) => a.name.localeCompare(b.name));
 
 /** The one the game's loops come from now. */
+/** The recording the game's engine is cut from. */
 const IN_USE = "crm250-onboard";
 
 /**
@@ -55,12 +56,24 @@ export default function SoundLab() {
     <div className="min-h-screen bg-[#1f1e1a] p-6 font-sans text-stone-200">
       <h1 className="text-2xl font-semibold">Bike sound lab</h1>
       <p className="mt-1 max-w-2xl text-sm text-stone-400">
-        Listen to each recording and note the number of the one that sounds most like a farm trail bike. The game's
-        engine is built from short loops cut out of one recording, sped up and slowed down with the revs.
+        The game's engine is the on-board recording of a Honda CRM250 trail bike: its idle and a stretch of riding,
+        looped and faded between. Below are the original recordings.
       </p>
 
       <section className="mt-6 max-w-2xl rounded-xl bg-black/30 p-4">
         <h2 className="font-semibold text-amber-400">The engine in the game now</h2>
+        <p className="mt-2 text-xs text-stone-400">
+          Two stretches of the on-board recording, looped: idling, and riding along. The game fades between them and
+          nudges the pitch a little with speed.
+        </p>
+        <ul className="mt-2 space-y-1">
+          {ENGINE_BEDS.map((b) => (
+            <li key={b.file} className="flex items-center gap-3 text-xs">
+              <span className="w-28">{b.label}</span>
+              <audio controls loop preload="none" src={bedUrl(b.file)} className="h-7 flex-1" />
+            </li>
+          ))}
+        </ul>
         {!started ? (
           <button
             onClick={() => {
@@ -103,8 +116,7 @@ export default function SoundLab() {
           ))}
         </ul>
         <p className="mt-4 text-xs text-stone-500">
-          Recordings: crm250-* by martian on Freesound (on-board CC0; kick-start CC BY 4.0). 0909* from "Startup, Idle
-          &amp; Rev" by dklon, OpenGameArt, CC BY-SA 3.0.
+          Recordings: Honda CRM250 by martian on Freesound (on-board CC0; kick-start CC BY 4.0).
         </p>
       </section>
     </div>
