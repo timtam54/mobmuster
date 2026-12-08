@@ -12,7 +12,8 @@
  * standing still, and it changes up as you speed up.
  */
 
-const IDLE_RPM = 1150;
+const IDLE_RPM = 1600;
+/** Kept within about 1.7x of the highest loop: pitched further, recordings start to sound fake. */
 const MAX_RPM = 9000;
 /** Road speed (m/s) at MAX_RPM in each gear. */
 const GEAR_TOP = [4.2, 6.6, 8.6, 10.2, 11.8];
@@ -20,11 +21,11 @@ const GEAR_TOP = [4.2, 6.6, 8.6, 10.2, 11.8];
 const SHIFT_UP = 0.88;
 const SHIFT_DOWN = 0.45;
 
-/** Each loop and the revs it was recorded at (measured from its firing rate). */
+/** Each loop and the revs it was recorded at (measured from its firing rate; see assets-src/engine/cut_loops.py). */
 const LOOPS = [
-  { url: "/audio/bike/idle.wav", rpm: 1101 },
-  { url: "/audio/bike/mid.wav", rpm: 2739 },
-  { url: "/audio/bike/high.wav", rpm: 5467 },
+  { url: "/audio/bike/idle.wav", rpm: 1736 },
+  { url: "/audio/bike/mid.wav", rpm: 2768 },
+  { url: "/audio/bike/high.wav", rpm: 5490 },
 ];
 
 interface Voice {
@@ -123,7 +124,7 @@ export class EngineSound {
     if (r >= this.voices[this.voices.length - 1].rpm) weights[weights.length - 1] = 1;
     const sum = Math.hypot(...weights) || 1;
     this.voices.forEach((vo, i) => {
-      vo.src.playbackRate.setTargetAtTime(Math.min(2.2, Math.max(0.6, r / vo.rpm)), t, 0.03);
+      vo.src.playbackRate.setTargetAtTime(Math.min(1.8, Math.max(0.6, r / vo.rpm)), t, 0.03);
       vo.gain.gain.setTargetAtTime(weights[i] / sum, t, 0.04);
     });
 
