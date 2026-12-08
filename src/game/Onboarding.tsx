@@ -106,9 +106,14 @@ export function Onboarding({
               </ul>
             </div>
           )}
+          <p className="mt-4 rounded-lg bg-black/25 px-3 py-2 text-xs leading-5 text-stone-300">
+            Too easy or too hard? On the start screen, <b>Muster setup</b> changes the mob size, timber and yards, and{" "}
+            <b>Herd settings</b> (the /debug page) lets you tune how flighty, unsettled or hard to muster the cattle are.
+            Your settings are saved.
+          </p>
           <button
             onClick={onNext}
-            className="mt-6 w-full rounded-full bg-amber-500 py-2.5 font-semibold text-black hover:bg-amber-400"
+            className="mt-4 w-full rounded-full bg-amber-500 py-2.5 font-semibold text-black hover:bg-amber-400"
           >
             OK
           </button>

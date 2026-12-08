@@ -529,6 +529,14 @@ export default function MusterApp() {
             <p className="mt-2 text-sm leading-6 text-stone-300">
               Ride out to the mob, settle them, and walk them quietly through the gate into the yard.
             </p>
+            <p className="mt-2 text-xs leading-5 text-stone-400">
+              Make it easier or harder with <b className="text-stone-300">Muster setup</b> below (mob size, timber,
+              yards), or fine-tune how the cattle behave in{" "}
+              <a href="/debug" className="font-semibold text-amber-300 underline-offset-2 hover:underline">
+                Herd settings
+              </a>
+              .
+            </p>
             <p className="mt-3 text-sm text-stone-300">
               New to it?{" "}
               <button
@@ -568,6 +576,13 @@ export default function MusterApp() {
               >
                 Help &amp; guide
               </button>
+              <a
+                href="/debug"
+                title="Tune how the cattle behave, from above (saved automatically)"
+                className="flex-1 rounded-full bg-stone-700 py-2.5 text-center text-sm font-semibold hover:bg-stone-600"
+              >
+                Herd settings
+              </a>
               {session.elapsed > 0 && (
                 <button
                   onClick={() => switchRider(session.riderKind)}

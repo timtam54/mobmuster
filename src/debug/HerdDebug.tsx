@@ -299,6 +299,9 @@ export default function HerdDebug() {
       </div>
 
       <aside className="w-72 shrink-0 overflow-y-auto border-l border-stone-700 bg-[#1f1e1a] p-3">
+        <a href="/" className="mb-3 block rounded bg-amber-500 px-2 py-1.5 text-center font-bold text-black hover:bg-amber-400">
+          ← Back to the game
+        </a>
         <div className="mb-3 space-y-2 rounded border border-stone-700 p-2">
           <div className="font-bold text-amber-400">Muster setup</div>
           <label className="block">

@@ -113,6 +113,7 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule);
       <div class="kicker">Mustering demo · field guide</div>
       <h1>Mustering Sim Field Guide</h1>
       <p class="lede">What each screen does, how the simulated mob decides where to go, and where each behaviour comes from in Clancy's course videos and commentary. For trainers, the client and anyone tuning the herd.</p>
+      <p>To make a muster easier or harder: <strong>Muster setup</strong> on the start screen sets the mob size, timber and yards, and <strong>Herd settings</strong> (the <a href="#debug">/debug page</a>) tunes the cattle themselves: how flighty, how unsettled, how often they break, how strongly they follow. Both save automatically.</p>
     </header>
 
     <section id="pages">
@@ -242,7 +243,7 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule);
       </dl>
       <h3>Tuning sliders</h3>
       <p>The <strong>Muster setup</strong> block at the top of the right-hand panel sets the mob size (20–500), the timber (none, scattered, heavy) and the yards (one, or a holding yard plus a final yard), the same choices as the game's start screen. The map draws each tree as its canopy (the area that hides the rider) and trunk. The corner shows the head count, tree count and yard layout.</p>
-      <p>The sliders on the right change the herd live while it runs. Changes <strong>save automatically</strong> as you make them ("Settings saved" flashes up), in this browser: /debug reopens with them, and the game's musters use them too (Clancy's demo keeps the built-in values). They're only on this computer and browser; the Azure link and the client don't see them. To make them everyone's defaults, <strong>Copy changed values</strong> and paste them into <code>src/sim/config.ts</code> (or send them to whoever looks after the code). <strong>Defaults</strong> puts everything back. The mob size, timber and yards are one shared setting with the game's Muster setup: change them here or there and both use them (a muster already under way picks them up at <strong>Start again</strong>). All settings, including the ones without sliders, are listed in <a href="#settings">every setting</a>.</p>
+      <p>Open it from <strong>Herd settings</strong> on the game's start screen; <strong>← Back to the game</strong> at the top of the right-hand panel returns. The sliders on the right change the herd live while it runs. Changes <strong>save automatically</strong> as you make them ("Settings saved" flashes up), in this browser: /debug reopens with them, and the game's musters use them too (Clancy's demo keeps the built-in values). They're only on this computer and browser; the Azure link and the client don't see them. To make them everyone's defaults, <strong>Copy changed values</strong> and paste them into <code>src/sim/config.ts</code> (or send them to whoever looks after the code). <strong>Defaults</strong> puts everything back. The mob size, timber and yards are one shared setting with the game's Muster setup: change them here or there and both use them (a muster already under way picks them up at <strong>Start again</strong>). All settings, including the ones without sliders, are listed in <a href="#settings">every setting</a>.</p>
     </section>
 
     <section id="lab">
