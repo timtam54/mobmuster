@@ -42,6 +42,8 @@ export function TouchControls({
       Math.abs(nx) < DEADZONE ? 0 : nx,
       ny < -DEADZONE ? Math.min(1, -ny) : 0,
       ny > DEADZONE ? Math.min(1, ny) : 0,
+      // Pushed right out: run (on foot).
+      Math.hypot(nx, ny) > 0.9,
     );
   };
 

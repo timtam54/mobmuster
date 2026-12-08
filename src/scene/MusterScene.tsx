@@ -2,9 +2,10 @@ import { Html } from "@react-three/drei";
 import { findGroups } from "@/src/sim/metrics";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { IS_TOUCH } from "@/src/game/device";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import * as THREE from "three";
 import { advanceSession, type Session } from "@/src/game/session";
+import { engineSound } from "@/src/game/audio/engineSound";
 import { Cattle } from "./Cattle";
 import { Dust } from "./Dust";
 import { Fences } from "./Fences";
@@ -13,6 +14,7 @@ import { Landscape } from "./Landscape";
 import type { PanoramaInfo } from "./models";
 import { Panorama } from "./Panorama";
 import { RiderView } from "./RiderView";
+import { Trees } from "./Trees";
 
 const SKY = "#b9d3ea";
 const HAZE = "#d9dfd8";
@@ -22,7 +24,12 @@ function SimDriver({ session, running }: { session: Session; running: boolean })
   // Paused whenever the rider isn't riding (start screen, briefing, view from above).
   useFrame((_, dt) => {
     if (running) advanceSession(session, dt);
+    // The bike's engine runs while riding it (not in the demo, which is always on the horse).
+    const engineOn = running && session.riderKind === "bike" && !session.driver;
+    engineSound.setRunning(engineOn);
+    if (engineOn) engineSound.update(session.controls.throttle, session.riderState.speed, Math.min(dt, 0.1));
   });
+  useEffect(() => () => engineSound.setRunning(false), []);
   return null;
 }
 
@@ -78,6 +85,7 @@ export function MusterScene({
       <Atmosphere pano={pano} />
       <Landscape world={session.world} hasPanorama={pano !== null} />
       <Fences world={session.world} />
+      <Trees trees={session.world.trees} />
       <Grass session={session} />
       <Cattle herd={session.herd} />
       <Dust herd={session.herd} />
@@ -89,17 +97,32 @@ export function MusterScene({
 
 /** Labels over the gate, the yards, each mob and (from above) the rider. Never shown while riding. */
 function GoalLabels({ session, showRider }: { session: Session; showRider: boolean }) {
-  const { gate, yard } = session.world;
+  const { gate, yard, holding, innerGate } = session.world;
+  const yardWork = session.setup.exercise === "yards";
   // The mobs as they stand now (the muster is paused while these are shown).
   const [mobs] = useState(() => findGroups(session.herd, 12).filter((g) => g.size >= 3));
   const label = "pointer-events-none whitespace-nowrap rounded-full px-3 py-1 text-sm font-semibold shadow-lg";
   return (
     <>
-      <Html position={[gate.x, 3, gate.z]} center>
-        <div className={`${label} bg-amber-500 text-black`}>Open gate</div>
-      </Html>
+      {!yardWork && (
+        <Html position={[gate.x, 3, gate.z]} center>
+          <div className={`${label} bg-amber-500 text-black`}>Open gate</div>
+        </Html>
+      )}
+      {holding && innerGate && (
+        <>
+          <Html position={[(holding.minX + holding.maxX) / 2, 14, (holding.minZ + holding.maxZ) / 2 + 8]} center>
+            <div className={`${label} bg-black/55 text-xs text-stone-100`}>Holding yard</div>
+          </Html>
+          <Html position={[innerGate.x, 3, innerGate.z]} center>
+            <div className={`${label} bg-amber-500 text-black`}>Narrow gate</div>
+          </Html>
+        </>
+      )}
       <Html position={[(yard.minX + yard.maxX) / 2, 22, (yard.minZ + yard.maxZ) / 2]} center>
-        <div className={`${label} bg-black/70 text-stone-100`}>Yards: bring them in here</div>
+        <div className={`${label} bg-black/70 text-stone-100`}>
+          {holding ? "Final yard: bring them in here" : "Yards: bring them in here"}
+        </div>
       </Html>
       {showRider && (
         <Html position={[session.riderState.x, 8, session.riderState.z]} center>

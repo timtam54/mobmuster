@@ -6,7 +6,13 @@ import { RIDERS } from "@/src/riders";
 import { gaitFor } from "@/src/riders/horse";
 import { loadBike, type BikeModel } from "./bikeModel";
 import { loadHorse, type HorseModel } from "./horse/horseModel";
-import { BIKE_COLOUR, BIKE_MODEL_URL, bikeForeGeometry, HORSE_MODEL_URL, horseForeGeometry } from "./models";
+import {
+  BIKE_COLOUR,
+  BIKE_MODEL_URL,
+  bikeForeGeometry,
+  HORSE_MODEL_URL,
+  horseForeGeometry,
+} from "./models";
 
 const MOUSE_SENSITIVITY = 0.0022;
 const WHEEL_SENSITIVITY = 0.003;
@@ -56,12 +62,20 @@ export function RiderView({
     if (kind === "horse") {
       getHorse().then(
         (h) => live && setHorse(h),
-        (e) => console.warn("Horse model failed to load; using the procedural horse.", e),
+        (e) =>
+          console.warn(
+            "Horse model failed to load; using the procedural horse.",
+            e,
+          ),
       );
-    } else {
+    } else if (kind === "bike") {
       getBike().then(
         (b) => live && setBike(b),
-        (e) => console.warn("Bike model failed to load; using the procedural bike.", e),
+        (e) =>
+          console.warn(
+            "Bike model failed to load; using the procedural bike.",
+            e,
+          ),
       );
     }
     return () => {
@@ -71,13 +85,30 @@ export function RiderView({
 
   const useModel = kind === "horse" && horse !== null;
   const useBikeModel = kind === "bike" && bike !== null;
-  const eye = useModel ? horse.eyeHeight : useBikeModel ? bike.eyeHeight : RIDERS[kind].eyeHeight;
+  const eye = useModel
+    ? horse.eyeHeight
+    : useBikeModel
+      ? bike.eyeHeight
+      : RIDERS[kind].eyeHeight;
 
   const fore = useMemo(
     () =>
       kind === "horse"
-        ? { geo: horseForeGeometry(), mat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }) }
-        : { geo: bikeForeGeometry(), mat: new THREE.MeshStandardMaterial({ color: BIKE_COLOUR, roughness: 0.4 }) },
+        ? {
+            geo: horseForeGeometry(),
+            mat: new THREE.MeshStandardMaterial({
+              vertexColors: true,
+              roughness: 0.8,
+              side: THREE.DoubleSide,
+            }),
+          }
+        : {
+            geo: bikeForeGeometry(),
+            mat: new THREE.MeshStandardMaterial({
+              color: BIKE_COLOUR,
+              roughness: 0.4,
+            }),
+          },
     [kind],
   );
 
@@ -85,12 +116,20 @@ export function RiderView({
     if (!lookEnabled) return;
     const onMove = (e: MouseEvent) => {
       if (document.pointerLockElement !== gl.domElement) return;
-      lookBy(session, -e.movementX * MOUSE_SENSITIVITY, -e.movementY * MOUSE_SENSITIVITY);
+      lookBy(
+        session,
+        -e.movementX * MOUSE_SENSITIVITY,
+        -e.movementY * MOUSE_SENSITIVITY,
+      );
     };
     // Two-finger swipe on a trackpad (or Magic Mouse) also looks around.
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      lookBy(session, -e.deltaX * WHEEL_SENSITIVITY, -e.deltaY * WHEEL_SENSITIVITY);
+      lookBy(
+        session,
+        -e.deltaX * WHEEL_SENSITIVITY,
+        -e.deltaY * WHEEL_SENSITIVITY,
+      );
     };
     window.addEventListener("mousemove", onMove);
     gl.domElement.addEventListener("wheel", onWheel, { passive: false });
@@ -105,13 +144,31 @@ export function RiderView({
     if (lookEnabled) recentreLook(session, Math.min(dt, 0.1));
     camera.position.set(r.x, eye, r.z);
     // Camera looks down -z; the rider faces (sin h, cos h), so add PI.
-    camera.rotation.set(session.look.pitch, r.heading + Math.PI + session.look.yaw, 0, "YXZ");
+    camera.rotation.set(
+      session.look.pitch,
+      r.heading + Math.PI + session.look.yaw,
+      0,
+      "YXZ",
+    );
     // View from above: ease up into it and back down to the saddle.
-    aerial.current = THREE.MathUtils.clamp(aerial.current + (gateView ? dt : -dt) / AERIAL_EASE_SECONDS, 0, 1);
-    if (aerial.current > 0) aerialView(camera, session, THREE.MathUtils.smootherstep(aerial.current, 0, 1));
+    aerial.current = THREE.MathUtils.clamp(
+      aerial.current + (gateView ? dt : -dt) / AERIAL_EASE_SECONDS,
+      0,
+      1,
+    );
+    if (aerial.current > 0)
+      aerialView(
+        camera,
+        session,
+        THREE.MathUtils.smootherstep(aerial.current, 0, 1),
+      );
     if (briefing) {
       briefStart.current ??= state.clock.elapsedTime;
-      flyOver(camera, session, (state.clock.elapsedTime - briefStart.current) / BRIEFING_SECONDS);
+      flyOver(
+        camera,
+        session,
+        (state.clock.elapsedTime - briefStart.current) / BRIEFING_SECONDS,
+      );
     } else {
       briefStart.current = null;
     }
@@ -131,10 +188,20 @@ export function RiderView({
     } else if (kind === "horse" && neckRef.current) {
       // Procedural fallback: head nod with gait, on the model only.
       const gait = gaitFor(r.speed);
-      const rate = gait === "walk" ? 4 : gait === "trot" ? 9 : gait === "stand" ? 0 : 7;
-      const amp = gait === "walk" ? 0.025 : gait === "trot" ? 0.015 : gait === "stand" ? 0 : 0.04;
-      neckRef.current.rotation.x = Math.sin(state.clock.elapsedTime * rate) * amp;
-      neckRef.current.position.y = Math.sin(state.clock.elapsedTime * rate) * amp * 0.5;
+      const rate =
+        gait === "walk" ? 4 : gait === "trot" ? 9 : gait === "stand" ? 0 : 7;
+      const amp =
+        gait === "walk"
+          ? 0.025
+          : gait === "trot"
+            ? 0.015
+            : gait === "stand"
+              ? 0
+              : 0.04;
+      neckRef.current.rotation.x =
+        Math.sin(state.clock.elapsedTime * rate) * amp;
+      neckRef.current.position.y =
+        Math.sin(state.clock.elapsedTime * rate) * amp * 0.5;
     }
   });
 
@@ -144,7 +211,7 @@ export function RiderView({
         <primitive object={horse.root} />
       ) : useBikeModel ? (
         <primitive object={bike.root} />
-      ) : (
+      ) : kind === "foot" ? null : (
         <mesh ref={neckRef} geometry={fore.geo} material={fore.mat} />
       )}
     </group>
@@ -175,13 +242,47 @@ function flyOver(camera: THREE.Camera, session: Session, t: number) {
   const eye = camera.position.clone();
   const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
   const riderLook = eye.clone().addScaledVector(fwd, 20);
-  const shots: [number, THREE.Vector3, THREE.Vector3][] = [
-    [0, new THREE.Vector3(0, span * 0.5, w.paddock.maxZ + span * 0.12), new THREE.Vector3(0, 0, -span * 0.12)],
-    [0.28, new THREE.Vector3(0, span * 0.45, w.paddock.maxZ), new THREE.Vector3(0, 0, -span * 0.2)],
-    [0.55, new THREE.Vector3(gx + 60, 55, gz + 70), new THREE.Vector3(gx, 0, gz - 15)],
-    [0.7, new THREE.Vector3(gx + 50, 45, gz + 60), new THREE.Vector3(gx, 0, gz - 15)],
-    [1, eye, riderLook],
-  ];
+  const yards = session.setup.exercise === "yards" && w.holding;
+  const hx = yards ? (w.holding!.minX + w.holding!.maxX) / 2 : 0;
+  const hz = yards ? (w.holding!.minZ + w.holding!.maxZ) / 2 - 12 : 0;
+  const shots: [number, THREE.Vector3, THREE.Vector3][] = yards
+    ? [
+        // Yard work: look over the holding yard and the final yard, then down to where you stand.
+        [
+          0,
+          new THREE.Vector3(hx + 55, 70, hz + 75),
+          new THREE.Vector3(hx, 0, hz),
+        ],
+        [
+          0.5,
+          new THREE.Vector3(hx + 35, 45, hz + 55),
+          new THREE.Vector3(hx, 0, hz),
+        ],
+        [1, eye, riderLook],
+      ]
+    : [
+        [
+          0,
+          new THREE.Vector3(0, span * 0.5, w.paddock.maxZ + span * 0.12),
+          new THREE.Vector3(0, 0, -span * 0.12),
+        ],
+        [
+          0.28,
+          new THREE.Vector3(0, span * 0.45, w.paddock.maxZ),
+          new THREE.Vector3(0, 0, -span * 0.2),
+        ],
+        [
+          0.55,
+          new THREE.Vector3(gx + 60, 55, gz + 70),
+          new THREE.Vector3(gx, 0, gz - 15),
+        ],
+        [
+          0.7,
+          new THREE.Vector3(gx + 50, 45, gz + 60),
+          new THREE.Vector3(gx, 0, gz - 15),
+        ],
+        [1, eye, riderLook],
+      ];
   let k = 0;
   while (k < shots.length - 2 && t > shots[k + 1][0]) k++;
   const [t0, p0, l0] = shots[k];

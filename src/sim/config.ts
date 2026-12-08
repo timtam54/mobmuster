@@ -189,6 +189,11 @@ export interface HerdConfig {
   gateFunnelWeight: number;
   /** Cattle within this distance of the gate's fence line slide along it towards the opening (m). */
   gateFenceTrace: number;
+  // --- timber ---
+  /** A rider hidden behind a tree's canopy puts only this share of their pressure on an animal. */
+  timberHidePressure: number;
+  /** Cattle start steering round a tree trunk this far out from it, m. */
+  treeAvoidDistance: number;
   /** Animals in the yard drift away from the gate towards the yard centre. */
   yardSettleWeight: number;
 }
@@ -300,6 +305,8 @@ export const HERD_CONFIG: HerdConfig = {
   gateAttractRadius: 30,
   gateFunnelWeight: 2.5,
   gateFenceTrace: 10,
+  timberHidePressure: 0.3,
+  treeAvoidDistance: 3,
   yardSettleWeight: 0.5,
 };
 

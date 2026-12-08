@@ -3,7 +3,8 @@ import { createRiderState, toPressureSource, type RiderControls, type RiderModel
 import { cloneConfig, type HerdConfig } from "@/src/sim/config";
 import { createHerd, stepHerd, yardedCount, type Herd } from "@/src/sim/herd";
 import { findGroups } from "@/src/sim/metrics";
-import { createWorld, moveWithFences, type World } from "@/src/sim/world";
+import { createWorld, moveWithFences, pushOutOfTrees, type World } from "@/src/sim/world";
+import { DEFAULT_SETUP, normaliseSetup, type MusterSetup } from "./setup";
 
 const SIM_STEP = 1 / 60;
 /** How far off the mob the rider starts, m. Outside a fresh beast's flight zone. */
@@ -21,6 +22,8 @@ export interface Session {
   herd: Herd;
   config: HerdConfig;
   riderKind: RiderKind;
+  /** What kind of muster this is (mob size, timber, yards, exercise). */
+  setup: MusterSetup;
   rider: RiderModel;
   riderState: RiderState;
   controls: RiderControls;
@@ -48,18 +51,31 @@ export function createSession(
   riderKind: RiderKind = DEFAULT_RIDER,
   seed = Math.floor(Math.random() * 1e9),
   overrides: Partial<HerdConfig> = {},
+  setupIn: MusterSetup = DEFAULT_SETUP,
 ): Session {
-  const world = createWorld();
-  const config = cloneConfig(overrides);
+  const setup = normaliseSetup(setupIn);
+  const yardWork = setup.exercise === "yards";
+  // Yard work: the paddock gate is shut behind you.
+  const world = createWorld({
+    yards: setup.yards,
+    timber: setup.timber,
+    seed,
+    closePaddockGate: yardWork,
+    // Room for the whole mob at about 2.5 m² a head.
+    finalYardSize: Math.max(30, Math.ceil(Math.sqrt(setup.mobSize * 2.5))),
+  });
+  const config = cloneConfig({ count: setup.mobSize, ...overrides });
   const herd = createHerd(config, world, seed);
+  if (yardWork) penInHoldingYard(world, herd);
   return {
     id: nextId++,
     world,
     herd,
     config,
     riderKind,
+    setup,
     rider: RIDERS[riderKind].create(),
-    riderState: startNearMob(world, herd),
+    riderState: yardWork ? startInHoldingYard(world) : startNearMob(world, herd),
     controls: { throttle: 0, brake: 0, steer: 0 },
     look: { yaw: 0, pitch: LOOK_PITCH, idle: 0 },
     finished: false,
@@ -78,7 +94,8 @@ export function advanceSession(s: Session, frameDt: number): void {
     const pz = r.z;
     s.steer?.(SIM_STEP);
     s.rider.step(r, s.controls, SIM_STEP);
-    const moved = moveWithFences(s.world, px, pz, r.x, r.z, 1);
+    let moved = moveWithFences(s.world, px, pz, r.x, r.z, 1);
+    if (s.world.trees.length > 0) moved = pushOutOfTrees(s.world, moved.x, moved.z, 0.8);
     if (moved.x === px && moved.z === pz && (r.x !== px || r.z !== pz)) r.speed = 0;
     r.x = moved.x;
     r.z = moved.z;
@@ -120,10 +137,11 @@ export function recentreLook(s: Session, dt: number): void {
   l.pitch += (LOOK_PITCH - l.pitch) * k;
 }
 
-export function setRiderControls(s: Session, steer: number, throttle: number, brake: number): void {
+export function setRiderControls(s: Session, steer: number, throttle: number, brake: number, run = false): void {
   s.controls.steer = steer;
   s.controls.throttle = throttle;
   s.controls.brake = brake;
+  s.controls.run = run;
 }
 
 export function sessionYarded(s: Session): number {
@@ -144,4 +162,25 @@ function startNearMob(world: World, herd: Herd): RiderState {
   const x = Math.min(p.maxX - m, Math.max(p.minX + m, mob.cx + (awayX / d) * START_DISTANCE));
   const z = Math.min(p.maxZ - m, Math.max(p.minZ + m, mob.cz + (awayZ / d) * START_DISTANCE));
   return createRiderState(x, z, Math.atan2(mob.cx - x, mob.cz - z));
+}
+
+/**
+ * Yard work: the mob starts penned in the holding yard, spread through it
+ * but clear of the paddock gate where you come in, and settled (they've been
+ * yarded before).
+ */
+function penInHoldingYard(world: World, herd: Herd): void {
+  const y = world.holding!;
+  const m = 2;
+  for (let i = 0; i < herd.count; i++) {
+    herd.x[i] = y.minX + m + herd.rng() * (y.maxX - y.minX - 2 * m);
+    herd.z[i] = y.minZ + m + herd.rng() * (y.maxZ - y.minZ - 12);
+    herd.temperament[i] *= 0.6;
+  }
+}
+
+/** Yard work: just inside the (shut) paddock gate of the holding yard, facing the cattle. */
+function startInHoldingYard(world: World): RiderState {
+  const y = world.holding!;
+  return createRiderState(0, y.maxZ - 2, Math.PI);
 }

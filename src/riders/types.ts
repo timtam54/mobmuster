@@ -8,6 +8,8 @@ export interface RiderControls {
   throttle: number;
   brake: number;
   steer: number;
+  /** On foot: run instead of walk (Shift, or the touch stick pushed right out). */
+  run?: boolean;
 }
 
 /** Ground-plane rider state shared by all rider kinds (bike now, horse later). */

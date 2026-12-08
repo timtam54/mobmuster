@@ -29,14 +29,16 @@ export function markOnboardingSeen(): void {
 export function Onboarding({
   step,
   touch,
-  bike,
+  rider,
   onNext,
 }: {
   step: OnboardStep;
   touch: boolean;
-  bike: boolean;
+  rider: string;
   onNext: () => void;
 }) {
+  const bike = rider === "bike";
+  const foot = rider === "foot";
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Enter" || e.key === " ") {
@@ -81,8 +83,14 @@ export function Onboarding({
               </div>
               <ul className="space-y-1.5 text-sm leading-5 text-stone-200">
                 <li>
-                  <b>↑</b> {bike ? "Throttle" : "Go faster"} · <b>↓</b> {bike ? "Brake" : "Slow down"}
+                  <b>↑</b> {bike ? "Throttle" : foot ? "Walk" : "Go faster"} · <b>↓</b>{" "}
+                  {bike ? "Brake" : foot ? "Step back" : "Slow down"}
                 </li>
+                {foot && (
+                  <li>
+                    <b>Shift</b> + <b>↑</b> Run
+                  </li>
+                )}
                 <li>
                   <b>← →</b> Steer
                 </li>

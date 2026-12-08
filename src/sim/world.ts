@@ -1,8 +1,11 @@
 /**
- * Static layout: fences as line segments, the gate and the yard. Coordinates
+ * Static layout: fences as line segments, gates, yards and trees. Coordinates
  * are metres on the ground plane (x east, z south), matching three.js x/z.
- * Paddock is centred on the origin; the yard sits outside its north fence.
+ * Paddock is centred on the origin; the yards sit outside its north fence.
+ * With two yards, the paddock gate opens into a holding yard, and a narrower
+ * gate at the back of that leads into the final yard.
  */
+import { createRng, randRange } from "./random";
 
 export interface Segment {
   ax: number;
@@ -28,10 +31,36 @@ export interface Gate {
   nz: number;
 }
 
+/** A tree: trunk radius blocks movement; canopy radius blocks sight. */
+export interface Tree {
+  x: number;
+  z: number;
+  trunk: number;
+  canopy: number;
+  /** Size multiplier for drawing (1 = a typical shade tree). */
+  scale: number;
+}
+
+/** An area and the gate the cattle in it are worked out through. */
+export interface Stage {
+  area: Rect;
+  gate: Gate;
+}
+
+export type Timber = "none" | "scattered" | "heavy";
+
 export interface World {
   paddock: Rect;
+  /** The final yard: cattle in here count as yarded. */
   yard: Rect;
+  /** The paddock gate. */
   gate: Gate;
+  /** With two yards: the first (holding) yard and the gate out of it into the final yard. */
+  holding: Rect | null;
+  innerGate: Gate | null;
+  /** In order: where the cattle are, and the gate they go out through. */
+  stages: Stage[];
+  trees: Tree[];
   fences: Segment[];
   /** Bounds covering everything, for the spatial grid. */
   bounds: Rect;
@@ -41,12 +70,33 @@ export interface WorldOptions {
   paddockSize?: number;
   yardSize?: number;
   gateWidth?: number;
+  /** 1: paddock gate straight into the yard. 2: into a holding yard, then a narrower gate into the final yard. */
+  yards?: 1 | 2;
+  timber?: Timber;
+  /** Seed for where the trees grow. */
+  seed?: number;
+  /** Shut the paddock gate (yard work: you're already in the yards). */
+  closePaddockGate?: boolean;
+  /** Side of the final yard when there's a holding yard, m (sized to hold the mob). */
+  finalYardSize?: number;
 }
 
-export function createWorld({ paddockSize = 300, yardSize = 40, gateWidth = 10 }: WorldOptions = {}): World {
+/** Width of the gate from the holding yard into the final yard: narrow, so cattle bank up at it. */
+const INNER_GATE_WIDTH = 4;
+
+export function createWorld({
+  paddockSize = 300,
+  yardSize = 40,
+  gateWidth = 10,
+  yards = 1,
+  timber = "none",
+  seed = 1,
+  closePaddockGate = false,
+  finalYardSize = 30,
+}: WorldOptions = {}): World {
   const h = paddockSize / 2;
   const paddock: Rect = { minX: -h, maxX: h, minZ: -h, maxZ: h };
-  const yard: Rect = { minX: -yardSize / 2, maxX: yardSize / 2, minZ: -h - yardSize, maxZ: -h };
+  const first: Rect = { minX: -yardSize / 2, maxX: yardSize / 2, minZ: -h - yardSize, maxZ: -h };
   const g = gateWidth / 2;
   const gate: Gate = { x: 0, z: -h, width: gateWidth, nx: 0, nz: -1 };
 
@@ -58,11 +108,33 @@ export function createWorld({ paddockSize = 300, yardSize = 40, gateWidth = 10 }
     // paddock north, split by the gate
     { ax: -h, az: -h, bx: -g, bz: -h },
     { ax: g, az: -h, bx: h, bz: -h },
-    // yard: west, east, north (south side is the paddock fence)
-    { ax: yard.minX, az: yard.minZ, bx: yard.minX, bz: yard.maxZ },
-    { ax: yard.maxX, az: yard.minZ, bx: yard.maxX, bz: yard.maxZ },
-    { ax: yard.minX, az: yard.minZ, bx: yard.maxX, bz: yard.minZ },
+    // first yard: west and east (south side is the paddock fence)
+    { ax: first.minX, az: first.minZ, bx: first.minX, bz: first.maxZ },
+    { ax: first.maxX, az: first.minZ, bx: first.maxX, bz: first.maxZ },
   ];
+
+  if (closePaddockGate) fences.push({ ax: -g, az: -h, bx: g, bz: -h });
+  let yard = first;
+  let holding: Rect | null = null;
+  let innerGate: Gate | null = null;
+  const stages: Stage[] = closePaddockGate ? [] : [{ area: paddock, gate }];
+  if (yards === 2) {
+    // The first yard becomes a holding yard; its back fence has a narrow gate into the final yard.
+    holding = first;
+    const ig = INNER_GATE_WIDTH / 2;
+    innerGate = { x: 0, z: first.minZ, width: INNER_GATE_WIDTH, nx: 0, nz: -1 };
+    yard = { minX: -finalYardSize / 2, maxX: finalYardSize / 2, minZ: first.minZ - finalYardSize, maxZ: first.minZ };
+    fences.push(
+      { ax: first.minX, az: first.minZ, bx: -ig, bz: first.minZ },
+      { ax: ig, az: first.minZ, bx: first.maxX, bz: first.minZ },
+      { ax: yard.minX, az: yard.minZ, bx: yard.minX, bz: yard.maxZ },
+      { ax: yard.maxX, az: yard.minZ, bx: yard.maxX, bz: yard.maxZ },
+      { ax: yard.minX, az: yard.minZ, bx: yard.maxX, bz: yard.minZ },
+    );
+    stages.push({ area: holding, gate: innerGate });
+  } else {
+    fences.push({ ax: first.minX, az: first.minZ, bx: first.maxX, bz: first.minZ });
+  }
 
   const bounds: Rect = {
     minX: Math.min(paddock.minX, yard.minX) - 5,
@@ -71,7 +143,90 @@ export function createWorld({ paddockSize = 300, yardSize = 40, gateWidth = 10 }
     maxZ: Math.max(paddock.maxZ, yard.maxZ) + 5,
   };
 
-  return { paddock, yard, gate, fences, bounds };
+  const trees = growTimber(paddock, gate, timber, seed);
+  return { paddock, yard, gate, holding, innerGate, stages, trees, fences, bounds };
+}
+
+/**
+ * Patches of timber in the paddock: none, a few scattered clumps, or heavy
+ * patches with loose trees between. Kept off the fences and clear of the gate
+ * so there's always a way in.
+ */
+function growTimber(paddock: Rect, gate: Gate, timber: Timber, seed: number): Tree[] {
+  if (timber === "none") return [];
+  const rng = createRng(seed ^ 0x7ee5);
+  const heavy = timber === "heavy";
+  const patches = heavy ? 14 : 6;
+  const perPatch: [number, number] = heavy ? [6, 13] : [3, 7];
+  const loose = heavy ? 30 : 8;
+  const margin = 12;
+  const trees: Tree[] = [];
+  const ok = (x: number, z: number) =>
+    x > paddock.minX + margin &&
+    x < paddock.maxX - margin &&
+    z > paddock.minZ + margin &&
+    z < paddock.maxZ - margin &&
+    Math.hypot(x - gate.x, z - gate.z) > 45 &&
+    trees.every((t) => Math.hypot(t.x - x, t.z - z) > 7);
+  const add = (x: number, z: number) => {
+    if (!ok(x, z)) return;
+    const scale = randRange(rng, 0.75, 1.3);
+    trees.push({ x, z, trunk: 0.5 * scale, canopy: 6.5 * scale, scale });
+  };
+  for (let p = 0; p < patches; p++) {
+    const cx = randRange(rng, paddock.minX + margin, paddock.maxX - margin);
+    const cz = randRange(rng, paddock.minZ + margin, paddock.maxZ - margin);
+    const n = Math.round(randRange(rng, perPatch[0], perPatch[1]));
+    const spread = Math.sqrt(n) * 6;
+    for (let k = 0; k < n * 3 && trees.length < 400; k++) {
+      const a = rng() * Math.PI * 2;
+      const r = spread * Math.sqrt(rng());
+      add(cx + Math.cos(a) * r, cz + Math.sin(a) * r);
+    }
+  }
+  for (let k = 0; k < loose; k++) {
+    add(randRange(rng, paddock.minX, paddock.maxX), randRange(rng, paddock.minZ, paddock.maxZ));
+  }
+  return trees;
+}
+
+/** The stage (area and its way-out gate) containing a point, or null (e.g. in the final yard). */
+export function stageAt(world: World, x: number, z: number): Stage | null {
+  for (const st of world.stages) if (inRect(st.area, x, z)) return st;
+  return null;
+}
+
+/** Does the straight line from a to b pass through a tree's canopy? */
+export function treeBlocksSight(world: World, ax: number, az: number, bx: number, bz: number): boolean {
+  const dx = bx - ax;
+  const dz = bz - az;
+  const lenSq = dx * dx + dz * dz;
+  if (lenSq < 1e-6) return false;
+  for (const t of world.trees) {
+    let u = ((t.x - ax) * dx + (t.z - az) * dz) / lenSq;
+    if (u <= 0.05 || u >= 0.95) continue; // standing at a tree doesn't hide you from yourself
+    u = u < 0 ? 0 : u > 1 ? 1 : u;
+    const ex = ax + dx * u - t.x;
+    const ez = az + dz * u - t.z;
+    if (ex * ex + ez * ez < t.canopy * t.canopy * 0.5) return true;
+  }
+  return false;
+}
+
+/** Push a round body at (x, z) out of any tree trunk. */
+export function pushOutOfTrees(world: World, x: number, z: number, radius: number): { x: number; z: number } {
+  for (const t of world.trees) {
+    const dx = x - t.x;
+    const dz = z - t.z;
+    const min = t.trunk + radius;
+    const dSq = dx * dx + dz * dz;
+    if (dSq < min * min && dSq > 1e-8) {
+      const d = Math.sqrt(dSq);
+      x = t.x + (dx / d) * min;
+      z = t.z + (dz / d) * min;
+    }
+  }
+  return { x, z };
 }
 
 export function inRect(r: Rect, x: number, z: number): boolean {

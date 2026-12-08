@@ -7,7 +7,12 @@ import { Coach, CoachVoice, mobMood, side, type MobMood } from "./coach";
 import { DemoRunner, type DemoView } from "./demo/DemoRunner";
 import { DEMO_HERD, DEMO_SEED } from "./demo/demoScript";
 import { GuidePopup } from "./GuidePopup";
+import { engineSound } from "./audio/engineSound";
+import { SetupPanel } from "./SetupPanel";
+import { loadSetup, normaliseSetup, saveSetup, SETUP_KEY, type MusterSetup } from "./setup";
+import { loadTuning } from "./tuning";
 import { goalCount, goalReached, musterResult, type MusterResult } from "./goal";
+import { stageAt } from "@/src/sim/world";
 import { InstallPrompt } from "./InstallPrompt";
 import { CoachSwitch, type CoachMode } from "./CoachSwitch";
 import { markOnboardingSeen, Onboarding, onboardingSeen, type OnboardStep } from "./Onboarding";
@@ -46,7 +51,11 @@ interface Message {
  * button arrive with the game loop in step 4.
  */
 export default function MusterApp() {
-  const [session, setSession] = useState<Session>(() => createSession());
+  const [setup, setSetup] = useState<MusterSetup>(loadSetup);
+  const [session, setSession] = useState<Session>(() => {
+    const s = loadSetup();
+    return createSession(s.exercise === "yards" ? "foot" : undefined, undefined, loadTuning(), s);
+  });
   const [running, setRunning] = useState(false);
   const [hud, setHud] = useState<Hud | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -70,8 +79,9 @@ export default function MusterApp() {
   /** Actually start riding. Called from a click, so audio and the mouse lock are allowed. */
   const beginRide = useCallback(() => {
     setRunning(true);
-    // Unlock audio from this click so Clancy's tips can play later (Safari / Quest).
+    // Unlock audio from this click so Clancy's tips and the engine can play (Safari / Quest).
     coachVoice.unlock();
+    engineSound.unlock();
     if (IS_TOUCH) return; // No mouse to lock: touch controls handle looking.
     const canvas = shellRef.current?.querySelector("canvas");
     // Pointer lock can be refused (e.g. some embedded browsers); riding still works without mouse look.
@@ -110,9 +120,34 @@ export default function MusterApp() {
     beginRide();
   }, [onboard, beginRide]);
 
-  const switchRider = (kind: RiderKind) => {
-    setResult(null);
-    setSession(createSession(kind));
+  const newMuster = useCallback(
+    (kind: RiderKind, st: MusterSetup) => {
+      setResult(null);
+      setSession(createSession(kind, undefined, loadTuning(), st));
+    },
+    [],
+  );
+  const switchRider = (kind: RiderKind) => newMuster(kind, setup);
+
+  // Changed on /debug in another tab: use it now if this muster hasn't started, else at the next one.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== SETUP_KEY) return;
+      const st = loadSetup();
+      setSetup(st);
+      if (session.elapsed === 0 && !running && !demo) newMuster(session.riderKind, st);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [session, running, demo, newMuster]);
+  const changeSetup = (next: MusterSetup) => {
+    const st = normaliseSetup(next);
+    saveSetup(st);
+    setSetup(st);
+    // Yard work is done on foot; going back to the paddock puts you back on the horse.
+    const kind =
+      st.exercise !== setup.exercise ? (st.exercise === "yards" ? "foot" : "horse") : session.riderKind;
+    newMuster(kind, st);
   };
 
   const startDemo = useCallback(() => {
@@ -132,13 +167,11 @@ export default function MusterApp() {
       demo?.dispose();
       setDemo(null);
       setDemoView(null);
-      setSession(
-        createSession(session.riderKind === "bike" ? "bike" : "horse"),
-      );
+      setSession(createSession(setup.exercise === "yards" ? "foot" : "horse", undefined, loadTuning(), setup));
       setRunning(false);
       if (thenRide) setTimeout(() => start(), 50);
     },
-    [demo, session.riderKind, start],
+    [demo, setup, start],
   );
 
   useEffect(() => {
@@ -465,7 +498,7 @@ export default function MusterApp() {
       )}
 
       {onboard && (
-        <Onboarding step={onboard} touch={IS_TOUCH} bike={session.riderKind === "bike"} onNext={nextOnboard} />
+        <Onboarding step={onboard} touch={IS_TOUCH} rider={session.riderKind} onNext={nextOnboard} />
       )}
 
       {!demo && (
@@ -521,6 +554,7 @@ export default function MusterApp() {
                 </button>
               ))}
             </div>
+            <SetupPanel setup={setup} onChange={changeSetup} />
             <button
               onClick={start}
               className="mt-5 w-full rounded-full bg-amber-500 py-3 font-semibold text-black hover:bg-amber-400"
@@ -577,10 +611,12 @@ export default function MusterApp() {
 }
 
 /** Where the gate is from the saddle, so you can find the yard without a map. */
+/** Direction and distance to the next gate: the one out of whichever paddock or yard the rider is in. */
 function gateBearing(s: Session): { gateAngle: number; gateDist: number } {
   const r = s.riderState;
-  const dx = s.world.gate.x - r.x;
-  const dz = s.world.gate.z - r.z;
+  const g = stageAt(s.world, r.x, r.z)?.gate ?? s.world.innerGate ?? s.world.gate;
+  const dx = g.x - r.x;
+  const dz = g.z - r.z;
   const a = Math.atan2(dx, dz) - r.heading;
   return {
     gateAngle: Math.atan2(Math.sin(a), Math.cos(a)),
@@ -670,8 +706,31 @@ function Briefing({ session, onGo }: { session: Session; onGo: () => void }) {
     <div className="absolute bottom-16 left-1/2 z-30 w-[min(92vw,520px)] -translate-x-1/2 rounded-2xl bg-[#25231e]/90 p-6 text-stone-100 shadow-2xl backdrop-blur-sm">
       <div className="text-xs font-semibold uppercase tracking-wider text-amber-400">Your muster</div>
       <p className="mt-2 text-[15px] leading-6">
-        There are <b>{total} head</b> in this paddock, cows, calves and weaners, scattered in mobs. Gather them into one
-        mob, settle them, and walk them quietly through the <b>open gate</b> into the <b>yards</b>.
+        {session.setup.exercise === "yards" ? (
+          <>
+            You're in the <b>holding yard</b> with <b>{total} head</b>. Work them back to the far end, then walk up the
+            wing to start them flowing through the <b>narrow gate</b> into the <b>next yard</b>. Keep it like a funnel so
+            they trickle past you.
+          </>
+        ) : (
+          <>
+            There are <b>{total} head</b> in this paddock, cows, calves and weaners, scattered in mobs
+            {session.setup.timber !== "none" && ", some in the timber"}. Gather them into one mob, settle them, and walk
+            them quietly through the <b>open gate</b>
+            {session.world.holding ? (
+              <>
+                {" "}
+                into the <b>holding yard</b>, then through the <b>narrow gate</b> into the <b>final yard</b>
+              </>
+            ) : (
+              <>
+                {" "}
+                into the <b>yards</b>
+              </>
+            )}
+            .
+          </>
+        )}
       </p>
       <p className="mt-2 text-sm leading-6 text-stone-300">
         Lost your bearings while riding? {IS_TOUCH ? "Tap Gate in the top-left" : "Press G"} for a view from above of

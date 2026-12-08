@@ -2,7 +2,16 @@ import { ADULT, CALF, createBreakawayState, initTendencies, updateBreakaways, WE
 import type { HerdConfig } from "./config";
 import { createRng, pickWeighted, randNormal, randRange, type Rng } from "./random";
 import { SpatialGrid } from "./spatialGrid";
-import { closestOnSegment, inRect, inYard, segmentsCross, type ClosestPoint, type World } from "./world";
+import {
+  closestOnSegment,
+  inYard,
+  pushOutOfTrees,
+  segmentsCross,
+  stageAt,
+  treeBlocksSight,
+  type ClosestPoint,
+  type World,
+} from "./world";
 
 export const GRAZING = 0;
 export const WALKING = 1;
@@ -261,8 +270,6 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
   const avoid = c.fenceAvoidDistance;
   const yardCx = (w.yard.minX + w.yard.maxX) / 2;
   const yardCz = (w.yard.minZ + w.yard.maxZ) / 2;
-  const gateTx = w.gate.x + w.gate.nx * 6;
-  const gateTz = w.gate.z + w.gate.nz * 6;
   const buf = herd.neighbours;
 
   for (let i = 0; i < n; i++) {
@@ -415,7 +422,9 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
       const d = Math.sqrt(dx * dx + dz * dz);
       const R = c.flightRadius * (1 + temper * c.flightFreshScale) * (1 + ag * c.flightAgitationScale) * src.pressure;
       if (d >= R || d < 1e-3) continue;
-      const p = 1 - d / R;
+      // In timber, a rider behind a tree is mostly out of sight.
+      const hidden = w.trees.length > 0 && treeBlocksSight(w, src.x, src.z, xi, zi);
+      const p = (1 - d / R) * (hidden ? c.timberHidePressure : 1);
       const ux = dx / d; // away from rider
       const uz = dz / d;
       // cos of angle between the nose and the direction to the rider
@@ -469,13 +478,29 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
         fenceZ += ((zi - cp.z) / d) * k;
       }
     }
+    // Trees: steer round the trunks.
+    const treeAvoid = c.treeAvoidDistance;
+    for (let t = 0; t < w.trees.length; t++) {
+      const tr = w.trees[t];
+      const ex = xi - tr.x;
+      const ez = zi - tr.z;
+      const reach = tr.trunk + treeAvoid;
+      const dSq = ex * ex + ez * ez;
+      if (dSq >= reach * reach) continue;
+      const d = Math.sqrt(dSq) || 1e-4;
+      const k = (1 - (d - tr.trunk) / treeAvoid) ** 2 * c.fenceAvoidWeight;
+      fenceX += (ex / d) * k;
+      fenceZ += (ez / d) * k;
+    }
     Dx += fenceX;
     Dz += fenceZ;
 
-    // --- gate funnel and yard ---
-    if (!inThisYard && inRect(w.paddock, xi, zi) && dr > c.driveWalkThreshold) {
-      const gx = gateTx - xi;
-      const gz = gateTz - zi;
+    // --- gate funnel: wherever they are (paddock, holding yard), the gate out of there ---
+    const stage = inThisYard ? null : stageAt(w, xi, zi);
+    if (stage && dr > c.driveWalkThreshold) {
+      const gt = stage.gate;
+      const gx = gt.x + gt.nx * 6 - xi;
+      const gz = gt.z + gt.nz * 6 - zi;
       const gd = Math.hypot(gx, gz);
       if (gd < c.gateAttractRadius) {
         const k = c.gateFunnelWeight * (1 - gd / c.gateAttractRadius);
@@ -483,15 +508,15 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
         Dz += (gz / gd) * k;
       }
       // Cattle pushed onto the gate's fence trace it along to the opening.
-      const toGateX = w.gate.x - xi;
-      const toGateZ = w.gate.z - zi;
-      const along = toGateX * w.gate.nz - toGateZ * w.gate.nx; // distance along the fence line (signed)
-      const offFence = -(toGateX * w.gate.nx + toGateZ * w.gate.nz); // distance in from the fence
-      if (offFence >= 0 && offFence < c.gateFenceTrace && Math.abs(along) < c.gateAttractRadius * 2 && Math.abs(along) > w.gate.width * 0.4) {
+      const toGateX = gt.x - xi;
+      const toGateZ = gt.z - zi;
+      const along = toGateX * gt.nz - toGateZ * gt.nx; // distance along the fence line (signed)
+      const offFence = -(toGateX * gt.nx + toGateZ * gt.nz); // distance in from the fence
+      if (offFence >= 0 && offFence < c.gateFenceTrace && Math.abs(along) < c.gateAttractRadius * 2 && Math.abs(along) > gt.width * 0.4) {
         const k = c.gateFunnelWeight * (1 - offFence / c.gateFenceTrace);
         const dirSign = Math.sign(along);
-        Dx += w.gate.nz * dirSign * k;
-        Dz += -w.gate.nx * dirSign * k;
+        Dx += gt.nz * dirSign * k;
+        Dz += -gt.nx * dirSign * k;
       }
     }
     if (inThisYard) {
@@ -619,6 +644,8 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
         break;
       }
     }
+    // Trees are well clear of the fences, so pushing off a trunk can't cross one.
+    if (w.trees.length > 0) ({ x: nx, z: nz } = pushOutOfTrees(w, nx, nz, c.bodyRadius));
     const b = w.bounds;
     x[i] = clamp(nx, b.minX, b.maxX);
     z[i] = clamp(nz, b.minZ, b.maxZ);

@@ -5,7 +5,9 @@ import { cloneConfig, HERD_CONFIG, type HerdConfig } from "@/src/sim/config";
 import { BREAK_ALERT, BREAK_BOLT, BREAK_RETURN } from "@/src/sim/breakaway";
 import { createHerd, stepHerd, TROTTING, GRAZING, type Herd } from "@/src/sim/herd";
 import { measureHerd, type HerdMetrics } from "@/src/sim/metrics";
-import { createWorld, moveWithFences } from "@/src/sim/world";
+import { createWorld, moveWithFences, pushOutOfTrees, type Timber, type World } from "@/src/sim/world";
+import { loadTuning, saveTuning } from "@/src/game/tuning";
+import { loadSetup, saveSetup } from "@/src/game/setup";
 
 type ColourMode = "coat" | "state" | "agitation";
 
@@ -43,6 +45,22 @@ const TUNABLES: [keyof HerdConfig, number, number, number][] = [
   ["breakEscapeLearn", 0, 1, 0.05],
 ];
 
+/** The muster layout being tuned: mob size, timber and yards (same choices as the game's Muster setup). */
+interface Layout {
+  mobSize: number;
+  timber: Timber;
+  yards: 1 | 2;
+}
+
+function buildWorld(l: Layout, seed: number): World {
+  return createWorld({
+    yards: l.yards,
+    timber: l.timber,
+    seed,
+    finalYardSize: Math.max(30, Math.ceil(Math.sqrt(l.mobSize * 2.5))),
+  });
+}
+
 interface Hud {
   metrics: HerdMetrics;
   time: number;
@@ -54,10 +72,23 @@ interface Hud {
 
 export default function HerdDebug() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const configRef = useRef<HerdConfig>(cloneConfig());
+  // Starts from the tuning saved in this browser, if any.
+  const configRef = useRef<HerdConfig>(cloneConfig(loadTuning()));
+  const [savedJson, setSavedJson] = useState(() => JSON.stringify(loadTuning()));
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [toast, setToast] = useState(0);
   const herdRef = useRef<Herd | null>(null);
   const seedRef = useRef(1);
   const resetRef = useRef<() => void>(() => {});
+  // The same mob size, timber and yards as the game's Muster setup (one shared setting).
+  const layoutRef = useRef<Layout>(
+    (() => {
+      const s = loadSetup();
+      return { mobSize: s.mobSize, timber: s.timber, yards: s.yards };
+    })(),
+  );
+  const [layout, setLayout] = useState<Layout>(layoutRef.current);
+  const [trees, setTrees] = useState(0);
   const optsRef = useRef({ paused: false, timeScale: 1, colour: "coat" as ColourMode, zones: false, follow: false });
 
   const [hud, setHud] = useState<Hud | null>(null);
@@ -73,7 +104,7 @@ export default function HerdDebug() {
   useEffect(() => {
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext("2d")!;
-    const world = createWorld();
+    let world = buildWorld(layoutRef.current, seedRef.current);
     const bike = createBike();
     let rider = createRiderState();
     const keys = new Set<string>();
@@ -86,6 +117,9 @@ export default function HerdDebug() {
     let zoom = 1;
 
     const reset = () => {
+      world = buildWorld(layoutRef.current, seedRef.current);
+      setTrees(world.trees.length);
+      configRef.current.count = layoutRef.current.mobSize;
       herdRef.current = createHerd(configRef.current, world, seedRef.current);
       // Start at the gate end of the paddock, facing the mob.
       rider = createRiderState(0, world.paddock.minZ + 30, 0);
@@ -138,7 +172,8 @@ export default function HerdDebug() {
           const px = rider.x;
           const pz = rider.z;
           bike.step(rider, controls, dt);
-          const moved = moveWithFences(world, px, pz, rider.x, rider.z, 1);
+          let moved = moveWithFences(world, px, pz, rider.x, rider.z, 1);
+          if (world.trees.length > 0) moved = pushOutOfTrees(world, moved.x, moved.z, 0.8);
           if (moved.x === px && moved.z === pz && (rider.x !== px || rider.z !== pz)) rider.speed = 0;
           rider.x = moved.x;
           rider.z = moved.z;
@@ -166,10 +201,42 @@ export default function HerdDebug() {
     };
   }, [updateOpts]);
 
+  const changeLayout = (patch: Partial<Layout>) => {
+    layoutRef.current = { ...layoutRef.current, ...patch };
+    setLayout(layoutRef.current);
+    // Shared with the game: a paddock muster with this mob, timber and yards.
+    saveSetup({ ...loadSetup(), ...layoutRef.current, exercise: "paddock" });
+    setToast(Date.now());
+    resetRef.current();
+  };
+
   const cfg = configRef.current;
+  // Mob size is part of the muster setup, not the tuning.
   const changed = (Object.keys(cfg) as (keyof HerdConfig)[]).filter(
-    (k) => JSON.stringify(cfg[k]) !== JSON.stringify(HERD_CONFIG[k]),
+    (k) => k !== "count" && JSON.stringify(cfg[k]) !== JSON.stringify(HERD_CONFIG[k]),
   );
+  const diffJson = JSON.stringify(Object.fromEntries(changed.map((k) => [k, cfg[k]])));
+
+  // Save automatically a moment after any change (so dragging a slider saves once, at the end).
+  useEffect(() => {
+    if (diffJson === savedJson) return;
+    const t = setTimeout(() => {
+      const ok = saveTuning(JSON.parse(diffJson) as Partial<HerdConfig>);
+      setSaveFailed(!ok);
+      if (ok) {
+        setSavedJson(diffJson);
+        setToast(Date.now());
+      }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [diffJson, savedJson]);
+
+  // Hide the "Settings saved" note after a moment.
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(0), 1600);
+    return () => clearTimeout(t);
+  }, [toast]);
 
   const copyConfig = () => {
     const diff = Object.fromEntries(changed.map((k) => [k, cfg[k]]));
@@ -185,6 +252,15 @@ export default function HerdDebug() {
     <div className="flex h-screen w-full overflow-hidden bg-[#2b2a24] font-mono text-xs text-stone-200">
       <div className="relative flex-1">
         <canvas ref={canvasRef} className="block h-full w-full" />
+        <div
+          role="status"
+          aria-live="polite"
+          className={`pointer-events-none absolute right-3 top-3 rounded-full bg-emerald-600 px-4 py-2 text-sm font-bold text-white shadow-lg transition-opacity duration-300 ${
+            toast ? "opacity-100" : "opacity-0"
+          }`}
+        >
+          ✓ Settings saved
+        </div>
         <div className="pointer-events-none absolute left-3 top-3 space-y-0.5 rounded bg-black/60 p-3 leading-5">
           <div className="text-sm font-bold">
             Yarded {m?.yarded ?? 0} / {m?.total ?? 0} &nbsp; {formatTime(hud?.time ?? 0)}
@@ -192,6 +268,9 @@ export default function HerdDebug() {
           <div>
             Rider {hud?.riderKmh.toFixed(0) ?? 0} km/h &nbsp; {hud?.fps.toFixed(0)} fps &nbsp; sim{" "}
             {hud?.simMs.toFixed(2)} ms
+          </div>
+          <div>
+            {layout.mobSize} head · {trees} trees · {layout.yards === 2 ? "holding yard + final yard" : "one yard"}
           </div>
           <div>
             grazing {m?.grazing} · walking {m?.walking} · trotting {m?.trotting}
@@ -220,6 +299,48 @@ export default function HerdDebug() {
       </div>
 
       <aside className="w-72 shrink-0 overflow-y-auto border-l border-stone-700 bg-[#1f1e1a] p-3">
+        <div className="mb-3 space-y-2 rounded border border-stone-700 p-2">
+          <div className="font-bold text-amber-400">Muster setup</div>
+          <label className="block">
+            <div className="flex justify-between">
+              <span>mob size</span>
+              <span>{layout.mobSize}</span>
+            </div>
+            <input
+              type="range"
+              min={20}
+              max={500}
+              step={10}
+              value={layout.mobSize}
+              onChange={(e) => changeLayout({ mobSize: Number(e.target.value) })}
+              className="w-full accent-amber-500"
+            />
+          </label>
+          <div className="flex items-center gap-1">
+            <span className="w-14">timber</span>
+            {(["none", "scattered", "heavy"] as Timber[]).map((t) => (
+              <button
+                key={t}
+                onClick={() => changeLayout({ timber: t })}
+                className={`rounded px-2 py-1 ${layout.timber === t ? "bg-amber-600 text-black" : "bg-stone-700"}`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-1">
+            <span className="w-14">yards</span>
+            {([1, 2] as const).map((y) => (
+              <button
+                key={y}
+                onClick={() => changeLayout({ yards: y })}
+                className={`rounded px-2 py-1 ${layout.yards === y ? "bg-amber-600 text-black" : "bg-stone-700"}`}
+              >
+                {y === 1 ? "one" : "two (holding + final)"}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="mb-3 flex flex-wrap gap-1">
           {(["coat", "state", "agitation"] as ColourMode[]).map((c) => (
             <button
@@ -287,11 +408,17 @@ export default function HerdDebug() {
             />
           </label>
         ))}
+        <div className="mt-2 rounded bg-stone-800 px-2 py-1.5 text-stone-400">
+          ✓ Saves automatically · {changed.length ? `${changed.length} changed from defaults` : "all defaults"}
+        </div>
+        {saveFailed && <p className="mt-1 text-red-400">Couldn't save: this browser is blocking storage (private window?).</p>}
         <button className="mt-2 w-full rounded bg-stone-700 px-2 py-1" onClick={copyConfig} disabled={!changed.length}>
           {copied ? "copied" : `copy ${changed.length} changed values`}
         </button>
         <p className="mt-2 leading-4 text-stone-500">
-          Values are in src/sim/config.ts. Paste copied values there to keep them.
+          Changes save as you make them, in this browser, and are used here and in the game (not in Clancy's demo).
+          To make them the defaults for everyone (Azure, the client), copy them and send them to be put in
+          src/sim/config.ts. "defaults" puts everything back.
         </p>
         <a href="/guide.html#debug" target="_blank" rel="noreferrer" className="mt-2 block text-amber-400 hover:text-amber-300">
           What does all this mean? Open the guide ↗
@@ -341,6 +468,11 @@ function draw(
   const y = world.yard;
   ctx.fillStyle = "#8f7a50";
   ctx.fillRect(y.minX, y.minZ, y.maxX - y.minX, y.maxZ - y.minZ);
+  if (world.holding) {
+    const hy = world.holding;
+    ctx.fillStyle = "#a08a58";
+    ctx.fillRect(hy.minX, hy.minZ, hy.maxX - hy.minX, hy.maxZ - hy.minZ);
+  }
 
   // 50 m grid
   ctx.strokeStyle = "rgba(0,0,0,0.08)";
@@ -351,6 +483,18 @@ function draw(
   ctx.strokeStyle = "#f2ead8";
   ctx.lineWidth = Math.max(0.6, 1.5 / scale);
   for (const f of world.fences) line(ctx, f.ax, f.az, f.bx, f.bz);
+
+  // Timber: canopy (blocks the cattle's sight of the rider) and trunk (blocks movement).
+  for (const t of world.trees) {
+    ctx.fillStyle = "rgba(60,95,40,0.35)";
+    ctx.beginPath();
+    ctx.arc(t.x, t.z, t.canopy * Math.SQRT1_2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#3b2a1a";
+    ctx.beginPath();
+    ctx.arc(t.x, t.z, Math.max(t.trunk, 0.8 / scale), 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   const c = herd.config;
   if (o.zones) {

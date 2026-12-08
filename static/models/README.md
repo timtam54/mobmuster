@@ -15,3 +15,6 @@
   licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Textures converted to
   1K WebP (18 MB → 3.8 MB) and the lights' glass (transmission) effect removed for speed.
   Attribution must stay in the app credits.
+- `tree.glb` — "Jacaranda Tree" from Poly Haven (https://polyhaven.com/a/jacaranda_tree), CC0.
+  Simplified from 3.9M to ~40k triangles, textures 512 px WebP, 214 MB → 3.5 MB. Leaves are drawn
+  as a hard cut-out; distant trees use a picture of it rendered at load (see src/scene/Trees.tsx).

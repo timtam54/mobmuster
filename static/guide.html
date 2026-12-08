@@ -134,6 +134,15 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule);
 
     <section id="riding">
       <h2><span class="n">02</span>Riding the muster</h2>
+      <h3>Muster setup</h3>
+      <p>The start screen's <strong>Muster setup</strong> line opens the options that make a muster easier or harder. The choice is remembered.</p>
+      <ul>
+        <li><strong>Exercise:</strong> <em>Paddock muster</em> (gather the mob in the paddock and walk them into the yards) or <em>Yard work</em> (start in the holding yard with the cattle, the paddock gate shut behind you, and put them through the narrow gate into the next yard, like the feedlot and backyard clips: work them to the back, walk up the wing to start the flow, keep it a funnel so they trickle past you). Yard work starts you on foot.</li>
+        <li><strong>Mob size:</strong> 20 to 500 head. More cattle are harder to hold together and slower through a gate.</li>
+        <li><strong>Timber:</strong> none, scattered clumps or heavy patches. Cattle steer round the trees, split round patches, and a rider behind a tree is mostly out of their sight (only 30% of the pressure gets through), so it's easy to lose them.</li>
+        <li><strong>Yards:</strong> one, or two: a holding yard first, then a narrow 4 m gate into the final yard, where they can bank up. Only cattle in the final yard count as yarded.</li>
+      </ul>
+      <p><strong>Ride on:</strong> horse, motorbike or <strong>on foot</strong> (walk, or run with <kbd>Shift</kbd>; you can turn on the spot; cattle react a little more to a person on foot close up). The motorbike has a real engine sound (recorded loops of a single-cylinder bike, pitched to the revs): it revs with the throttle, changes up as you speed up, and goes duller when you ease off.</p>
       <p><strong>The goal:</strong> gather the cattle in the paddock into one mob, settle them, and walk them through the open gate in the north fence into the yards. A muster opens with a short fly-over showing the mobs (with head counts), the gate and the yards, then drops you into the saddle. It's done when 90% are yarded (117 of 130); the corner shows the count and the goal. The result is scored out of three stars on how quietly you did it: blow-outs are counted, and chasing bolters away counts most against you. You can then muster again, carry on and yard the rest, or watch Clancy's demo.</p>
       <dl class="keys">
         <dt><kbd>↑</kbd> / <kbd>↓</kbd></dt><dd>Urge the horse on through walk, trot, canter and gallop / check it back. (<kbd>W</kbd> / <kbd>S</kbd> work too.)</dd>
@@ -141,6 +150,7 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule);
         <dt>Mouse</dt><dd>Look around. The camera never bobs or sways on its own; only your steering and looking move it.</dd>
         <dt><kbd>G</kbd></dt><dd>View from above: the muster pauses and the camera rises to show you, the gate, the yards and each mob with its head count. <kbd>G</kbd>, an arrow key or <strong>Back to the saddle</strong> drops you back down. On a phone, tap the Gate line in the top-left corner.</dd>
         <dt><kbd>Esc</kbd></dt><dd>Pause and get the mouse pointer back (to switch to another app, say). The start screen has <strong>Help &amp; guide</strong> to open this guide.</dd>
+        <dt><kbd>Shift</kbd></dt><dd>On foot: hold with <kbd>↑</kbd> to run instead of walk.</dd>
         <dt>Coach switch</dt><dd>Bottom-right: <kbd>O</kbd> <strong>Off</strong>, <kbd>T</kbd> <strong>Tips</strong> on screen, or <kbd>V</kbd> <strong>Voice</strong> (Clancy says them too). Use the keys while riding, since the mouse is busy looking around; click it on the start screen.</dd>
         <dt>Phone or tablet</dt><dd>Left thumb stick: push up to go, back to slow, left or right to steer. Drag anywhere else to look. <strong>Help</strong> and pause are top-right.</dd>
       </dl>
@@ -238,7 +248,8 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule);
         <dt>Wheel</dt><dd>Zoom.</dd>
       </dl>
       <h3>Tuning sliders</h3>
-      <p>The sliders on the right change the herd live while it runs. A changed value turns amber. <strong>Copy changed values</strong> puts just the edits on your clipboard to paste into <code>src/sim/config.ts</code>, which makes them the new defaults. <strong>Defaults</strong> puts everything back. All settings, including the ones without sliders, are listed in <a href="#settings">every setting</a>.</p>
+      <p>The <strong>Muster setup</strong> block at the top of the right-hand panel sets the mob size (20–500), the timber (none, scattered, heavy) and the yards (one, or a holding yard plus a final yard), the same choices as the game's start screen. The map draws each tree as its canopy (the area that hides the rider) and trunk. The corner shows the head count, tree count and yard layout.</p>
+      <p>The sliders on the right change the herd live while it runs. Changes <strong>save automatically</strong> as you make them ("Settings saved" flashes up), in this browser: /debug reopens with them, and the game's musters use them too (Clancy's demo keeps the built-in values). They're only on this computer and browser; the Azure link and the client don't see them. To make them everyone's defaults, <strong>Copy changed values</strong> and paste them into <code>src/sim/config.ts</code> (or send them to whoever looks after the code). <strong>Defaults</strong> puts everything back. The mob size, timber and yards are one shared setting with the game's Muster setup: change them here or there and both use them (a muster already under way picks them up at <strong>Start again</strong>). All settings, including the ones without sliders, are listed in <a href="#settings">every setting</a>.</p>
     </section>
 
     <section id="lab">
@@ -339,7 +350,7 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule);
 
     <section id="settings">
       <h2><span class="n">11</span>Every setting</h2>
-      <p>All 99 herd tuning values live in one file, <code>src/sim/config.ts</code>. Distances are metres, speeds metres per second, angles degrees, rates per second. The debug page's sliders change the most useful ones live.</p>
+      <p>All 101 herd tuning values live in one file, <code>src/sim/config.ts</code>. Distances are metres, speeds metres per second, angles degrees, rates per second. The debug page's sliders change the most useful ones live.</p>
       <h3 class="cfg-h">Mob make-up and start</h3><div class="tablewrap"><table class="cfg"><thead><tr><th>Setting</th><th class="num">Default</th><th>What it does</th></tr></thead><tbody>
 <tr><td><code>count</code></td><td class="num"><code>130</code></td><td>Number of cattle in the mob.</td></tr>
 <tr><td><code>calfFraction</code></td><td class="num"><code>0.15</code></td><td>Fraction of animals that are calves (follow their mother, smaller, a bit flightier).</td></tr>
@@ -455,6 +466,10 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule);
 <tr><td><code>gateAttractRadius</code></td><td class="num"><code>30</code></td><td>Within this distance of an open gate, moving cattle are drawn through it (m).</td></tr>
 <tr><td><code>gateFunnelWeight</code></td><td class="num"><code>2.5</code></td><td>How strongly the gate draws them in.</td></tr>
 <tr><td><code>gateFenceTrace</code></td><td class="num"><code>10</code></td><td>Cattle within this distance of the gate's fence line slide along it towards the opening (m).</td></tr>
+</tbody></table></div>
+<h3 class="cfg-h">timber</h3><div class="tablewrap"><table class="cfg"><thead><tr><th>Setting</th><th class="num">Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>timberHidePressure</code></td><td class="num"><code>0.3</code></td><td>A rider hidden behind a tree's canopy puts only this share of their pressure on an animal.</td></tr>
+<tr><td><code>treeAvoidDistance</code></td><td class="num"><code>3</code></td><td>Cattle start steering round a tree trunk this far out from it, m.</td></tr>
 <tr><td><code>yardSettleWeight</code></td><td class="num"><code>0.5</code></td><td>Animals in the yard drift away from the gate towards the yard centre.</td></tr>
 </tbody></table></div>
 
@@ -467,7 +482,8 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule);
         <li><strong>Brahman cattle model:</strong> kunyong_Chen on Sketchfab, licensed CC BY 4.0.</li>
         <li><strong>Trail bike model:</strong> "Honda NXR Bros 2003" by andersonfo on Sketchfab, licensed CC BY 4.0.</li>
         <li><strong>Horse model:</strong> WildMesh 3D on Sketchfab, licensed CC BY-NC 4.0 (non-commercial; used for this demo only and to be replaced before release).</li>
-        <li><strong>Ground textures and sky panoramas:</strong> Poly Haven (CC0).</li>
+        <li><strong>Ground textures, sky panoramas and the tree</strong> ("Jacaranda Tree", simplified): Poly Haven (CC0).</li>
+        <li><strong>Motorbike engine sound:</strong> loops cut from "Startup, Idle &amp; Rev" by dklon on OpenGameArt, licensed CC BY-SA 3.0 (the edited loops are shared under the same licence).</li>
       </ul>
     </section>
 
