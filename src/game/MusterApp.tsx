@@ -73,6 +73,8 @@ export default function MusterApp() {
   const [guideOpen, setGuideOpen] = useState(false);
   const shellRef = useRef<HTMLDivElement>(null);
   const seenEvents = useRef(0);
+  const seenCrashes = useRef(0);
+  const [flash, setFlash] = useState(0);
 
   useKeyboardControls(session.controls, running && !demo && !gateView);
 
@@ -266,6 +268,37 @@ export default function MusterApp() {
         setResult(musterResult(session));
       }
 
+      // Crashes into trees or rocks: a flash and a message; a bad one ends the muster.
+      if (seenCrashes.current > session.crashes.length) seenCrashes.current = 0;
+      const newCrashes = session.crashes.slice(seenCrashes.current);
+      seenCrashes.current = session.crashes.length;
+      for (const c of newCrashes) {
+        const what = c.kind === "tree" ? "a tree" : "a rock";
+        setFlash(Date.now());
+        const until = performance.now() + 4000;
+        setMessages((m) => [
+          ...m,
+          {
+            id: msgId++,
+            until,
+            tone: "bad",
+            text:
+              c.severity === "bad"
+                ? `Hit ${what} at ${c.kmh} km/h: muster over`
+                : `Crashed into ${what} at ${c.kmh} km/h. Down for a moment (−1 star)`,
+          },
+        ]);
+        if (c.severity === "bad" && !session.finished) {
+          session.finished = true;
+          // Let the flash and message land before the result comes up.
+          setTimeout(() => {
+            if (document.pointerLockElement) document.exitPointerLock();
+            setRunning(false);
+            setResult(musterResult(session));
+          }, 1200);
+        }
+      }
+
       if (coachModeRef.current !== "off" && session.elapsed > 0 && !session.driver) {
         const t = coach.update(session, 0.2);
         if (t) {
@@ -305,6 +338,13 @@ export default function MusterApp() {
         running={running}
         briefing={briefing}
         gateView={(gateView && running) || (demoView?.aerial ?? false)}
+      />
+
+      {/* Red flash when you crash. */}
+      <div
+        key={flash}
+        className={`pointer-events-none absolute inset-0 z-10 ${flash ? "animate-[crashflash_700ms_ease-out_forwards]" : "hidden"}`}
+        style={{ boxShadow: "inset 0 0 180px 60px rgba(200,20,20,0.85)" }}
       />
 
       {gateView && running && (
@@ -356,6 +396,12 @@ export default function MusterApp() {
                 </span>
               )}
             </button>
+          </div>
+        )}
+        {session.crashes.length > 0 && (
+          <div className="text-red-300">
+            Crashes {session.crashes.length}
+            {session.downFor > 0 ? " · getting back up…" : ""}
           </div>
         )}
         {hud && (hud.turned > 0 || hud.lost > 0) && (
@@ -569,13 +615,20 @@ export default function MusterApp() {
             >
               {session.elapsed > 0 ? "Keep riding" : "Ride"}
             </button>
-            <div className="mt-2 flex gap-2">
+            <div className="mt-2 grid grid-cols-2 gap-2">
               <button
                 onClick={() => setGuideOpen(true)}
                 className="flex-1 rounded-full bg-stone-700 py-2.5 text-sm font-semibold hover:bg-stone-600"
               >
                 Help &amp; guide
               </button>
+              <a
+                href="/videos"
+                title="Clancy's training videos, and how the game's cattle use them"
+                className="flex-1 rounded-full bg-stone-700 py-2.5 text-center text-sm font-semibold hover:bg-stone-600"
+              >
+                Clancy's videos
+              </a>
               <a
                 href="/debug"
                 title="Tune how the cattle behave, from above (saved automatically)"
@@ -780,11 +833,15 @@ function Result({
     ["Blew out", String(result.blownOut)],
     ["Brought back", String(result.broughtBack)],
     ["Chased away", String(result.chased)],
+    ...(result.crashes > 0 ? ([["Crashes", String(result.crashes)]] as [string, string][]) : []),
   ];
+  const over = result.endedBy !== null;
   return (
     <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/45 p-4">
       <div className="w-[min(92vw,440px)] rounded-2xl bg-[#25231e]/95 p-6 text-center text-stone-100 shadow-2xl">
-        <div className="text-xs font-semibold uppercase tracking-wider text-amber-400">Muster complete</div>
+        <div className={`text-xs font-semibold uppercase tracking-wider ${over ? "text-red-400" : "text-amber-400"}`}>
+          {over ? "Muster over" : "Muster complete"}
+        </div>
         <div className="mt-2 text-3xl tracking-widest text-amber-400" aria-label={`${result.stars} out of 3 stars`}>
           {"★".repeat(result.stars)}
           <span className="text-stone-600">{"★".repeat(3 - result.stars)}</span>
@@ -805,9 +862,11 @@ function Result({
           Muster again
         </button>
         <div className="mt-2 flex gap-2">
-          <button onClick={onKeepRiding} className="flex-1 rounded-full bg-stone-700 py-2 text-sm font-semibold hover:bg-stone-600">
-            Yard the rest
-          </button>
+          {!over && (
+            <button onClick={onKeepRiding} className="flex-1 rounded-full bg-stone-700 py-2 text-sm font-semibold hover:bg-stone-600">
+              Yard the rest
+            </button>
+          )}
           <button onClick={onDemo} className="flex-1 rounded-full bg-stone-700 py-2 text-sm font-semibold hover:bg-stone-600">
             Watch Clancy's demo
           </button>

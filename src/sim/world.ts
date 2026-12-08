@@ -49,6 +49,18 @@ export interface Stage {
 
 export type Timber = "none" | "scattered" | "heavy";
 
+/** A boulder: round enough for collisions; it doesn't hide the rider (cattle see over or round it). */
+export interface Rock {
+  x: number;
+  z: number;
+  radius: number;
+  /** Size multiplier for drawing, and turn about the vertical, radians. */
+  scale: number;
+  turn: number;
+}
+
+export type Rocks = "none" | "scattered" | "lots";
+
 export interface World {
   paddock: Rect;
   /** The final yard: cattle in here count as yarded. */
@@ -61,6 +73,7 @@ export interface World {
   /** In order: where the cattle are, and the gate they go out through. */
   stages: Stage[];
   trees: Tree[];
+  rocks: Rock[];
   fences: Segment[];
   /** Bounds covering everything, for the spatial grid. */
   bounds: Rect;
@@ -73,6 +86,7 @@ export interface WorldOptions {
   /** 1: paddock gate straight into the yard. 2: into a holding yard, then a narrower gate into the final yard. */
   yards?: 1 | 2;
   timber?: Timber;
+  rocks?: Rocks;
   /** Seed for where the trees grow. */
   seed?: number;
   /** Shut the paddock gate (yard work: you're already in the yards). */
@@ -90,6 +104,7 @@ export function createWorld({
   gateWidth = 10,
   yards = 1,
   timber = "none",
+  rocks = "none",
   seed = 1,
   closePaddockGate = false,
   finalYardSize = 30,
@@ -144,7 +159,41 @@ export function createWorld({
   };
 
   const trees = growTimber(paddock, gate, timber, seed);
-  return { paddock, yard, gate, holding, innerGate, stages, trees, fences, bounds };
+  const rockList = scatterRocks(paddock, gate, rocks, seed, trees);
+  return { paddock, yard, gate, holding, innerGate, stages, trees, rocks: rockList, fences, bounds };
+}
+
+/** Boulders across the paddock, some in little clusters; clear of the fences, the gate and tree trunks. */
+function scatterRocks(paddock: Rect, gate: Gate, rocks: Rocks, seed: number, trees: Tree[]): Rock[] {
+  if (rocks === "none") return [];
+  const rng = createRng(seed ^ 0x40c5);
+  const clusters = rocks === "lots" ? 16 : 6;
+  const out: Rock[] = [];
+  const margin = 10;
+  const ok = (x: number, z: number, r: number) =>
+    x > paddock.minX + margin &&
+    x < paddock.maxX - margin &&
+    z > paddock.minZ + margin &&
+    z < paddock.maxZ - margin &&
+    Math.hypot(x - gate.x, z - gate.z) > 40 &&
+    out.every((o) => Math.hypot(o.x - x, o.z - z) > o.radius + r + 1.5) &&
+    trees.every((t) => Math.hypot(t.x - x, t.z - z) > t.trunk + r + 2);
+  for (let c = 0; c < clusters; c++) {
+    const cx = randRange(rng, paddock.minX + margin, paddock.maxX - margin);
+    const cz = randRange(rng, paddock.minZ + margin, paddock.maxZ - margin);
+    const n = Math.round(randRange(rng, 1, rocks === "lots" ? 6 : 4));
+    for (let k = 0; k < n * 3 && out.length < 200; k++) {
+      const a = rng() * Math.PI * 2;
+      const d = 9 * Math.sqrt(rng());
+      const scale = randRange(rng, 0.45, 1.25);
+      const x = cx + Math.cos(a) * d;
+      const z = cz + Math.sin(a) * d;
+      const radius = 1.15 * scale;
+      if (ok(x, z, radius)) out.push({ x, z, radius, scale, turn: rng() * Math.PI * 2 });
+      if (out.length >= (rocks === "lots" ? 70 : 22)) return out;
+    }
+  }
+  return out;
 }
 
 /**
@@ -213,20 +262,41 @@ export function treeBlocksSight(world: World, ax: number, az: number, bx: number
   return false;
 }
 
-/** Push a round body at (x, z) out of any tree trunk. */
-export function pushOutOfTrees(world: World, x: number, z: number, radius: number): { x: number; z: number } {
-  for (const t of world.trees) {
-    const dx = x - t.x;
-    const dz = z - t.z;
-    const min = t.trunk + radius;
+/** What a moving body ran into: its kind, and the unit direction from the obstacle's centre to the body. */
+export interface ObstacleHit {
+  kind: "tree" | "rock";
+  nx: number;
+  nz: number;
+}
+
+/** Push a round body at (x, z) out of any tree trunk or rock; reports what it hit, if anything. */
+export function pushOutOfObstacles(
+  world: World,
+  x: number,
+  z: number,
+  radius: number,
+): { x: number; z: number; hit: ObstacleHit | null } {
+  let hit: ObstacleHit | null = null;
+  const push = (ox: number, oz: number, r: number, kind: ObstacleHit["kind"]) => {
+    const dx = x - ox;
+    const dz = z - oz;
+    const min = r + radius;
     const dSq = dx * dx + dz * dz;
     if (dSq < min * min && dSq > 1e-8) {
       const d = Math.sqrt(dSq);
-      x = t.x + (dx / d) * min;
-      z = t.z + (dz / d) * min;
+      x = ox + (dx / d) * min;
+      z = oz + (dz / d) * min;
+      hit = { kind, nx: dx / d, nz: dz / d };
     }
-  }
-  return { x, z };
+  };
+  for (const t of world.trees) push(t.x, t.z, t.trunk, "tree");
+  for (const r of world.rocks) push(r.x, r.z, r.radius, "rock");
+  return { x, z, hit };
+}
+
+/** True if the world has anything to run into besides fences. */
+export function hasObstacles(world: World): boolean {
+  return world.trees.length > 0 || world.rocks.length > 0;
 }
 
 export function inRect(r: Rect, x: number, z: number): boolean {

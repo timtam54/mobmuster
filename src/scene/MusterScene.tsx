@@ -14,6 +14,7 @@ import { Landscape } from "./Landscape";
 import type { PanoramaInfo } from "./models";
 import { Panorama } from "./Panorama";
 import { RiderView } from "./RiderView";
+import { Rocks } from "./Rocks";
 import { Trees } from "./Trees";
 
 const SKY = "#b9d3ea";
@@ -86,6 +87,7 @@ export function MusterScene({
       <Landscape world={session.world} hasPanorama={pano !== null} />
       <Fences world={session.world} />
       <Trees trees={session.world.trees} />
+      <Rocks rocks={session.world.rocks} />
       <Grass session={session} />
       <Cattle herd={session.herd} />
       <Dust herd={session.herd} />

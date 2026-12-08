@@ -54,7 +54,7 @@ describe("two yards", () => {
   });
 
   it("yard work: walking the holding yard from the back puts cattle through into the next yard", () => {
-    const s = createSession("horse", 11, { breakRate: 0 }, { mobSize: 40, timber: "none", yards: 2, exercise: "yards" });
+    const s = createSession("horse", 11, { breakRate: 0 }, { mobSize: 40, timber: "none", rocks: "none", yards: 2, exercise: "yards" });
     const y = s.world.holding!;
     for (let i = 0; i < s.herd.count; i++) expect(inRect(y, s.herd.x[i], s.herd.z[i])).toBe(true);
     // Walk slowly up the middle of the holding yard towards the narrow gate, then wait.
@@ -79,7 +79,7 @@ describe("two yards", () => {
 
 describe("mob size", () => {
   it("runs a 500-head mob", () => {
-    const s = createSession("horse", 2, {}, { mobSize: 500, timber: "scattered", yards: 1, exercise: "paddock" });
+    const s = createSession("horse", 2, {}, { mobSize: 500, timber: "scattered", rocks: "lots", yards: 1, exercise: "paddock" });
     expect(s.herd.count).toBe(500);
     for (let t = 0; t < 5; t += 1 / 30) advanceSession(s, 1 / 30);
     for (let i = 0; i < s.herd.count; i++) expect(Number.isFinite(s.herd.x[i])).toBe(true);

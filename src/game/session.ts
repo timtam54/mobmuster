@@ -3,10 +3,34 @@ import { createRiderState, toPressureSource, type RiderControls, type RiderModel
 import { cloneConfig, type HerdConfig } from "@/src/sim/config";
 import { createHerd, stepHerd, yardedCount, type Herd } from "@/src/sim/herd";
 import { findGroups } from "@/src/sim/metrics";
-import { createWorld, moveWithFences, pushOutOfTrees, type World } from "@/src/sim/world";
+import { createWorld, hasObstacles, moveWithFences, pushOutOfObstacles, type ObstacleHit, type World } from "@/src/sim/world";
 import { DEFAULT_SETUP, normaliseSetup, type MusterSetup } from "./setup";
 
 const SIM_STEP = 1 / 60;
+
+/**
+ * Running into a tree or rock: the speed straight into it (m/s) decides what
+ * happens. Below CRASH_SPEED it's a bump: you stop. From CRASH_SPEED (about
+ * 11 km/h) it's a crash: you're down for a few seconds, nearby cattle are
+ * stirred up and it costs you on the score. From BAD_CRASH_SPEED (about
+ * 29 km/h) the muster is over.
+ */
+export const CRASH_SPEED = 3;
+export const BAD_CRASH_SPEED = 8;
+/** Seconds you're down (can't ride) after a crash. */
+const CRASH_DOWN_TIME = 3;
+/** Cattle within this distance of a crash are stirred up by it, m. */
+const CRASH_SPOOK_RADIUS = 35;
+
+export interface Crash {
+  kind: ObstacleHit["kind"];
+  /** Speed into it, km/h. */
+  kmh: number;
+  /** "crash": down for a moment, a penalty. "bad": the muster is over. */
+  severity: "crash" | "bad";
+  /** Sim time it happened, s. */
+  at: number;
+}
 /** How far off the mob the rider starts, m. Outside a fresh beast's flight zone. */
 const START_DISTANCE = 45;
 let nextId = 1;
@@ -31,6 +55,10 @@ export interface Session {
   look: { yaw: number; pitch: number; idle: number };
   /** The goal was reached and the result shown (riding on to yard the rest doesn't show it again). */
   finished: boolean;
+  /** Every crash so far (bumps don't count); a "bad" one ends the muster. */
+  crashes: Crash[];
+  /** Seconds left down after a crash (no riding). */
+  downFor: number;
   /** Total time simulated, seconds. */
   elapsed: number;
   /** Fraction of a sim step left over, for render interpolation if needed. */
@@ -59,6 +87,7 @@ export function createSession(
   const world = createWorld({
     yards: setup.yards,
     timber: setup.timber,
+    rocks: setup.rocks,
     seed,
     closePaddockGate: yardWork,
     // Room for the whole mob at about 2.5 m² a head.
@@ -79,6 +108,8 @@ export function createSession(
     controls: { throttle: 0, brake: 0, steer: 0 },
     look: { yaw: 0, pitch: LOOK_PITCH, idle: 0 },
     finished: false,
+    crashes: [],
+    downFor: 0,
     elapsed: 0,
     accumulator: 0,
     timeScale: 1,
@@ -93,9 +124,19 @@ export function advanceSession(s: Session, frameDt: number): void {
     const px = r.x;
     const pz = r.z;
     s.steer?.(SIM_STEP);
-    s.rider.step(r, s.controls, SIM_STEP);
+    if (s.downFor > 0) {
+      // Down after a crash: no riding until you're back up.
+      s.downFor = Math.max(0, s.downFor - SIM_STEP);
+      r.speed = 0;
+    } else {
+      s.rider.step(r, s.controls, SIM_STEP);
+    }
     let moved = moveWithFences(s.world, px, pz, r.x, r.z, 1);
-    if (s.world.trees.length > 0) moved = pushOutOfTrees(s.world, moved.x, moved.z, 0.8);
+    if (hasObstacles(s.world)) {
+      const o = pushOutOfObstacles(s.world, moved.x, moved.z, 0.8);
+      moved = o;
+      if (o.hit) hitObstacle(s, o.hit);
+    }
     if (moved.x === px && moved.z === pz && (r.x !== px || r.z !== pz)) r.speed = 0;
     r.x = moved.x;
     r.z = moved.z;
@@ -183,4 +224,27 @@ function penInHoldingYard(world: World, herd: Herd): void {
 function startInHoldingYard(world: World): RiderState {
   const y = world.holding!;
   return createRiderState(0, y.maxZ - 2, Math.PI);
+}
+
+/**
+ * The rider has run into a tree or rock. Only the speed straight into it
+ * counts: glancing off the side is a scrape, head-on at speed is a crash.
+ */
+function hitObstacle(s: Session, hit: ObstacleHit): void {
+  const r = s.riderState;
+  const vx = Math.sin(r.heading) * r.speed;
+  const vz = Math.cos(r.heading) * r.speed;
+  const into = Math.max(0, -(vx * hit.nx + vz * hit.nz));
+  if (into < 0.4) return; // brushing past
+  r.speed = 0;
+  if (into < CRASH_SPEED || s.crashes.some((c) => c.severity === "bad")) return;
+  const severity = into >= BAD_CRASH_SPEED ? "bad" : "crash";
+  s.crashes.push({ kind: hit.kind, kmh: Math.round(into * 3.6), severity, at: s.elapsed });
+  s.downFor = CRASH_DOWN_TIME;
+  // The noise and the loose horse or bike stir up the cattle nearby.
+  const h = s.herd;
+  for (let i = 0; i < h.count; i++) {
+    const d = Math.hypot(h.x[i] - r.x, h.z[i] - r.z);
+    if (d < CRASH_SPOOK_RADIUS) h.agitation[i] = Math.min(1, h.agitation[i] + 0.5 * (1 - d / CRASH_SPOOK_RADIUS));
+  }
 }

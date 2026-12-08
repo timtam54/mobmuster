@@ -41,7 +41,7 @@ def find(slug, first, last):
     return segs[s0][0], segs[s1][1], text
 
 CLIPS = [
-    ("demo/intro",    "settling_breaking_in", "what it's doing is it's starting to train", "learn to tuck and roll in"),
+    ("demo/intro",    "settling_breaking_in_cattle_mustering_163", "what it's doing is it's starting to train", "learn to tuck and roll in"),
     ("demo/approach", "getting_fresh_mob_to_ring", "allowed every animal", "get them to give"),
     ("demo/ring",     "getting_fresh_mob_to_ring", "this is the ringing step", "ringing effect going"),
     ("demo/blowout",  "basic_steps_ringing", "I never get too worried", "50 metres off the mob"),
@@ -60,7 +60,7 @@ CLIPS = [
     ("coach/settled",  "basic_steps_ringing", "this mob here is just walking around so beautifully", "they're ready to go"),
     ("coach/drive",    "basic_steps_ringing", "Let's change our shape", "starting to march on"),
     ("coach/roll",     "rolling_fast_lead", "ride up that wing", "settle Out again"),
-    ("coach/too-fast", "settling_breaking_in", "the mobs always going to tell us", "to get in there close"),
+    ("coach/too-fast", "settling_breaking_in_cattle_mustering_163", "the mobs always going to tell us", "to get in there close"),
     ("coach/gate",     "step1_rolling_face", "once you've got onto the back of the pen", "making the gateway a bad spot"),
 ]
 

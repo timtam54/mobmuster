@@ -2,6 +2,7 @@ import { useState } from "react";
 import { MOB_SIZE_MAX, MOB_SIZE_MIN, type MusterSetup } from "./setup";
 
 const TIMBER_LABEL = { none: "no timber", scattered: "scattered timber", heavy: "heavy timber" } as const;
+const ROCKS_LABEL = { none: "", scattered: " · rocks", lots: " · lots of rocks" } as const;
 
 /** One line on the start screen summing up the muster; opens to change it. */
 export function SetupPanel({ setup, onChange }: { setup: MusterSetup; onChange: (s: MusterSetup) => void }) {
@@ -11,7 +12,7 @@ export function SetupPanel({ setup, onChange }: { setup: MusterSetup; onChange: 
   const yardWork = setup.exercise === "yards";
   const summary = yardWork
     ? `Yard work · ${setup.mobSize} head · two yards`
-    : `${setup.mobSize} head · ${TIMBER_LABEL[setup.timber]} · ${setup.yards === 2 ? "two yards" : "one yard"}`;
+    : `${setup.mobSize} head · ${TIMBER_LABEL[setup.timber]}${ROCKS_LABEL[setup.rocks]} · ${setup.yards === 2 ? "two yards" : "one yard"}`;
 
   return (
     <div className="mt-4 rounded-xl bg-black/25 text-left text-sm">
@@ -67,6 +68,17 @@ export function SetupPanel({ setup, onChange }: { setup: MusterSetup; onChange: 
                     ["heavy", "Heavy", "Patches of timber all through the paddock"],
                   ]}
                   onPick={(v) => onChange({ ...setup, timber: v })}
+                />
+              </Row>
+              <Row label="Rocks">
+                <Choice
+                  value={setup.rocks}
+                  options={[
+                    ["none", "None", "No boulders"],
+                    ["scattered", "Scattered", "A few boulders: ride into one (or a tree) at speed and you crash"],
+                    ["lots", "Lots", "Rocky country: watch where you're going"],
+                  ]}
+                  onPick={(v) => onChange({ ...setup, rocks: v })}
                 />
               </Row>
               <Row label="Yards">

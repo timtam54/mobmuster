@@ -5,7 +5,8 @@ import { SpatialGrid } from "./spatialGrid";
 import {
   closestOnSegment,
   inYard,
-  pushOutOfTrees,
+  hasObstacles,
+  pushOutOfObstacles,
   segmentsCross,
   stageAt,
   treeBlocksSight,
@@ -478,8 +479,20 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
         fenceZ += ((zi - cp.z) / d) * k;
       }
     }
-    // Trees: steer round the trunks.
+    // Trees and rocks: steer round them.
     const treeAvoid = c.treeAvoidDistance;
+    for (let t = 0; t < w.rocks.length; t++) {
+      const rk = w.rocks[t];
+      const ex = xi - rk.x;
+      const ez = zi - rk.z;
+      const reach = rk.radius + treeAvoid;
+      const dSq = ex * ex + ez * ez;
+      if (dSq >= reach * reach) continue;
+      const d = Math.sqrt(dSq) || 1e-4;
+      const k = (1 - (d - rk.radius) / treeAvoid) ** 2 * c.fenceAvoidWeight;
+      fenceX += (ex / d) * k;
+      fenceZ += (ez / d) * k;
+    }
     for (let t = 0; t < w.trees.length; t++) {
       const tr = w.trees[t];
       const ex = xi - tr.x;
@@ -645,7 +658,7 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
       }
     }
     // Trees are well clear of the fences, so pushing off a trunk can't cross one.
-    if (w.trees.length > 0) ({ x: nx, z: nz } = pushOutOfTrees(w, nx, nz, c.bodyRadius));
+    if (hasObstacles(w)) ({ x: nx, z: nz } = pushOutOfObstacles(w, nx, nz, c.bodyRadius));
     const b = w.bounds;
     x[i] = clamp(nx, b.minX, b.maxX);
     z[i] = clamp(nz, b.minZ, b.maxZ);

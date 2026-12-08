@@ -18,3 +18,5 @@
 - `tree.glb` — "Jacaranda Tree" from Poly Haven (https://polyhaven.com/a/jacaranda_tree), CC0.
   Simplified from 3.9M to ~40k triangles, textures 512 px WebP, 214 MB → 3.5 MB. Leaves are drawn
   as a hard cut-out; distant trees use a picture of it rendered at load (see src/scene/Trees.tsx).
+- `rock.glb` — "Namaqualand Boulder 04" from Poly Haven (https://polyhaven.com/a/namaqualand_boulder_04), CC0.
+  Simplified to ~5.4k triangles, textures 512 px WebP, 3.7 MB → 268 KB. Drawn instanced (src/scene/Rocks.tsx).

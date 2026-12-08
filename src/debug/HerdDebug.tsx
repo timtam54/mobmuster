@@ -5,7 +5,7 @@ import { cloneConfig, HERD_CONFIG, type HerdConfig } from "@/src/sim/config";
 import { BREAK_ALERT, BREAK_BOLT, BREAK_RETURN } from "@/src/sim/breakaway";
 import { createHerd, stepHerd, TROTTING, GRAZING, type Herd } from "@/src/sim/herd";
 import { measureHerd, type HerdMetrics } from "@/src/sim/metrics";
-import { createWorld, moveWithFences, pushOutOfTrees, type Timber, type World } from "@/src/sim/world";
+import { createWorld, hasObstacles, moveWithFences, pushOutOfObstacles, type Rocks, type Timber, type World } from "@/src/sim/world";
 import { loadTuning, saveTuning } from "@/src/game/tuning";
 import { loadSetup, saveSetup } from "@/src/game/setup";
 
@@ -49,6 +49,7 @@ const TUNABLES: [keyof HerdConfig, number, number, number][] = [
 interface Layout {
   mobSize: number;
   timber: Timber;
+  rocks: Rocks;
   yards: 1 | 2;
 }
 
@@ -56,6 +57,7 @@ function buildWorld(l: Layout, seed: number): World {
   return createWorld({
     yards: l.yards,
     timber: l.timber,
+    rocks: l.rocks,
     seed,
     finalYardSize: Math.max(30, Math.ceil(Math.sqrt(l.mobSize * 2.5))),
   });
@@ -84,11 +86,12 @@ export default function HerdDebug() {
   const layoutRef = useRef<Layout>(
     (() => {
       const s = loadSetup();
-      return { mobSize: s.mobSize, timber: s.timber, yards: s.yards };
+      return { mobSize: s.mobSize, timber: s.timber, rocks: s.rocks, yards: s.yards };
     })(),
   );
   const [layout, setLayout] = useState<Layout>(layoutRef.current);
   const [trees, setTrees] = useState(0);
+  const [rocks, setRocks] = useState(0);
   const optsRef = useRef({ paused: false, timeScale: 1, colour: "coat" as ColourMode, zones: false, follow: false });
 
   const [hud, setHud] = useState<Hud | null>(null);
@@ -119,6 +122,7 @@ export default function HerdDebug() {
     const reset = () => {
       world = buildWorld(layoutRef.current, seedRef.current);
       setTrees(world.trees.length);
+      setRocks(world.rocks.length);
       configRef.current.count = layoutRef.current.mobSize;
       herdRef.current = createHerd(configRef.current, world, seedRef.current);
       // Start at the gate end of the paddock, facing the mob.
@@ -173,7 +177,7 @@ export default function HerdDebug() {
           const pz = rider.z;
           bike.step(rider, controls, dt);
           let moved = moveWithFences(world, px, pz, rider.x, rider.z, 1);
-          if (world.trees.length > 0) moved = pushOutOfTrees(world, moved.x, moved.z, 0.8);
+          if (hasObstacles(world)) moved = pushOutOfObstacles(world, moved.x, moved.z, 0.8);
           if (moved.x === px && moved.z === pz && (rider.x !== px || rider.z !== pz)) rider.speed = 0;
           rider.x = moved.x;
           rider.z = moved.z;
@@ -270,7 +274,7 @@ export default function HerdDebug() {
             {hud?.simMs.toFixed(2)} ms
           </div>
           <div>
-            {layout.mobSize} head · {trees} trees · {layout.yards === 2 ? "holding yard + final yard" : "one yard"}
+            {layout.mobSize} head · {trees} trees · {rocks} rocks · {layout.yards === 2 ? "holding yard + final yard" : "one yard"}
           </div>
           <div>
             grazing {m?.grazing} · walking {m?.walking} · trotting {m?.trotting}
@@ -328,6 +332,18 @@ export default function HerdDebug() {
                 className={`rounded px-2 py-1 ${layout.timber === t ? "bg-amber-600 text-black" : "bg-stone-700"}`}
               >
                 {t}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-1">
+            <span className="w-14">rocks</span>
+            {(["none", "scattered", "lots"] as Rocks[]).map((r) => (
+              <button
+                key={r}
+                onClick={() => changeLayout({ rocks: r })}
+                className={`rounded px-2 py-1 ${layout.rocks === r ? "bg-amber-600 text-black" : "bg-stone-700"}`}
+              >
+                {r}
               </button>
             ))}
           </div>
@@ -487,6 +503,13 @@ function draw(
   ctx.lineWidth = Math.max(0.6, 1.5 / scale);
   for (const f of world.fences) line(ctx, f.ax, f.az, f.bx, f.bz);
 
+  // Rocks.
+  ctx.fillStyle = "#8a7d6b";
+  for (const r of world.rocks) {
+    ctx.beginPath();
+    ctx.arc(r.x, r.z, r.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
   // Timber: canopy (blocks the cattle's sight of the rider) and trunk (blocks movement).
   for (const t of world.trees) {
     ctx.fillStyle = "rgba(60,95,40,0.35)";

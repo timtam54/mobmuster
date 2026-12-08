@@ -1,4 +1,4 @@
-import type { Timber } from "@/src/sim/world";
+import type { Rocks, Timber } from "@/src/sim/world";
 
 /**
  * What kind of muster to set up, chosen on the start screen. Bigger mobs,
@@ -8,6 +8,8 @@ export interface MusterSetup {
   /** Head of cattle, 20–500. */
   mobSize: number;
   timber: Timber;
+  /** Boulders in the paddock: ride into one (or a tree) at speed and you crash. */
+  rocks: Rocks;
   /** 1: paddock straight into the yard. 2: a holding yard, then a narrow gate into the final yard. */
   yards: 1 | 2;
   /**
@@ -20,7 +22,7 @@ export interface MusterSetup {
 export const MOB_SIZE_MIN = 20;
 export const MOB_SIZE_MAX = 500;
 
-export const DEFAULT_SETUP: MusterSetup = { mobSize: 130, timber: "none", yards: 1, exercise: "paddock" };
+export const DEFAULT_SETUP: MusterSetup = { mobSize: 130, timber: "none", rocks: "none", yards: 1, exercise: "paddock" };
 /** A sensible mob for yard work: a pen-full. */
 export const YARD_WORK_MOB = 40;
 
@@ -52,5 +54,5 @@ export function saveSetup(s: MusterSetup): void {
 
 /** Yard work always has two yards: you're working them from one into the next. */
 export function normaliseSetup(s: MusterSetup): MusterSetup {
-  return s.exercise === "yards" ? { ...s, yards: 2, timber: "none" } : s;
+  return s.exercise === "yards" ? { ...s, yards: 2, timber: "none", rocks: "none" } : s;
 }

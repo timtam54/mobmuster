@@ -12,3 +12,9 @@ body {
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+
+/* Red flash at the screen edges when the rider crashes into a tree or rock. */
+@keyframes crashflash {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
