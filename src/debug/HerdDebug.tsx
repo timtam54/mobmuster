@@ -306,6 +306,12 @@ export default function HerdDebug() {
         <a href="/" className="mb-3 block rounded bg-amber-500 px-2 py-1.5 text-center font-bold text-black hover:bg-amber-400">
           ← Back to the game
         </a>
+        <a
+          href="/videos"
+          className="mb-3 block rounded bg-stone-700 px-2 py-1.5 text-center font-bold text-stone-100 hover:bg-stone-600"
+        >
+          Clancy's videos: how each setting is used
+        </a>
         <div className="mb-3 space-y-2 rounded border border-stone-700 p-2">
           <div className="font-bold text-amber-400">Muster setup</div>
           <label className="block">
