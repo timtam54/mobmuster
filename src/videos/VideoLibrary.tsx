@@ -177,8 +177,8 @@ export default function VideoLibrary() {
         <a href="/" className="rounded-full bg-amber-500 px-3 py-1.5 text-sm font-semibold text-black hover:bg-amber-400">
           ← Back to the game
         </a>
-        <h1 className="text-lg font-semibold">Clancy's videos</h1>
-        <span className="hidden text-sm text-stone-400 sm:inline">and how the game's cattle use them</span>
+        <h1 className="text-lg font-semibold">Modelling Cattle from Videos</h1>
+        <span className="hidden text-sm text-stone-400 sm:inline">Clancy's training videos, and how the game's cattle use them</span>
       </header>
 
       <div className="mx-auto flex max-w-7xl flex-col gap-6 p-4 lg:flex-row">

@@ -577,7 +577,7 @@ export default function MusterApp() {
             </p>
             <p className="mt-2 text-xs leading-5 text-stone-400">
               Make it easier or harder with <b className="text-stone-300">Muster setup</b> below (mob size, timber,
-              yards), or fine-tune how the cattle behave in{" "}
+              rocks, yards), or fine-tune how the cattle behave in{" "}
               <a href="/debug" className="font-semibold text-amber-300 underline-offset-2 hover:underline">
                 Herd settings
               </a>
@@ -623,23 +623,23 @@ export default function MusterApp() {
                 Help &amp; guide
               </button>
               <a
-                href="/videos"
-                title="Clancy's training videos, and how the game's cattle use them"
-                className="flex-1 rounded-full bg-stone-700 py-2.5 text-center text-sm font-semibold hover:bg-stone-600"
-              >
-                Clancy's videos
-              </a>
-              <a
                 href="/debug"
                 title="Tune how the cattle behave, from above (saved automatically)"
                 className="flex-1 rounded-full bg-stone-700 py-2.5 text-center text-sm font-semibold hover:bg-stone-600"
               >
                 Herd settings
               </a>
+              <a
+                href="/videos"
+                title="Clancy's training videos, and how the game's cattle model uses each one"
+                className="col-span-2 rounded-full bg-stone-700 py-2.5 text-center text-sm font-semibold hover:bg-stone-600"
+              >
+                Modelling Cattle from Videos
+              </a>
               {session.elapsed > 0 && (
                 <button
                   onClick={() => switchRider(session.riderKind)}
-                  className="flex-1 rounded-full bg-stone-700 py-2.5 text-sm font-semibold hover:bg-stone-600"
+                  className="col-span-2 rounded-full bg-stone-700 py-2.5 text-sm font-semibold hover:bg-stone-600"
                 >
                   Start again
                 </button>
