@@ -17,7 +17,8 @@ const TREE_URL = "/models/gumtree.glb";
 const TARGET_HEIGHT = 17;
 /** Trees nearer than this are drawn as the full model, the rest as a picture of it. */
 const NEAR_DISTANCE = 70;
-const NEAR_MAX = IS_TOUCH ? 6 : 12;
+// Full-detail gums are heavy (~127k triangles each): a few near you, pictures further out.
+const NEAR_MAX = IS_TOUCH ? 4 : 6;
 const IMPOSTOR_SIZE = 512;
 
 interface TreeModel {
@@ -71,7 +72,8 @@ function makeImpostor(gl: THREE.WebGLRenderer, model: TreeModel): THREE.Texture 
   const cam = new THREE.OrthographicCamera(-s / 2, s / 2, s, 0, 0.1, 200);
   cam.position.set(0, 0, 80);
   cam.lookAt(0, 0, 0);
-  const rt = new THREE.WebGLRenderTarget(IMPOSTOR_SIZE, IMPOSTOR_SIZE, { samples: 4 });
+  // No multisampling: some Mac graphics drivers (Chrome on Apple silicon) crash on it here.
+  const rt = new THREE.WebGLRenderTarget(IMPOSTOR_SIZE * 2, IMPOSTOR_SIZE * 2);
   const prevTarget = gl.getRenderTarget();
   const prevColor = gl.getClearColor(new THREE.Color());
   const prevAlpha = gl.getClearAlpha();
