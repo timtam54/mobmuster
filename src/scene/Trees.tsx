@@ -6,10 +6,14 @@ import { IS_TOUCH } from "@/src/game/device";
 import type { Tree } from "@/src/sim/world";
 import { blobShadowTexture } from "./models";
 
-/** "Jacaranda Tree" from Poly Haven (CC0), simplified to ~40k triangles with 512 px textures. */
-const TREE_URL = "/models/tree.glb";
-/** A typical paddock shade tree; the model is 19 m tall, so it's scaled down to this. */
-const TARGET_HEIGHT = 12;
+/**
+ * A green gum tree from the free "Highly Detailed Gum Tree 3D Models" pack on CGTrader
+ * (royalty-free licence), converted from FBX through Blender, textures re-attached and
+ * shrunk (see static/models/README.md).
+ */
+const TREE_URL = "/models/gumtree.glb";
+/** A big paddock gum; the model is 26 m tall, so it's scaled down to this. */
+const TARGET_HEIGHT = 17;
 /** Trees nearer than this are drawn as the full model, the rest as a picture of it. */
 const NEAR_DISTANCE = 70;
 const NEAR_MAX = IS_TOUCH ? 6 : 12;

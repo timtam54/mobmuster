@@ -23,3 +23,8 @@
 - `rock2.glb`, `rock3.glb` — "Namaqualand Boulder 02" and "Namaqualand Boulder 05", Poly Haven, CC0.
 - `log.glb` — "Dead Tree Trunk 02", Poly Haven, CC0. `stump.glb` — "Tree Stump 01", Poly Haven, CC0.
   All simplified to 3–6k triangles with 512 px WebP textures (~300 KB each); drawn instanced (src/scene/Rocks.tsx).
+- `gumtree.glb` — the green tree from "Highly Detailed Gum Tree 3D Models" (free on CGTrader,
+  https://www.cgtrader.com/free-3d-models/plant/leaf/highly-detailed-gum-tree-3d-models, royalty-free licence).
+  FBX converted to glTF in Blender; textures extracted from the FBX and re-attached (leaf and branch
+  cards as alpha cut-outs), resized to WebP, geometry quantized: 41 MB → 9.5 MB, ~127k triangles.
+  Replaces tree.glb (Poly Haven jacaranda), which stays as a fallback.
