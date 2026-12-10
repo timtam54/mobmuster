@@ -4,21 +4,29 @@ import CattleLab from "./debug/CattleLab";
 import HerdDebug from "./debug/HerdDebug";
 import MusterApp from "./game/MusterApp";
 import VideoLibrary from "./videos/VideoLibrary";
+import { HAS_WEBGL } from "./game/device";
+import { NoWebGL } from "./game/NoWebGL";
 import "./index.css";
 
 // No router needed: the game, plus developer pages (herd tuning, cattle gaits, and in dev the bike sound lab).
 const path = window.location.pathname.replace(/\/$/, "");
-const SoundLab = import.meta.env.DEV ? lazy(() => import("./debug/SoundLab")) : null;
+const SoundLab = import.meta.env.DEV
+  ? lazy(() => import("./debug/SoundLab"))
+  : null;
+// Pages that draw 3D show a clear message, not a black screen, when the browser can't.
+const needs3D = path !== "/videos" && path !== "/sound" && path !== "/debug";
 const App =
-  path === "/debug"
-    ? HerdDebug
-    : path === "/cattle"
-      ? CattleLab
-      : path === "/videos"
-        ? VideoLibrary
-        : path === "/sound" && SoundLab
-          ? SoundLab
-          : MusterApp;
+  needs3D && !HAS_WEBGL
+    ? NoWebGL
+    : path === "/debug"
+      ? HerdDebug
+      : path === "/cattle"
+        ? CattleLab
+        : path === "/videos"
+          ? VideoLibrary
+          : path === "/sound" && SoundLab
+            ? SoundLab
+            : MusterApp;
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
