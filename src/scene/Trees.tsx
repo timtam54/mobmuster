@@ -2,6 +2,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { toFloat } from "./models";
 import { IS_TOUCH } from "@/src/game/device";
 import type { Tree } from "@/src/sim/world";
 import { blobShadowTexture } from "./models";
@@ -38,7 +39,7 @@ function loadTree(): Promise<TreeModel> {
     gltf.scene.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
-      const geometry = mesh.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(fit, mesh.matrixWorld));
+      const geometry = toFloat(mesh.geometry).applyMatrix4(new THREE.Matrix4().multiplyMatrices(fit, mesh.matrixWorld));
       const material = (mesh.material as THREE.MeshStandardMaterial).clone();
       if (material.transparent) {
         // Leaves: a hard cut-out instead of blending, so overlapping trees never flicker.

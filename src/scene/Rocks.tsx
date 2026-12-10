@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { toFloat } from "./models";
 import type { Deadwood, Rock } from "@/src/sim/world";
 
 /**
@@ -35,7 +36,7 @@ function load(key: ModelKey): Promise<Loaded> {
         if (!mesh && (o as THREE.Mesh).isMesh) mesh = o as THREE.Mesh;
       });
       const m = mesh as unknown as THREE.Mesh;
-      const geometry = m.geometry.clone().applyMatrix4(m.matrixWorld);
+      const geometry = toFloat(m.geometry).applyMatrix4(m.matrixWorld);
       geometry.computeBoundingBox();
       const b = geometry.boundingBox!;
       geometry.translate(-(b.min.x + b.max.x) / 2, -b.min.y - SINK[key], -(b.min.z + b.max.z) / 2);

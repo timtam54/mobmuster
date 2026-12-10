@@ -564,3 +564,22 @@ function analysePanorama(image: CanvasImageSource): { horizon: THREE.Color; sunD
   const sunDir = new THREE.Vector3(Math.cos(phi) * Math.cos(el), Math.sin(el), Math.sin(phi) * Math.cos(el)).normalize();
   return { horizon, sunDir };
 }
+
+/**
+ * A copy of a geometry with every attribute as plain 32-bit floats. Compressed (quantized) models
+ * store positions and normals as small integers; baking a transform into those in place would
+ * corrupt them, so convert first.
+ */
+export function toFloat(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
+  const g = geometry.clone();
+  for (const name of Object.keys(g.attributes)) {
+    const a = g.getAttribute(name);
+    if (a.array instanceof Float32Array && !(a as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute) continue;
+    const out = new Float32Array(a.count * a.itemSize);
+    for (let i = 0; i < a.count; i++) {
+      for (let k = 0; k < a.itemSize; k++) out[i * a.itemSize + k] = a.getComponent(i, k);
+    }
+    g.setAttribute(name, new THREE.BufferAttribute(out, a.itemSize));
+  }
+  return g;
+}
