@@ -1,5 +1,6 @@
 import { AGE_NAMES, BREAK_ALERT, BREAK_BOLT, BREAK_NONE } from "@/src/sim/breakaway";
 import type { Session } from "./session";
+import { mismotheredCount } from "@/src/sim/herd";
 
 /**
  * In-saddle coaching: picks the most useful tip for what's happening right
@@ -26,7 +27,8 @@ export type CoachTipId =
   | "stray"
   | "settled"
   | "drive"
-  | "gate";
+  | "gate"
+  | "mother";
 
 export interface CoachTip {
   id: CoachTipId;
@@ -65,6 +67,7 @@ const COOLDOWN: Record<CoachTipId, number> = {
   settled: 30,
   drive: 40,
   gate: 30,
+  mother: 30,
 };
 
 export class Coach {
@@ -162,6 +165,14 @@ export class Coach {
     }
     if (nearCount > 5 && agSum / nearCount > 0.35 && Math.abs(r.speed) > 4) {
       out.push({ id: "too-fast", text: "Too much pressure, they're stirred up. Ease back to a walk and give them room." });
+    }
+    // Mismothered calves: the cows can't go back for them while you're pushing.
+    const lost = mismotheredCount(h);
+    if (lost >= 2 && nearCount > 5) {
+      out.push({
+        id: "mother",
+        text: `${lost} calves have lost their mothers. Stop and take the pressure off: let the mob mother up before you walk on.`,
+      });
     }
     if (stray >= 0 && bolter < 0) {
       out.push({

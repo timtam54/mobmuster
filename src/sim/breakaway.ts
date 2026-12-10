@@ -225,7 +225,9 @@ export function updateBreakaways(herd: Herd, sources: readonly PressureSource[],
           (0.1 + 0.9 * edge) *
           pressure *
           (1 + 2 * herd.agitation[i] + rushed) *
-          Math.exp(-b.calm[i] / c.breakSettleTime);
+          Math.exp(-b.calm[i] / c.breakSettleTime) *
+          // Cattle trained by ringing test far less.
+          (1 - c.trainedCalm * herd.trained[i]);
         if (herd.rng() < rate * dt) {
           // Escape line: away from the rider and out of the mob.
           let ex = awayX - (cx / (offset || 1)) * edge;

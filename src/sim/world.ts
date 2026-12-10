@@ -54,12 +54,36 @@ export interface Rock {
   x: number;
   z: number;
   radius: number;
+  /** Which boulder model (0: big round, 1: long slab, 2: small). */
+  variant: number;
   /** Size multiplier for drawing, and turn about the vertical, radians. */
   scale: number;
   turn: number;
 }
 
 export type Rocks = "none" | "scattered" | "lots";
+
+/** Fallen timber near the trees: a log lying on its side, or a stump. Solid, like rocks. */
+export interface Deadwood {
+  kind: "log" | "stump";
+  x: number;
+  z: number;
+  /** Turn about the vertical, radians, and size multiplier. */
+  turn: number;
+  scale: number;
+  /** Collision circles (a log is a row of three along its length). */
+  circles: { x: number; z: number; r: number }[];
+}
+
+/** Collision radius of each boulder variant at scale 1, m. */
+const ROCK_RADIUS = [1.25, 0.95, 0.55];
+
+/** A dam: cattle are drawn to it when left alone, and walk round it rather than through it. */
+export interface Water {
+  x: number;
+  z: number;
+  radius: number;
+}
 
 export interface World {
   paddock: Rect;
@@ -74,6 +98,8 @@ export interface World {
   stages: Stage[];
   trees: Tree[];
   rocks: Rock[];
+  water: Water[];
+  deadwood: Deadwood[];
   fences: Segment[];
   /** Bounds covering everything, for the spatial grid. */
   bounds: Rect;
@@ -87,6 +113,8 @@ export interface WorldOptions {
   yards?: 1 | 2;
   timber?: Timber;
   rocks?: Rocks;
+  /** A dam in the paddock (the game asks for one; plain test worlds don't have one). */
+  water?: boolean;
   /** Seed for where the trees grow. */
   seed?: number;
   /** Shut the paddock gate (yard work: you're already in the yards). */
@@ -105,6 +133,7 @@ export function createWorld({
   yards = 1,
   timber = "none",
   rocks = "none",
+  water = false,
   seed = 1,
   closePaddockGate = false,
   finalYardSize = 30,
@@ -159,8 +188,57 @@ export function createWorld({
   };
 
   const trees = growTimber(paddock, gate, timber, seed);
-  const rockList = scatterRocks(paddock, gate, rocks, seed, trees);
-  return { paddock, yard, gate, holding, innerGate, stages, trees, rocks: rockList, fences, bounds };
+  const dams = water && !closePaddockGate ? placeDam(paddock, gate, seed, trees) : [];
+  const rockList = scatterRocks(paddock, gate, rocks, seed, trees).filter((r) =>
+    dams.every((d) => Math.hypot(r.x - d.x, r.z - d.z) > d.radius + r.radius + 3),
+  );
+  const deadwood = fallTimber(trees, seed, [...rockList.map((r) => ({ x: r.x, z: r.z, r: r.radius })), ...dams.map((d) => ({ x: d.x, z: d.z, r: d.radius }))]);
+  return { paddock, yard, gate, holding, innerGate, stages, trees, rocks: rockList, water: dams, deadwood, fences, bounds };
+}
+
+/** Logs and stumps lying about in the timber, near the trees (about one for every three trees). */
+function fallTimber(trees: Tree[], seed: number, keepClear: { x: number; z: number; r: number }[]): Deadwood[] {
+  const rng = createRng(seed ^ 0x1095);
+  const out: Deadwood[] = [];
+  const clear = (x: number, z: number, r: number) =>
+    trees.every((t) => Math.hypot(t.x - x, t.z - z) > t.trunk + r + 0.6) &&
+    keepClear.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + r + 1) &&
+    out.every((d) => d.circles.every((c) => Math.hypot(c.x - x, c.z - z) > c.r + r + 1));
+  for (const t of trees) {
+    if (rng() > 0.33) continue;
+    const a = rng() * Math.PI * 2;
+    const dist = t.trunk + 2 + rng() * 3;
+    const x = t.x + Math.cos(a) * dist;
+    const z = t.z + Math.sin(a) * dist;
+    const turn = rng() * Math.PI * 2;
+    if (rng() < 0.55) {
+      const scale = randRange(rng, 0.8, 1.3);
+      // The log model lies along x, about 4 m long.
+      const half = 1.4 * scale;
+      const dx = Math.cos(turn), dz = -Math.sin(turn);
+      const circles = [-1, 0, 1].map((k) => ({ x: x + dx * half * k, z: z + dz * half * k, r: 0.5 * scale }));
+      if (circles.every((c) => clear(c.x, c.z, c.r))) out.push({ kind: "log", x, z, turn, scale, circles });
+    } else {
+      const scale = randRange(rng, 0.7, 1.1);
+      const r = 0.65 * scale;
+      if (clear(x, z, r)) out.push({ kind: "stump", x, z, turn, scale, circles: [{ x, z, r }] });
+    }
+  }
+  return out;
+}
+
+/** One dam, well into the paddock: away from the gate and fences, clear of trees. */
+function placeDam(paddock: Rect, gate: Gate, seed: number, trees: Tree[]): Water[] {
+  const rng = createRng(seed ^ 0xda11);
+  const radius = randRange(rng, 9, 13);
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const x = randRange(rng, paddock.minX + 35, paddock.maxX - 35);
+    const z = randRange(rng, paddock.minZ + 35, paddock.maxZ - 35);
+    if (Math.hypot(x - gate.x, z - gate.z) < 90) continue;
+    if (trees.some((t) => Math.hypot(t.x - x, t.z - z) < radius + t.canopy + 2)) continue;
+    return [{ x, z, radius }];
+  }
+  return [];
 }
 
 /** Boulders across the paddock, some in little clusters; clear of the fences, the gate and tree trunks. */
@@ -188,8 +266,9 @@ function scatterRocks(paddock: Rect, gate: Gate, rocks: Rocks, seed: number, tre
       const scale = randRange(rng, 0.45, 1.25);
       const x = cx + Math.cos(a) * d;
       const z = cz + Math.sin(a) * d;
-      const radius = 1.15 * scale;
-      if (ok(x, z, radius)) out.push({ x, z, radius, scale, turn: rng() * Math.PI * 2 });
+      const variant = rng() < 0.45 ? 0 : rng() < 0.6 ? 1 : 2;
+      const radius = ROCK_RADIUS[variant] * scale;
+      if (ok(x, z, radius)) out.push({ x, z, radius, variant, scale, turn: rng() * Math.PI * 2 });
       if (out.length >= (rocks === "lots" ? 70 : 22)) return out;
     }
   }
@@ -264,7 +343,7 @@ export function treeBlocksSight(world: World, ax: number, az: number, bx: number
 
 /** What a moving body ran into: its kind, and the unit direction from the obstacle's centre to the body. */
 export interface ObstacleHit {
-  kind: "tree" | "rock";
+  kind: "tree" | "rock" | "log" | "stump";
   nx: number;
   nz: number;
 }
@@ -291,12 +370,13 @@ export function pushOutOfObstacles(
   };
   for (const t of world.trees) push(t.x, t.z, t.trunk, "tree");
   for (const r of world.rocks) push(r.x, r.z, r.radius, "rock");
+  for (const d of world.deadwood) for (const c of d.circles) push(c.x, c.z, c.r, d.kind);
   return { x, z, hit };
 }
 
 /** True if the world has anything to run into besides fences. */
 export function hasObstacles(world: World): boolean {
-  return world.trees.length > 0 || world.rocks.length > 0;
+  return world.trees.length > 0 || world.rocks.length > 0 || world.deadwood.length > 0;
 }
 
 export function inRect(r: Rect, x: number, z: number): boolean {

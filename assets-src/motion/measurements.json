@@ -1,0 +1,312 @@
+{
+ "local_keeping_the_lead_thin": {
+  "source": "local",
+  "slug": "",
+  "title": "Keeping the lead Thin.MP4",
+  "measurable": false,
+  "view": "eye-level",
+  "reason": "eye-level camera carried by the musterer (helmet/chest/handheld), moving and bobbing with the horse; no ground plane or camera height known, so distances and speeds cannot be recovered without a monocular ground-plane model (not attempted). YOLOv8s does detect the near cattle well at this view (15-25 cows per frame), so it is a candidate for future work."
+ },
+ "local_soft_lead": {
+  "source": "local",
+  "slug": "",
+  "title": "Soft lead.MP4",
+  "measurable": false,
+  "view": "eye-level",
+  "reason": "eye-level camera carried by the musterer (helmet/chest/handheld), moving and bobbing with the horse; no ground plane or camera height known, so distances and speeds cannot be recovered without a monocular ground-plane model (not attempted). YOLOv8s does detect the near cattle well at this view (15-25 cows per frame), so it is a candidate for future work. Some shots are from a fixed point with a rider in view, but the cattle are seen side-on at long range (scale changes ~10x across the frame)."
+ },
+ "local_turning_down_the_road": {
+  "source": "local",
+  "slug": "",
+  "title": "Turning down the road.MP4",
+  "measurable": false,
+  "view": "eye-level",
+  "reason": "eye-level camera carried by the musterer (helmet/chest/handheld), moving and bobbing with the horse; no ground plane or camera height known, so distances and speeds cannot be recovered without a monocular ground-plane model (not attempted). YOLOv8s does detect the near cattle well at this view (15-25 cows per frame), so it is a candidate for future work."
+ },
+ "local_blown_the_lead": {
+  "source": "local",
+  "slug": "",
+  "title": "blown the lead.MP4",
+  "measurable": false,
+  "view": "eye-level",
+  "reason": "eye-level camera carried by the musterer (helmet/chest/handheld), moving and bobbing with the horse; no ground plane or camera height known, so distances and speeds cannot be recovered without a monocular ground-plane model (not attempted). YOLOv8s does detect the near cattle well at this view (15-25 cows per frame), so it is a candidate for future work. Dust and occlusion in the mob."
+ },
+ "local_example_of_strung_out_mob": {
+  "source": "local",
+  "slug": "",
+  "title": "example of strung out mob.MP4",
+  "measurable": false,
+  "view": "eye-level",
+  "reason": "eye-level camera carried by the musterer (helmet/chest/handheld), moving and bobbing with the horse; no ground plane or camera height known, so distances and speeds cannot be recovered without a monocular ground-plane model (not attempted). YOLOv8s does detect the near cattle well at this view (15-25 cows per frame), so it is a candidate for future work. Mob is a thin line on the horizon."
+ },
+ "local_first_start_off_dam": {
+  "source": "local",
+  "slug": "",
+  "title": "first start off dam.MP4",
+  "measurable": false,
+  "view": "eye-level",
+  "reason": "eye-level camera carried by the musterer (helmet/chest/handheld), moving and bobbing with the horse; no ground plane or camera height known, so distances and speeds cannot be recovered without a monocular ground-plane model (not attempted). YOLOv8s does detect the near cattle well at this view (15-25 cows per frame), so it is a candidate for future work. Low sun / glare, mob at long range."
+ },
+ "local_fixing_the_wing": {
+  "source": "local",
+  "slug": "",
+  "title": "fixing the wing.MP4",
+  "measurable": false,
+  "view": "eye-level",
+  "reason": "eye-level camera carried by the musterer (helmet/chest/handheld), moving and bobbing with the horse; no ground plane or camera height known, so distances and speeds cannot be recovered without a monocular ground-plane model (not attempted). YOLOv8s does detect the near cattle well at this view (15-25 cows per frame), so it is a candidate for future work."
+ },
+ "local_gently_shapeing_lead": {
+  "source": "local",
+  "slug": "",
+  "title": "gently shapeing lead..MP4",
+  "measurable": false,
+  "view": "eye-level",
+  "reason": "eye-level camera carried by the musterer (helmet/chest/handheld), moving and bobbing with the horse; no ground plane or camera height known, so distances and speeds cannot be recovered without a monocular ground-plane model (not attempted). YOLOv8s does detect the near cattle well at this view (15-25 cows per frame), so it is a candidate for future work."
+ },
+ "local_mob_of_fresh_in_the_lead": {
+  "source": "local",
+  "slug": "",
+  "title": "mob of fresh in the lead.MP4",
+  "measurable": false,
+  "view": "eye-level",
+  "reason": "eye-level camera carried by the musterer (helmet/chest/handheld), moving and bobbing with the horse; no ground plane or camera height known, so distances and speeds cannot be recovered without a monocular ground-plane model (not attempted). YOLOv8s does detect the near cattle well at this view (15-25 cows per frame), so it is a candidate for future work."
+ },
+ "local_rolling_the_lead_on_its_self": {
+  "source": "local",
+  "slug": "",
+  "title": "rolling the lead on its self.MP4",
+  "measurable": false,
+  "view": "eye-level",
+  "reason": "eye-level camera carried by the musterer (helmet/chest/handheld), moving and bobbing with the horse; no ground plane or camera height known, so distances and speeds cannot be recovered without a monocular ground-plane model (not attempted). YOLOv8s does detect the near cattle well at this view (15-25 cows per frame), so it is a candidate for future work."
+ },
+ "local_starting_5000_head": {
+  "source": "local",
+  "slug": "",
+  "title": "starting 5000 head .MP4",
+  "measurable": false,
+  "view": "eye-level",
+  "reason": "eye-level camera carried by the musterer (helmet/chest/handheld), moving and bobbing with the horse; no ground plane or camera height known, so distances and speeds cannot be recovered without a monocular ground-plane model (not attempted). YOLOv8s does detect the near cattle well at this view (15-25 cows per frame), so it is a candidate for future work. Mob at long range on the horizon."
+ },
+ "local_starting_off_out_of_the_pricle_bush": {
+  "source": "local",
+  "slug": "",
+  "title": "starting off out of the pricle bush.MP4",
+  "measurable": false,
+  "view": "eye-level",
+  "reason": "eye-level camera carried by the musterer (helmet/chest/handheld), moving and bobbing with the horse; no ground plane or camera height known, so distances and speeds cannot be recovered without a monocular ground-plane model (not attempted). YOLOv8s does detect the near cattle well at this view (15-25 cows per frame), so it is a candidate for future work. Dust, low sun."
+ },
+ "local_starting_off_with_fresh_cattle": {
+  "source": "local",
+  "slug": "",
+  "title": "starting off with fresh cattle.MP4",
+  "measurable": false,
+  "view": "eye-level",
+  "reason": "eye-level camera carried by the musterer (helmet/chest/handheld), moving and bobbing with the horse; no ground plane or camera height known, so distances and speeds cannot be recovered without a monocular ground-plane model (not attempted). YOLOv8s does detect the near cattle well at this view (15-25 cows per frame), so it is a candidate for future work."
+ },
+ "local_trouble_starting_off_rolling_wings": {
+  "source": "local",
+  "slug": "",
+  "title": "trouble starting off rolling wings.MP4",
+  "measurable": false,
+  "view": "eye-level",
+  "reason": "eye-level camera carried by the musterer (helmet/chest/handheld), moving and bobbing with the horse; no ground plane or camera height known, so distances and speeds cannot be recovered without a monocular ground-plane model (not attempted). YOLOv8s does detect the near cattle well at this view (15-25 cows per frame), so it is a candidate for future work. Trees occlude."
+ },
+ "local_turning_heads_before_starting_to_walk": {
+  "source": "local",
+  "slug": "",
+  "title": "turning heads before starting to walk.MP4",
+  "measurable": false,
+  "view": "eye-level",
+  "reason": "eye-level camera carried by the musterer (helmet/chest/handheld), moving and bobbing with the horse; no ground plane or camera height known, so distances and speeds cannot be recovered without a monocular ground-plane model (not attempted). YOLOv8s does detect the near cattle well at this view (15-25 cows per frame), so it is a candidate for future work. Dense mob, heavy overlap."
+ },
+ "local_step_3_stacking_them_up": {
+  "source": "local",
+  "slug": "step_3_standing_them_up_149",
+  "title": "Step 3 Stacking them up.mp4",
+  "measurable": false,
+  "view": "aerial",
+  "reason": "aerial, but cattle are packed in feedlot pens (no open-ground flight response) and the handler is on foot inside the pen; same footage as Clancy's video 149. Not used."
+ },
+ "breaking_in_a_lead": {
+  "source": "vidrec",
+  "slug": "breaking_in_a_lead",
+  "title": "Breaking in a lead",
+  "view": "aerial",
+  "measurable": true,
+  "flightZone": {
+   "median": 23.18,
+   "iqr": [
+    21.0,
+    25.35
+   ],
+   "n": 2,
+   "def": "distance to nearest musterer when a standing animal (<0.25 m/s for 2 s) starts moving away (>0.3 m/s, then >0.5 m/s for 1 s), fewer than half its neighbours within 10 m already moving"
+  },
+  "flightZoneAllOnsets": {
+   "median": 33.83,
+   "iqr": [
+    25.35,
+    42.55
+   ],
+   "n": 4
+  },
+  "moveOffSpeed": {
+   "median": 1.15,
+   "iqr": [
+    0.42,
+    1.97
+   ],
+   "n": 4,
+   "def": "median speed 1-4 s after each onset (m/s)"
+  },
+  "balanceAngle": {
+   "switchAngleFromBehind": 177.5,
+   "switchAngleFromNose": 2.5,
+   "ci90FromBehind": [
+    167.5,
+    180.0
+   ],
+   "n": 1076,
+   "nTurn": 65,
+   "byAngle": [
+    {
+     "from": 0,
+     "to": 30,
+     "n": 392,
+     "pTurn": 0.01
+    },
+    {
+     "from": 30,
+     "to": 60,
+     "n": 272,
+     "pTurn": 0.04
+    },
+    {
+     "from": 60,
+     "to": 90,
+     "n": 157,
+     "pTurn": 0.1
+    },
+    {
+     "from": 90,
+     "to": 120,
+     "n": 133,
+     "pTurn": 0.11
+    },
+    {
+     "from": 120,
+     "to": 150,
+     "n": 94,
+     "pTurn": 0.16
+    },
+    {
+     "from": 150,
+     "to": 180,
+     "n": 28,
+     "pTurn": 0.25
+    }
+   ],
+   "usable": false
+  },
+  "walkSpeed": {
+   "median": 1.07,
+   "iqr": [
+    0.75,
+    1.48
+   ],
+   "n": 56775,
+   "fracAbove2": 0.16,
+   "def": "speeds (>0.4 m/s) of animals in frames where the median animal moves >0.5 m/s"
+  },
+  "spacing": {
+   "median": 1.41,
+   "iqr": [
+    1.18,
+    1.71
+   ],
+   "n": 21692,
+   "def": "nearest-neighbour centre distance, frames where the mob is walking (1 sample/s)"
+  },
+  "breakaways": [
+   {
+    "t": 20.5,
+    "runM": 35.3,
+    "secs": 12.4,
+    "peakSpeed": 5.1,
+    "startNN5": 7.0,
+    "seg": 0
+   },
+   {
+    "t": 21.9,
+    "runM": 30.5,
+    "secs": 11.2,
+    "peakSpeed": 6.6,
+    "startNN5": 4.7,
+    "seg": 0
+   },
+   {
+    "t": 18.0,
+    "runM": 30.2,
+    "secs": 13.3,
+    "peakSpeed": 4.8,
+    "startNN5": 4.3,
+    "seg": 0
+   },
+   {
+    "t": 20.8,
+    "runM": 15.4,
+    "secs": 5.8,
+    "peakSpeed": 2.6,
+    "startNN5": 7.6,
+    "seg": 0
+   },
+   {
+    "t": 31.3,
+    "runM": 18.6,
+    "secs": 5.6,
+    "peakSpeed": 4.4,
+    "startNN5": 2.3,
+    "seg": 0
+   },
+   {
+    "t": 31.5,
+    "runM": 17.0,
+    "secs": 4.9,
+    "peakSpeed": 6.5,
+    "startNN5": 2.2,
+    "seg": 0
+   }
+  ],
+  "metresPerPixel": 0.0998,
+  "segments": [
+   {
+    "seg": 0,
+    "t0": 0.0,
+    "dur": 59.8,
+    "animalTracks": 10234,
+    "musterers": 5,
+    "mppMid": 0.0998,
+    "scale": "manual: body 21.0px at y=330.0, 27.0px at y=600.0 -> pitch 45 deg below horizon (vfov 46.0), body 2.2 m"
+   }
+  ],
+  "nOnsetsRaw": 14,
+  "reason": "drone hovering/slow drift (homography-compensated), ~550 head on open ground, 4-5 riders visible; analysed first 60 s at 4 fps",
+  "notes": "Scale from manual body-length calibration (21 px at row 330, 27 px at row 600 of the reference frame; 2.2 m assumed, these look like young cattle so true distances/speeds may be ~10-15% smaller). Cattle found by colour-contrast blobs; dense-mob blobs split by k-means, which over-splits (about 600-700 points for ~550 head), so spacing is biased LOW and individual tracks in the mob are fragmented (10k track pieces). Riders found by tiled YOLOv8s only intermittently (5 short tracks), so flight-zone onsets (n=2) and balance samples are few/weak. Balance: P(turn away within 2 s) rises smoothly from 1% (rider behind) to 25% (rider ahead), no sharp switch; the logistic fit runs to the boundary and should not be used. Breakaways are automatic detections (fast radial runs from the mob edge), not visually verified; some are the lead walking off under pressure rather than true breaks."
+ },
+ "weaner_breaking": {
+  "source": "vidrec",
+  "slug": "weaner_breaking",
+  "title": "Weaner breaking",
+  "measurable": false,
+  "view": "aerial",
+  "reason": "Good candidate (hovering drone, ~8 riders working weaners in a large yard) but not completed: the extraction was killed by the OS part way (memory/swap pressure with disk nearly full) and could not be re-run within the disk/time budget. Also the rippled sand floor produced ~3x false-positive blobs (1700+ detections), so the classical detector would need a higher threshold here."
+ },
+ "example_goal_strung": {
+  "source": "vidrec",
+  "slug": "example_goal_strung",
+  "title": "Example of what were trying to acheive",
+  "measurable": false,
+  "view": "aerial",
+  "reason": "high-altitude oblique shot, picture-in-picture letterbox with warped borders; cattle ~10 px long and termite mounds/trees/grass clumps give as many blobs as cattle; no rider in view. Test run speeds were nonsense (20-30 m/s), discarded."
+ }
+}

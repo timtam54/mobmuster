@@ -88,6 +88,8 @@ export function createSession(
     yards: setup.yards,
     timber: setup.timber,
     rocks: setup.rocks,
+    // A dam to draw them (not in yard work, or Clancy's demo, which is staged on an open paddock).
+    water: setup.water !== false,
     seed,
     closePaddockGate: yardWork,
     // Room for the whole mob at about 2.5 m² a head.

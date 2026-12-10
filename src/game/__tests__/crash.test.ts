@@ -10,7 +10,7 @@ function rideAtRock(speed: number, offset = 0): Session {
   r.z = 60;
   r.heading = Math.PI; // facing -z
   r.speed = speed;
-  s.world.rocks = [{ x: offset, z: 54, radius: 1.2, scale: 1, turn: 0 }];
+  s.world.rocks = [{ x: offset, z: 54, radius: 1.2, variant: 0, scale: 1, turn: 0 }];
   // Hold the speed on the way in.
   for (let t = 0; t < 3; t += 1 / 60) {
     s.controls.throttle = s.riderState.speed < speed ? 1 : 0;

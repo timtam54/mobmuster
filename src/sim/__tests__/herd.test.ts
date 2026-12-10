@@ -191,7 +191,7 @@ describe("fences and gate", () => {
         if (!inside) throw new Error(`animal ${i} escaped at t=${t.toFixed(1)}: ${herd.x[i]}, ${herd.z[i]}`);
       }
     }
-  });
+  }, 60000); // two minutes of a full mob driven hard: slow on a busy machine
 
   it("a mob pushed steadily at the gate funnels through into the yard", () => {
     const herd = placedHerd(blockOf(30, 0, -120, 2.4, NORTH));

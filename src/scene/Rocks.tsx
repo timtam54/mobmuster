@@ -1,62 +1,103 @@
 import { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import type { Rock } from "@/src/sim/world";
+import type { Deadwood, Rock } from "@/src/sim/world";
 
-/** "Namaqualand Boulder 04" from Poly Haven (CC0), simplified to ~5k triangles with 512 px textures. */
-const ROCK_URL = "/models/rock.glb";
+/**
+ * Boulders, fallen logs and stumps, all from Poly Haven (CC0), simplified to a few thousand
+ * triangles with 512 px textures. One draw call per model.
+ */
+const MODELS = {
+  rock0: "/models/rock.glb", // Namaqualand Boulder 04: big and rounded
+  rock1: "/models/rock2.glb", // Namaqualand Boulder 02: a long slab
+  rock2: "/models/rock3.glb", // Namaqualand Boulder 05: small
+  log: "/models/log.glb", // Dead Tree Trunk 02, lying along x
+  stump: "/models/stump.glb", // Tree Stump 01
+} as const;
+type ModelKey = keyof typeof MODELS;
 /** Sunk a little into the ground so they look settled, not placed. */
-const SINK = 0.18;
+const SINK: Record<ModelKey, number> = { rock0: 0.18, rock1: 0.12, rock2: 0.08, log: 0.12, stump: 0.05 };
 
-let rockPromise: Promise<{ geometry: THREE.BufferGeometry; material: THREE.Material }> | null = null;
+interface Loaded {
+  geometry: THREE.BufferGeometry;
+  material: THREE.Material;
+}
+const cache = new Map<ModelKey, Promise<Loaded>>();
 
-/** Load the boulder once, baked to metres with its base on the ground, centred. */
-function loadRock() {
-  return (rockPromise ??= new GLTFLoader().loadAsync(ROCK_URL).then((gltf) => {
-    gltf.scene.updateMatrixWorld(true);
-    let mesh: THREE.Mesh | null = null;
-    gltf.scene.traverse((o) => {
-      if (!mesh && (o as THREE.Mesh).isMesh) mesh = o as THREE.Mesh;
+/** Load a model once, baked to metres with its base on the ground, centred. */
+function load(key: ModelKey): Promise<Loaded> {
+  let p = cache.get(key);
+  if (!p) {
+    p = new GLTFLoader().loadAsync(MODELS[key]).then((gltf) => {
+      gltf.scene.updateMatrixWorld(true);
+      let mesh: THREE.Mesh | null = null;
+      gltf.scene.traverse((o) => {
+        if (!mesh && (o as THREE.Mesh).isMesh) mesh = o as THREE.Mesh;
+      });
+      const m = mesh as unknown as THREE.Mesh;
+      const geometry = m.geometry.clone().applyMatrix4(m.matrixWorld);
+      geometry.computeBoundingBox();
+      const b = geometry.boundingBox!;
+      geometry.translate(-(b.min.x + b.max.x) / 2, -b.min.y - SINK[key], -(b.min.z + b.max.z) / 2);
+      return { geometry, material: m.material as THREE.Material };
     });
-    const m = mesh as unknown as THREE.Mesh;
-    const geometry = m.geometry.clone().applyMatrix4(m.matrixWorld);
-    geometry.computeBoundingBox();
-    const b = geometry.boundingBox!;
-    geometry.translate(-(b.min.x + b.max.x) / 2, -b.min.y - SINK, -(b.min.z + b.max.z) / 2);
-    return { geometry, material: m.material as THREE.Material };
-  }));
+    cache.set(key, p);
+  }
+  return p;
 }
 
-/** Every boulder in the paddock, one draw call. */
-export function Rocks({ rocks }: { rocks: Rock[] }) {
-  const [model, setModel] = useState<{ geometry: THREE.BufferGeometry; material: THREE.Material } | null>(null);
+interface Placed {
+  x: number;
+  z: number;
+  turn: number;
+  scale: number;
+}
 
+/** Every boulder, log and stump in the paddock. */
+export function Rocks({ rocks, deadwood }: { rocks: Rock[]; deadwood: Deadwood[] }) {
+  const groups = useMemo(() => {
+    const g: Partial<Record<ModelKey, Placed[]>> = {};
+    for (const r of rocks) (g[`rock${r.variant}` as ModelKey] ??= []).push(r);
+    for (const d of deadwood) (g[d.kind] ??= []).push(d);
+    return g;
+  }, [rocks, deadwood]);
+  return (
+    <>
+      {(Object.keys(groups) as ModelKey[]).map((k) => (
+        <InstancedModel key={k} model={k} items={groups[k]!} />
+      ))}
+    </>
+  );
+}
+
+function InstancedModel({ model, items }: { model: ModelKey; items: Placed[] }) {
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
   useEffect(() => {
-    if (rocks.length === 0) return;
     let live = true;
-    loadRock().then(
-      (r) => live && setModel(r),
-      (e) => console.warn("Rock model failed to load; no rocks drawn.", e),
+    load(model).then(
+      (l) => live && setLoaded(l),
+      (e) => console.warn(`${model} model failed to load.`, e),
     );
     return () => {
       live = false;
     };
-  }, [rocks.length]);
+  }, [model]);
 
   const mesh = useMemo(() => {
-    if (!model || rocks.length === 0) return null;
-    const im = new THREE.InstancedMesh(model.geometry, model.material, rocks.length);
+    if (!loaded || items.length === 0) return null;
+    const im = new THREE.InstancedMesh(loaded.geometry, loaded.material, items.length);
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const up = new THREE.Vector3(0, 1, 0);
-    rocks.forEach((r, i) => {
-      q.setFromAxisAngle(up, r.turn);
-      im.setMatrixAt(i, m.compose(new THREE.Vector3(r.x, 0, r.z), q, new THREE.Vector3(r.scale, r.scale * 0.9, r.scale)));
+    items.forEach((it, i) => {
+      q.setFromAxisAngle(up, it.turn);
+      const squash = model.startsWith("rock") ? 0.9 : 1;
+      im.setMatrixAt(i, m.compose(new THREE.Vector3(it.x, 0, it.z), q, new THREE.Vector3(it.scale, it.scale * squash, it.scale)));
     });
     im.instanceMatrix.needsUpdate = true;
     im.computeBoundingSphere();
     return im;
-  }, [model, rocks]);
+  }, [loaded, items, model]);
 
   useEffect(() => () => mesh?.dispose(), [mesh]);
   return mesh ? <primitive object={mesh} /> : null;

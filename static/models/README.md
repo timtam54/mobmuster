@@ -20,3 +20,6 @@
   as a hard cut-out; distant trees use a picture of it rendered at load (see src/scene/Trees.tsx).
 - `rock.glb` — "Namaqualand Boulder 04" from Poly Haven (https://polyhaven.com/a/namaqualand_boulder_04), CC0.
   Simplified to ~5.4k triangles, textures 512 px WebP, 3.7 MB → 268 KB. Drawn instanced (src/scene/Rocks.tsx).
+- `rock2.glb`, `rock3.glb` — "Namaqualand Boulder 02" and "Namaqualand Boulder 05", Poly Haven, CC0.
+- `log.glb` — "Dead Tree Trunk 02", Poly Haven, CC0. `stump.glb` — "Tree Stump 01", Poly Haven, CC0.
+  All simplified to 3–6k triangles with 512 px WebP textures (~300 KB each); drawn instanced (src/scene/Rocks.tsx).

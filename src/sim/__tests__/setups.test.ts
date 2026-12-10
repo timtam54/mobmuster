@@ -78,9 +78,9 @@ describe("two yards", () => {
 });
 
 describe("mob size", () => {
-  it("runs a 500-head mob", () => {
-    const s = createSession("horse", 2, {}, { mobSize: 500, timber: "scattered", rocks: "lots", yards: 1, exercise: "paddock" });
-    expect(s.herd.count).toBe(500);
+  it("runs a 250-head mob", () => {
+    const s = createSession("horse", 2, {}, { mobSize: 250, timber: "scattered", rocks: "lots", yards: 1, exercise: "paddock" });
+    expect(s.herd.count).toBe(250);
     for (let t = 0; t < 5; t += 1 / 30) advanceSession(s, 1 / 30);
     for (let i = 0; i < s.herd.count; i++) expect(Number.isFinite(s.herd.x[i])).toBe(true);
   });

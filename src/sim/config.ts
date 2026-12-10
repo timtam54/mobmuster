@@ -194,6 +194,48 @@ export interface HerdConfig {
   timberHidePressure: number;
   /** Cattle start steering round a tree trunk this far out from it, m. */
   treeAvoidDistance: number;
+  // --- training: ringing teaches a mob to follow ---
+  /** How fast an animal learns while it's being rung (per second at a full ring). */
+  trainRate: number;
+  /** How fast quiet, trained cattle pass it on to untrained ones around them (per second). */
+  trainSpread: number;
+  /** Fully trained cattle follow and hold together this much harder (1 = twice as hard). */
+  trainedFollowBoost: number;
+  /** Fully trained cattle: this much less flighty, less easily stirred, and less likely to test. */
+  trainedCalm: number;
+  /** Trained cattle pushed on the edge turn back into the mob ("tuck and roll in") this strongly. */
+  trainedRollIn: number;
+  // --- rolling the lead ---
+  /** A rider within this far, ahead of a lead animal's shoulder, rolls it back down the wing, m. */
+  leadRollDistance: number;
+  /** Seconds a rolled lead animal stays steadied (walks slower and drops back into the mob). */
+  leadResetTime: number;
+  /** How much slower a rolled lead animal walks while steadied (0.25 = 25% slower). */
+  leadResetSlow: number;
+  /** Each roll takes this share off an animal's natural pace for good, so softer cattle end up leading. */
+  leadPaceLearn: number;
+  // --- mothering ---
+  /** A calf this far from its mother is mismothered, m. */
+  mismotherDistance: number;
+  /** A mismothered cow walks back for her calf this strongly when the rider isn't pushing. */
+  motherReturnWeight: number;
+  /** A mismothered calf's agitation rise per second (bawling, running about). */
+  mismotherAgitation: number;
+  // --- walking mindset and attractions ---
+  /** How fast a walking, strung mob builds a walking mindset (per second). */
+  momentumGain: number;
+  /** At full walking mindset, drive fades this much more slowly (0.8 = five times slower). */
+  momentumHold: number;
+  /** Seconds left alone before idle cattle drift to shade in the timber. */
+  shadeDelay: number;
+  /** Pull of nearby timber on idle cattle. */
+  shadeWeight: number;
+  /** Pull of a dam on cattle within waterRange. */
+  waterWeight: number;
+  /** Cattle within this distance of a dam can be drawn to it, m. */
+  waterRange: number;
+  /** Cattle already in the yard draw others through the gate: extra gate pull at 20+ yarded. */
+  yardDrawBoost: number;
   /** Animals in the yard drift away from the gate towards the yard centre. */
   yardSettleWeight: number;
 }
@@ -307,6 +349,25 @@ export const HERD_CONFIG: HerdConfig = {
   gateFenceTrace: 10,
   timberHidePressure: 0.3,
   treeAvoidDistance: 3,
+  trainRate: 0.025,
+  trainSpread: 0.01,
+  trainedFollowBoost: 0.8,
+  trainedCalm: 0.7,
+  trainedRollIn: 1.2,
+  leadRollDistance: 22,
+  leadResetTime: 45,
+  leadResetSlow: 0.25,
+  leadPaceLearn: 0.04,
+  mismotherDistance: 25,
+  motherReturnWeight: 1.4,
+  mismotherAgitation: 0.04,
+  momentumGain: 0.03,
+  momentumHold: 0.8,
+  shadeDelay: 90,
+  shadeWeight: 0.5,
+  waterWeight: 0.45,
+  waterRange: 140,
+  yardDrawBoost: 1,
   yardSettleWeight: 0.5,
 };
 

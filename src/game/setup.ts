@@ -5,11 +5,13 @@ import type { Rocks, Timber } from "@/src/sim/world";
  * more timber and a second yard each make it harder.
  */
 export interface MusterSetup {
-  /** Head of cattle, 20–500. */
+  /** Head of cattle, 20–250 (250 is about what a standalone VR headset can draw smoothly). */
   mobSize: number;
   timber: Timber;
   /** Boulders in the paddock: ride into one (or a tree) at speed and you crash. */
   rocks: Rocks;
+  /** A dam in the paddock that idle and walking cattle are drawn to (on unless turned off). */
+  water?: boolean;
   /** 1: paddock straight into the yard. 2: a holding yard, then a narrow gate into the final yard. */
   yards: 1 | 2;
   /**
@@ -20,7 +22,7 @@ export interface MusterSetup {
 }
 
 export const MOB_SIZE_MIN = 20;
-export const MOB_SIZE_MAX = 500;
+export const MOB_SIZE_MAX = 250;
 
 export const DEFAULT_SETUP: MusterSetup = { mobSize: 130, timber: "none", rocks: "none", yards: 1, exercise: "paddock" };
 /** A sensible mob for yard work: a pen-full. */

@@ -42,7 +42,7 @@ export function musterResult(s: Session): MusterResult {
   const minutes = s.elapsed / 60;
   const crashes = s.crashes.length;
   const endedBy = s.crashes.find((c) => c.severity === "bad") ?? null;
-  const what = (c: Crash) => (c.kind === "tree" ? "a tree" : "a rock");
+  const what = (c: Crash) => `a ${c.kind}`;
   if (endedBy) {
     return {
       yarded,
@@ -79,7 +79,7 @@ export function musterResult(s: Session): MusterResult {
   // Each crash costs a star (but a finished muster always gets at least one).
   if (crashes > 0) {
     stars = Math.max(1, stars - crashes) as 1 | 2 | 3;
-    verdict += ` You crashed ${crashes === 1 ? "once" : `${crashes} times`}: watch the trees and rocks.`;
+    verdict += ` You crashed ${crashes === 1 ? "once" : `${crashes} times`}: watch the trees, rocks and logs.`;
   }
   return {
     yarded,

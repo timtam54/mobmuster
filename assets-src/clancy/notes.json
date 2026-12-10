@@ -60,11 +60,31 @@
      "driveForwardBias",
      "followWeight"
     ]
+   },
+   {
+    "behaviour": "Ringing trains them",
+    "how": "Each animal has a trained level from 0 to 1. It builds while the animal is being rung, and spreads slowly from quiet trained cattle to untrained ones around them. Trained cattle follow and hold together harder, stir up less, test far less, and let you a little closer (herd.ts, breakaway.ts). The HUD shows 'trained N%'.",
+    "settings": [
+     "trainRate",
+     "trainSpread",
+     "trainedFollowBoost",
+     "trainedCalm"
+    ]
+   },
+   {
+    "behaviour": "Mothering up",
+    "how": "Each calf follows its own mother. A calf more than 25 m from mum for a few seconds is mismothered: it bawls and gets stirred up. The cow walks back for it, but only when the rider isn't pushing her; held from going back, she frets (herd.ts). The HUD counts mismothered calves, and the coach's 'mother' tip says to stop and let them mother up.",
+    "settings": [
+     "mismotherDistance",
+     "mismotherAgitation",
+     "motherReturnWeight",
+     "calfFollowWeight"
+    ]
    }
   ],
   "coverage": "partial",
-  "gaps": "No teammates to pass waves to. Cattle in the middle settle just by time in the mob, so 'stagnant' middle cattle never need deeper cuts of 50 or 60 head. No bulls, bullocks or spayed cows hiding in the middle. No pause for a breeder mob to mother up before leaving.",
-  "tryIt": "Guided demo, steps 'Ring them' through 'Change their shape'."
+  "gaps": "No teammates to pass waves to. Cattle in the middle settle just by time in the mob, so 'stagnant' middle cattle never need deeper cuts of 50 or 60 head. No bulls, bullocks or spayed cows hiding in the middle. No shape change on purpose: walking off still comes from riding the tail.",
+  "tryIt": "Guided demo, steps 'Ring them' through 'Change their shape'. In a paddock muster, watch the HUD 'trained' figure climb while you ring."
  },
  "bouncing_fresh_mob": {
   "titles": [
@@ -121,7 +141,7 @@
    }
   ],
   "coverage": "partial",
-  "gaps": "No stacking-up in a corner that grows into a spearhead; mob shape during ringing has no effect of its own. A whole mob doesn't follow a breaker's line as a group and run to the other end. Walking a mob back has no mob-wide lesson; learning is per animal and only for bolters.",
+  "gaps": "No stacking-up in a corner that grows into a spearhead; mob shape during ringing has no effect of its own. A whole mob doesn't follow a breaker's line as a group and run to the other end. Walking a mob back teaches nothing; cattle only learn from being rung, and bolters from being turned or chased.",
   "tryIt": "/debug: raise freshFraction and breakRate, then ring a mob near a paddock corner."
  },
  "breaking_in_a_lead": {
@@ -171,11 +191,56 @@
      "breakHeadOffAhead",
      "breakTurnLearn"
     ]
+   },
+   {
+    "behaviour": "Rolling the lead",
+    "how": "When the mob is walking on (not being rung), a rider within about 22 m and ahead of a fast lead animal's shoulder rolls it back. It steadies for 45 s, walking 25% slower and dropping back into the mob, and loses 4% of its pace for good. Softer cattle come up from the middle and take the front (herd.ts).",
+    "settings": [
+     "leadRollDistance",
+     "leadResetTime",
+     "leadResetSlow",
+     "leadPaceLearn"
+    ]
    }
   ],
-  "coverage": "partial",
-  "gaps": "Turning a trotty lead that isn't a breakaway teaches it nothing, and fresh cattle keep their faster pace, so they work back to the front. Nothing makes softer cattle take over the lead. No weaners drawn to mothers nearby. No teammate to catch what you send back.",
-  "tryIt": "Ride a walking mob from the point; the coach's 'roll' tip fires if one bolts."
+  "coverage": "modelled",
+  "gaps": "Weaners aren't tied to mothers, so there's no pull back to cows nearby (only calves are). No teammate out wide to catch what you send back. Rolling only works on a walking mob, not while you're ringing.",
+  "tryIt": "Paddock muster: walk the mob on and let the fast ones get to the front. Get ahead of a lead animal's shoulder to roll it, then drop back behind the point and watch softer cattle take over. /debug: leadRollDistance and leadPaceLearn.",
+  "videoShows": {
+   "summary": "Drone footage of about 550 head and 4 to 5 riders was tracked for the first 60 seconds. Walking speed matches the game well; the other numbers come from very few events, so they only roughly check the game.",
+   "measured": [
+    {
+     "what": "Walking speed of the mob",
+     "video": "about 1.1 m/s (most between 0.75 and 1.5); 16% of samples over 2 m/s",
+     "game": "1.2 m/s (trot from 2 m/s)",
+     "verdict": "matches"
+    },
+    {
+     "what": "Speed moving off once the rider gets close",
+     "video": "about 1.15 m/s (4 cases)",
+     "game": "1.2 m/s, up to 2.4 m/s with the rider close",
+     "verdict": "too little data"
+    },
+    {
+     "what": "Flight zone (distance when a standing beast moves off)",
+     "video": "21 to 25 m (2 cases); 25 to 43 m counting all 4 starts",
+     "game": "14 m for a quiet beast, up to 28 m for a fresh one",
+     "verdict": "too little data"
+    },
+    {
+     "what": "Point of balance",
+     "video": "chance of turning away rises smoothly from 1% with the rider behind to 25% with the rider in front; no sharp switch (1,076 samples)",
+     "game": "graded switch at the shoulder, 95 degrees from the nose",
+     "verdict": "close"
+    },
+    {
+     "what": "Breakaway runs",
+     "video": "6 runs of 15 to 35 m, lasting 5 to 13 s, peak 2.6 to 6.6 m/s (not checked by eye)",
+     "game": "spills about 22 m, bolts about 55 m, run speed 6 m/s",
+     "verdict": "close"
+    }
+   ]
+  }
  },
  "breaking_in_a_mob": {
   "titles": [
@@ -227,10 +292,36 @@
      "driveForwardBias",
      "pressureWeight"
     ]
+   },
+   {
+    "behaviour": "Ringing trains them",
+    "how": "Each animal has a trained level from 0 to 1. It builds while the animal is being rung, and spreads slowly from quiet trained cattle to untrained ones around them. Trained cattle follow and hold together harder, stir up less, test far less, and let you a little closer (herd.ts, breakaway.ts). The HUD shows 'trained N%'.",
+    "settings": [
+     "trainRate",
+     "trainSpread",
+     "trainedFollowBoost",
+     "trainedCalm"
+    ]
+   },
+   {
+    "behaviour": "Drawn to water",
+    "how": "A dam in the paddock (on by default) draws cattle within 140 m that are walking with a walking mindset, or that have been left alone for about 45 s. It only pulls while no rider is pressing them (herd.ts, world.ts).",
+    "settings": [
+     "waterWeight",
+     "waterRange"
+    ]
+   },
+   {
+    "behaviour": "Camping in the shade",
+    "how": "Cattle left alone for 90 s, with no dam to go to, drift to the nearest trees within 60 m and camp there (herd.ts).",
+    "settings": [
+     "shadeDelay",
+     "shadeWeight"
+    ]
    }
   ],
   "coverage": "partial",
-  "gaps": "No other riders, so there's no teammate in close to turn cattle out. Paddock features don't draw cattle; only the gate does, within 30 m.",
+  "gaps": "No other riders, so there's no teammate in close to turn cattle out. The dam and shade only draw cattle that are left alone or walking, not cattle being rung, so you can't use them to make a bubble to pick up.",
   "tryIt": "Guided demo, 'Ring them' step; /debug with the follow view on."
  },
  "breaking_in_fresh_mob": {
@@ -279,11 +370,97 @@
     "settings": [
      "breakSettleTime"
     ]
+   },
+   {
+    "behaviour": "Ringing trains them",
+    "how": "Each animal has a trained level from 0 to 1. It builds while the animal is being rung, and spreads slowly from quiet trained cattle to untrained ones around them. Trained cattle follow and hold together harder, stir up less, test far less, and let you a little closer (herd.ts, breakaway.ts). The HUD shows 'trained N%'.",
+    "settings": [
+     "trainRate",
+     "trainSpread",
+     "trainedFollowBoost",
+     "trainedCalm"
+    ]
+   },
+   {
+    "behaviour": "Mothering up",
+    "how": "Each calf follows its own mother. A calf more than 25 m from mum for a few seconds is mismothered: it bawls and gets stirred up. The cow walks back for it, but only when the rider isn't pushing her; held from going back, she frets (herd.ts). The HUD counts mismothered calves, and the coach's 'mother' tip says to stop and let them mother up.",
+    "settings": [
+     "mismotherDistance",
+     "mismotherAgitation",
+     "motherReturnWeight",
+     "calfFollowWeight"
+    ]
    }
   ],
   "coverage": "partial",
-  "gaps": "Turning heads only matters for an animal showing the break tell; nothing teaches a fresh animal to give (its flight zone and temperament never change with handling). No mothering up. Milling fades on its own when you stop circling, so over-ringing and flattening the mob to stop it are not modelled.",
-  "tryIt": "Guided demo, steps 'Come in quietly' and 'Ring them'."
+  "gaps": "Turning heads only matters for an animal showing the break tell; it's ringing, not turning heads, that teaches them to give. Milling fades on its own when you stop circling, so over-ringing and flattening the mob into a rectangle to stop it are not modelled.",
+  "tryIt": "Guided demo, steps 'Come in quietly' and 'Ring them'. In a paddock muster, ring until the HUD 'trained' figure is up, then stop and check the mismothered count before you walk off."
+ },
+ "building_a_yard_up_2_63": {
+  "titles": [
+   "Building a Yard up 2"
+  ],
+  "summary": "Part two of yarding up. The bikes on the wing need to be patient and not ride into the flow, or they build a spearhead. There's already enough flow in the lead, so don't send more cattle than needed. Clancy rides through the gates with barely any effect, then sits in the corner of the second yard and watches the momentum he's made.",
+  "quotes": [
+   {
+    "t": "0:23",
+    "text": "sometimes it's a lot better just taking your time and we've got all the flow we need up in the lead"
+   },
+   {
+    "t": "0:28",
+    "text": "So don't give us more cattle than what we need"
+   },
+   {
+    "t": "0:57",
+    "text": "a lot of the lead hits that trough and pulls up"
+   },
+   {
+    "t": "1:05",
+    "text": "I position myself in the corner and I can see all the flow of momentum that I've created"
+   }
+  ],
+  "inGame": [
+   {
+    "behaviour": "Gate funnel",
+    "how": "Moving cattle within 30 m of the gate are drawn to the opening, and cattle pushed onto the gate's fence slide along it to the gap (herd.ts). With two yards the inner gate is a narrow 4 m, so cattle bank up at it.",
+    "settings": [
+     "gateAttractRadius",
+     "gateFunnelWeight",
+     "gateFenceTrace"
+    ]
+   },
+   {
+    "behaviour": "Yarded cattle draw the rest",
+    "how": "Cattle already in the yard draw others through the gate: the gate pulls from further out as more go in, up to twice as far (60 m) once 20 or more are yarded (herd.ts).",
+    "settings": [
+     "yardDrawBoost",
+     "gateAttractRadius",
+     "gateFunnelWeight"
+    ]
+   },
+   {
+    "behaviour": "Movement spreads through the mob",
+    "how": "Drive spreads from moving neighbours, and a standing animal only joins once about 30% of its neighbours are moving, so a moving bubble picks up the cattle it passes (herd.ts).",
+    "settings": [
+     "driveContagion",
+     "startQuorum",
+     "bumpDriveGain"
+    ]
+   },
+   {
+    "behaviour": "Point of balance",
+    "how": "Inside the flight zone, a rider behind the shoulder walks an animal on along its own heading; a rider ahead of the shoulder stops it and turns it back (herd.ts).",
+    "settings": [
+     "flightRadius",
+     "balanceAngle",
+     "driveForwardBias",
+     "pressureWeight"
+    ]
+   }
+  ],
+  "coverage": "partial",
+  "gaps": "One rider, so no bikes on the wing to hold back. Sending too many cattle at the gate doesn't choke the flow beyond banking up at the narrow inner gate. No trough in the yard for the lead to pull up at. Riding through a gate on the cattle's line affects them no differently from any other approach.",
+  "tryIt": "Muster setup: two yards. Bring the mob up quietly and let the first ones in draw the rest through; don't crowd the tail."
  },
  "cheeky_heifers": {
   "titles": [
@@ -327,11 +504,21 @@
      "gateFunnelWeight",
      "gateFenceTrace"
     ]
+   },
+   {
+    "behaviour": "Ringing trains them",
+    "how": "Each animal has a trained level from 0 to 1. It builds while the animal is being rung, and spreads slowly from quiet trained cattle to untrained ones around them. Trained cattle follow and hold together harder, stir up less, test far less, and let you a little closer (herd.ts, breakaway.ts). The HUD shows 'trained N%'.",
+    "settings": [
+     "trainRate",
+     "trainSpread",
+     "trainedFollowBoost",
+     "trainedCalm"
+    ]
    }
   ],
   "coverage": "partial",
-  "gaps": "No pull towards cattle over a fence or in a neighbouring yard. Readiness is judged only by time quietly in the mob, not by whether the lead is running independently. No team to keep together.",
-  "tryIt": "Muster setup: two yards; watch the HUD Mob line reach 'settled' before walking to the gate."
+  "gaps": "No pull towards cattle over a fence or in a neighbouring yard. A lead running round on its own isn't a readiness sign the game looks at; readiness comes from time quietly in the mob and the trained level. No team to keep together.",
+  "tryIt": "Muster setup: two yards. Watch the HUD Mob line reach 'settled' and 'trained' climb before walking to the gate."
  },
  "creating_flow_in_crn_gate_47": {
   "titles": [
@@ -381,11 +568,74 @@
      "startQuorum",
      "bumpDriveGain"
     ]
+   },
+   {
+    "behaviour": "Yarded cattle draw the rest",
+    "how": "Cattle already in the yard draw others through the gate: the gate pulls from further out as more go in, up to twice as far (60 m) once 20 or more are yarded (herd.ts).",
+    "settings": [
+     "yardDrawBoost",
+     "gateAttractRadius",
+     "gateFunnelWeight"
+    ]
    }
   ],
   "coverage": "partial",
   "gaps": "Cattle that stack up on yard steelwork don't turn and face the rider; they only slide along the fence. No ringer at the gate (one rider), and a thinned lead doesn't flow any better than a blob.",
   "tryIt": "Muster setup: two yards; walk them up to the narrow inner gate."
+ },
+ "drawing_through_gate_once_educated_older_48": {
+  "titles": [
+   "Drawing through gate once educated older cattle"
+  ],
+  "summary": "Day four, with some bigger bullocks and stranger cattle in the mob. They kept getting up the lead and making everything trot, so Pete rolled the lead back three or four times in the holding paddock. Get them right before you leave the good going; a big black bull that tried it later was fixed quickly.",
+  "quotes": [
+   {
+    "t": "0:09",
+    "text": "Those bullocks kept getting up the lead and trying to make everything trot."
+   },
+   {
+    "t": "0:13",
+    "text": "he rolled that lead back probably three or four times"
+   },
+   {
+    "t": "0:36",
+    "text": "Wouldn't even try and leave that holding paddock if you didn't have them right."
+   }
+  ],
+  "inGame": [
+   {
+    "behaviour": "Rolling the lead",
+    "how": "When the mob is walking on (not being rung), a rider within about 22 m and ahead of a fast lead animal's shoulder rolls it back. It steadies for 45 s, walking 25% slower and dropping back into the mob, and loses 4% of its pace for good. Softer cattle come up from the middle and take the front (herd.ts).",
+    "settings": [
+     "leadRollDistance",
+     "leadResetTime",
+     "leadResetSlow",
+     "leadPaceLearn"
+    ]
+   },
+   {
+    "behaviour": "Fresh cattle end up in the lead",
+    "how": "Fresh animals walk faster, so they drift to the front of a walking mob (herd.ts). The game produces the trotty lead Clancy talks about.",
+    "settings": [
+     "freshPaceBonus",
+     "paceSpread",
+     "freshFraction"
+    ]
+   },
+   {
+    "behaviour": "Ringing trains them",
+    "how": "Each animal has a trained level from 0 to 1. It builds while the animal is being rung, and spreads slowly from quiet trained cattle to untrained ones around them. Trained cattle follow and hold together harder, stir up less, test far less, and let you a little closer (herd.ts, breakaway.ts). The HUD shows 'trained N%'.",
+    "settings": [
+     "trainRate",
+     "trainSpread",
+     "trainedFollowBoost",
+     "trainedCalm"
+    ]
+   }
+  ],
+  "coverage": "partial",
+  "gaps": "No bulls or bullocks; fresh cattle stand in for the pushy ones. No holding paddock before a long walk through timber; the muster is one paddock into the yards. One rider, so no one else fixes the lead.",
+  "tryIt": "Paddock muster: before heading for the gate, walk the mob up and down and roll the fast ones until softer cattle hold the lead."
  },
  "drift_to_form_lead": {
   "titles": [
@@ -430,11 +680,38 @@
      "startQuorum",
      "bumpDriveGain"
     ]
+   },
+   {
+    "behaviour": "Walking mindset",
+    "how": "Cattle walking strung out, lined up with their mates and not being rung, build a walking mindset over about half a minute. At full mindset their drive fades five times more slowly, so a strung mob keeps walking with little pressure. Standing still loses it (herd.ts).",
+    "settings": [
+     "momentumGain",
+     "momentumHold",
+     "driveDecay"
+    ]
+   },
+   {
+    "behaviour": "Drawn to water",
+    "how": "A dam in the paddock (on by default) draws cattle within 140 m that are walking with a walking mindset, or that have been left alone for about 45 s. It only pulls while no rider is pressing them (herd.ts, world.ts).",
+    "settings": [
+     "waterWeight",
+     "waterRange"
+    ]
+   },
+   {
+    "behaviour": "Mothering up",
+    "how": "Each calf follows its own mother. A calf more than 25 m from mum for a few seconds is mismothered: it bawls and gets stirred up. The cow walks back for it, but only when the rider isn't pushing her; held from going back, she frets (herd.ts). The HUD counts mismothered calves, and the coach's 'mother' tip says to stop and let them mother up.",
+    "settings": [
+     "mismotherDistance",
+     "mismotherAgitation",
+     "motherReturnWeight",
+     "calfFollowWeight"
+    ]
    }
   ],
-  "coverage": "not yet",
-  "gaps": "Cattle have no aim of their own (water, feed, camp), so with no pressure they only graze and wander; a lead never drifts off by itself. No mismothering, and stacking on a fence has no cost. No sneaking weaners up the wing to their mothers.",
-  "tryIt": ""
+  "coverage": "partial",
+  "gaps": "Left alone, cattle drift to the dam or the shade, not off in a lead towards where you want to go, so you can't let a lead drift off towards the gate. Stacking a mob on a fence doesn't mismother calves by itself; only distance from mum does. No sneaking weaners up the wing to their mothers.",
+  "tryIt": "Paddock muster: gather the mob near the dam, ease right off and watch them drift to the water on their own. The HUD counts any mismothered calves."
  },
  "educating_weaners_lead": {
   "titles": [
@@ -486,11 +763,39 @@
      "scatterAngle",
      "agitationCohesionLoss"
     ]
+   },
+   {
+    "behaviour": "Ringing trains them",
+    "how": "Each animal has a trained level from 0 to 1. It builds while the animal is being rung, and spreads slowly from quiet trained cattle to untrained ones around them. Trained cattle follow and hold together harder, stir up less, test far less, and let you a little closer (herd.ts, breakaway.ts). The HUD shows 'trained N%'.",
+    "settings": [
+     "trainRate",
+     "trainSpread",
+     "trainedFollowBoost",
+     "trainedCalm"
+    ]
+   },
+   {
+    "behaviour": "Trained cattle tuck and roll in",
+    "how": "A trained animal pushed from the side or front turns back into the mob instead of out of it. Untrained cattle just move away from you, so a fresh mob still spears out the gaps (herd.ts).",
+    "settings": [
+     "trainedRollIn",
+     "trainRate"
+    ]
+   },
+   {
+    "behaviour": "Rolling the lead",
+    "how": "When the mob is walking on (not being rung), a rider within about 22 m and ahead of a fast lead animal's shoulder rolls it back. It steadies for 45 s, walking 25% slower and dropping back into the mob, and loses 4% of its pace for good. Softer cattle come up from the middle and take the front (herd.ts).",
+    "settings": [
+     "leadRollDistance",
+     "leadResetTime",
+     "leadResetSlow",
+     "leadPaceLearn"
+    ]
    }
   ],
-  "coverage": "partial",
-  "gaps": "Ringing only lowers break chance; it doesn't make cattle follow each other or tuck in under pressure, so trained and untrained weaners split the same way. No group roll of the whole lead to take the speed off the mob. Lead quality doesn't change: rolled-out fresh cattle keep their pace. Weaners aren't drawn to mothers over a fence.",
-  "tryIt": "/debug: raise weanerFraction and freshFraction, walk the mob, and roll any bolter from ahead of its shoulder."
+  "coverage": "modelled",
+  "gaps": "Rolling works one fast lead animal at a time, so there's no rolling the whole mob back on itself to take the speed off it. Weaners aren't drawn to mothers over a fence. No bellowing weaners as a sign of trouble.",
+  "tryIt": "/debug: raise weanerFraction and freshFraction. Ring them until 'trained' is up, then walk them and roll the fast ones from ahead of the shoulder."
  },
  "end_goal": {
   "titles": [
@@ -538,11 +843,40 @@
      "alignmentWeight",
      "cohesionWeight"
     ]
+   },
+   {
+    "behaviour": "Rolling the lead",
+    "how": "When the mob is walking on (not being rung), a rider within about 22 m and ahead of a fast lead animal's shoulder rolls it back. It steadies for 45 s, walking 25% slower and dropping back into the mob, and loses 4% of its pace for good. Softer cattle come up from the middle and take the front (herd.ts).",
+    "settings": [
+     "leadRollDistance",
+     "leadResetTime",
+     "leadResetSlow",
+     "leadPaceLearn"
+    ]
+   },
+   {
+    "behaviour": "Walking mindset",
+    "how": "Cattle walking strung out, lined up with their mates and not being rung, build a walking mindset over about half a minute. At full mindset their drive fades five times more slowly, so a strung mob keeps walking with little pressure. Standing still loses it (herd.ts).",
+    "settings": [
+     "momentumGain",
+     "momentumHold",
+     "driveDecay"
+    ]
+   },
+   {
+    "behaviour": "Mothering up",
+    "how": "Each calf follows its own mother. A calf more than 25 m from mum for a few seconds is mismothered: it bawls and gets stirred up. The cow walks back for it, but only when the rider isn't pushing her; held from going back, she frets (herd.ts). The HUD counts mismothered calves, and the coach's 'mother' tip says to stop and let them mother up.",
+    "settings": [
+     "mismotherDistance",
+     "mismotherAgitation",
+     "motherReturnWeight",
+     "calfFollowWeight"
+    ]
    }
   ],
   "coverage": "partial",
-  "gaps": "One rider, so no team formation shaping the mob. No mothering. A walking mob still needs steady pressure to keep going; a broken-in lead doesn't walk on by itself.",
-  "tryIt": "Guided demo, 'Change their shape' step."
+  "gaps": "One rider, so no team in a line and no mob taking the shape the riders are in. You can't leave the point to help on the wing because there's no one else.",
+  "tryIt": "Guided demo, 'Change their shape' step. In a paddock muster, roll the fast ones out of the lead, then ease off and watch how long a strung mob keeps walking."
  },
  "example_goal_strung": {
   "titles": [
@@ -579,11 +913,142 @@
      "breakSpillHold",
      "breakHardChance"
     ]
+   },
+   {
+    "behaviour": "Walking mindset",
+    "how": "Cattle walking strung out, lined up with their mates and not being rung, build a walking mindset over about half a minute. At full mindset their drive fades five times more slowly, so a strung mob keeps walking with little pressure. Standing still loses it (herd.ts).",
+    "settings": [
+     "momentumGain",
+     "momentumHold",
+     "driveDecay"
+    ]
    }
   ],
   "coverage": "partial",
-  "gaps": "No feed pulling cattle out of a walking mob, so a feeding bubble can't grow from five to twenty. Drive decays without pressure, so the mob slows and stops within about half a minute if you leave it alone.",
+  "gaps": "No feed pulling cattle out of a walking mob, so a feeding bubble can't grow from five to twenty. No point rider separate from you to tuck the odd cow.",
   "tryIt": "Ride the tail of a settled, walking mob and ease off: watch how long it keeps walking."
+ },
+ "fbresize_waiting_for_a_fresh_lead_to_dra_91": {
+  "titles": [
+   "FBResize - Waiting for a fresh lead to draw through"
+  ],
+  "summary": "Nikki works from the point and checks the lead when it gets fast. When the troublemakers are flicked back down the wing, the momentum from the middle comes up and becomes a softer new lead. With only two or three riders, the point is the spot with the most control, and her presence in the gateway stops cattle stacking on the fence.",
+  "quotes": [
+   {
+    "t": "0:22",
+    "text": "the ones in the middle will come straight up through the guts and take over"
+   },
+   {
+    "t": "0:53",
+    "text": "if you're in the point you have so much control"
+   },
+   {
+    "t": "1:19",
+    "text": "stopping those cattle stacking on the fence"
+   }
+  ],
+  "inGame": [
+   {
+    "behaviour": "Rolling the lead",
+    "how": "When the mob is walking on (not being rung), a rider within about 22 m and ahead of a fast lead animal's shoulder rolls it back. It steadies for 45 s, walking 25% slower and dropping back into the mob, and loses 4% of its pace for good. Softer cattle come up from the middle and take the front (herd.ts).",
+    "settings": [
+     "leadRollDistance",
+     "leadResetTime",
+     "leadResetSlow",
+     "leadPaceLearn"
+    ]
+   },
+   {
+    "behaviour": "Point of balance",
+    "how": "Inside the flight zone, a rider behind the shoulder walks an animal on along its own heading; a rider ahead of the shoulder stops it and turns it back (herd.ts).",
+    "settings": [
+     "flightRadius",
+     "balanceAngle",
+     "driveForwardBias",
+     "pressureWeight"
+    ]
+   },
+   {
+    "behaviour": "Gate funnel",
+    "how": "Moving cattle within 30 m of the gate are drawn to the opening, and cattle pushed onto the gate's fence slide along it to the gap (herd.ts). With two yards the inner gate is a narrow 4 m, so cattle bank up at it.",
+    "settings": [
+     "gateAttractRadius",
+     "gateFunnelWeight",
+     "gateFenceTrace"
+    ]
+   },
+   {
+    "behaviour": "Yarded cattle draw the rest",
+    "how": "Cattle already in the yard draw others through the gate: the gate pulls from further out as more go in, up to twice as far (60 m) once 20 or more are yarded (herd.ts).",
+    "settings": [
+     "yardDrawBoost",
+     "gateAttractRadius",
+     "gateFunnelWeight"
+    ]
+   }
+  ],
+  "coverage": "partial",
+  "gaps": "Cattle that are checked don't face up and flick past you. A rider standing in the gateway doesn't thin the cattle or speed the gate up; flow comes from the gate's pull and cattle already through. One rider, so no team on the wing and tail.",
+  "tryIt": "Paddock muster: work from the point, roll the fast lead and hang back to let softer cattle come up the middle."
+ },
+ "feeding_along_strung": {
+  "titles": [
+   "Feeding along to strung"
+  ],
+  "summary": "A mob spread out and walking to the fence: the middle walks the pad but the edges peck at grass, more like migrating than covering ground. The point rider steadies the lead and gives them confidence to walk. Tuck the two or three that pull up to feed before it becomes five, ten, then twenty, because feeding is contagious. Once strung on the fence they stop thinking about feed.",
+  "quotes": [
+   {
+    "t": "0:26",
+    "text": "it's more like they're migrating or you know trying to feed than actually covering ground and walking"
+   },
+   {
+    "t": "1:04",
+    "text": "you get on top of that early before it turns into five ten then twenty"
+   },
+   {
+    "t": "1:12",
+    "text": "pull up and feed is contagious they all want to copy"
+   },
+   {
+    "t": "1:21",
+    "text": "how quick this mob takes shape once they're on the fence"
+   }
+  ],
+  "inGame": [
+   {
+    "behaviour": "Walking mindset",
+    "how": "Cattle walking strung out, lined up with their mates and not being rung, build a walking mindset over about half a minute. At full mindset their drive fades five times more slowly, so a strung mob keeps walking with little pressure. Standing still loses it (herd.ts).",
+    "settings": [
+     "momentumGain",
+     "momentumHold",
+     "driveDecay"
+    ]
+   },
+   {
+    "behaviour": "Follow the leader, stringing out",
+    "how": "Each animal copies moving animals ahead of it and steers towards those in a cone in front, with only a weak pull to the mob, so a walking mob strings out into a column behind its lead (herd.ts).",
+    "settings": [
+     "followWeight",
+     "followConeAngle",
+     "followFrontBias",
+     "alignmentWeight",
+     "cohesionWeight"
+    ]
+   },
+   {
+    "behaviour": "Point of balance",
+    "how": "Inside the flight zone, a rider behind the shoulder walks an animal on along its own heading; a rider ahead of the shoulder stops it and turns it back (herd.ts).",
+    "settings": [
+     "flightRadius",
+     "balanceAngle",
+     "driveForwardBias",
+     "pressureWeight"
+    ]
+   }
+  ],
+  "coverage": "partial",
+  "gaps": "Cattle don't pull up to feed while walking, so feeding isn't contagious and there's nothing to tuck. Walking along a fence doesn't help them string out beyond fences pushing them off. Cattle on the pad versus in long grass walk the same.",
+  "tryIt": "Paddock muster: walk the mob along a fence and ease off once they're strung; the walking mindset keeps them going."
  },
  "getting_fresh_mob_to_ring": {
   "titles": [
@@ -640,11 +1105,85 @@
     "settings": [
      "breakSettleTime"
     ]
+   },
+   {
+    "behaviour": "Ringing trains them",
+    "how": "Each animal has a trained level from 0 to 1. It builds while the animal is being rung, and spreads slowly from quiet trained cattle to untrained ones around them. Trained cattle follow and hold together harder, stir up less, test far less, and let you a little closer (herd.ts, breakaway.ts). The HUD shows 'trained N%'.",
+    "settings": [
+     "trainRate",
+     "trainSpread",
+     "trainedFollowBoost",
+     "trainedCalm"
+    ]
    }
   ],
   "coverage": "modelled",
   "gaps": "One rider does the whole ring; there's no passing a bubble to the next horseman. Applying pressure on purpose to make a bubble present itself isn't a separate behaviour.",
-  "tryIt": "Guided demo, steps 'Come in quietly' and 'Ring them'; coach tips 'ring', 'tell' and 'spill'."
+  "tryIt": "Guided demo, steps 'Come in quietly' and 'Ring them'; coach tips 'ring', 'tell' and 'spill'. Watch the HUD 'trained' figure while you ring."
+ },
+ "keeping_momentum_in_yards_64": {
+  "titles": [
+   "keeping momentum in yards"
+  ],
+  "summary": "Clancy rides into the yard to keep the momentum going but can't leave the gate, because the cattle behind are still looking back at it. He holds his spot and keeps thinning until they pull past. Bikes shouldn't ride round in circles: sit still and you won't confuse the cattle or blow them back on your mate.",
+  "quotes": [
+   {
+    "t": "0:05",
+    "text": "I can't really leave that gate because I've got all those other cattle looking back at the gate"
+   },
+   {
+    "t": "0:54",
+    "text": "You can get in a bad bad habit of riding around in circles there thinking you're doing a really good job"
+   },
+   {
+    "t": "1:16",
+    "text": "don't be scared to sit still sometimes"
+   }
+  ],
+  "inGame": [
+   {
+    "behaviour": "Yarded cattle draw the rest",
+    "how": "Cattle already in the yard draw others through the gate: the gate pulls from further out as more go in, up to twice as far (60 m) once 20 or more are yarded (herd.ts).",
+    "settings": [
+     "yardDrawBoost",
+     "gateAttractRadius",
+     "gateFunnelWeight"
+    ]
+   },
+   {
+    "behaviour": "Gate funnel",
+    "how": "Moving cattle within 30 m of the gate are drawn to the opening, and cattle pushed onto the gate's fence slide along it to the gap (herd.ts). With two yards the inner gate is a narrow 4 m, so cattle bank up at it.",
+    "settings": [
+     "gateAttractRadius",
+     "gateFunnelWeight",
+     "gateFenceTrace"
+    ]
+   },
+   {
+    "behaviour": "Ringing (milling)",
+    "how": "A rider circling within about 30 m of a group's edge at walking pace or faster sets the cattle circulating round the group's centre the same way and pulls them in tighter (updateMilling in herd.ts). The swirl builds over a few seconds and fades slowly after the rider stops.",
+    "settings": [
+     "millWeight",
+     "millRiderRange",
+     "millMinOrbit",
+     "millRise",
+     "millDecay",
+     "millSearch"
+    ]
+   },
+   {
+    "behaviour": "Yard work",
+    "how": "Muster setup can add a holding yard with a narrow 4 m gate into the final yard, and the Yard work exercise starts you on foot in the holding yard with a pen-full of cattle (setup.ts, world.ts, foot.ts). Cattle near a gate slide along its fence to the opening.",
+    "settings": [
+     "gateAttractRadius",
+     "gateFunnelWeight",
+     "gateFenceTrace"
+    ]
+   }
+  ],
+  "coverage": "partial",
+  "gaps": "Cattle don't look back at a gate and turn round if the rider leaves it. A rider at the gate doesn't thin the flow. Circling near cattle sets them milling, which is close to 'confusing' them, but there's no mate bringing cattle up the wing to blow back. Yard space doesn't matter for fitting the tail in.",
+  "tryIt": "Muster setup: Exercise 'Yard work'. Get a lead going through the gate, then stand still and let them pull past you."
  },
  "keeping_thin_lead": {
   "titles": [
@@ -695,11 +1234,21 @@
      "alignmentWeight",
      "cohesionWeight"
     ]
+   },
+   {
+    "behaviour": "Rolling the lead",
+    "how": "When the mob is walking on (not being rung), a rider within about 22 m and ahead of a fast lead animal's shoulder rolls it back. It steadies for 45 s, walking 25% slower and dropping back into the mob, and loses 4% of its pace for good. Softer cattle come up from the middle and take the front (herd.ts).",
+    "settings": [
+     "leadRollDistance",
+     "leadResetTime",
+     "leadResetSlow",
+     "leadPaceLearn"
+    ]
    }
   ],
   "coverage": "partial",
-  "gaps": "No bulls, bullocks or spayed cows. Wing and lead width don't affect how hard the lead is to roll (there's no group momentum). No horse fatigue, so riding the short way up and down the wing isn't rewarded. A rider too far in front stalls them only through the generic point of balance.",
-  "tryIt": "/debug: watch the 'largest group length:width' read-out while you ride the point of a walking mob."
+  "gaps": "No bulls, bullocks or spayed cows. Wing and lead width don't affect how hard the lead is to roll; each fast animal is rolled on its own. No horse fatigue, so riding the short way up and down the wing isn't rewarded.",
+  "tryIt": "Ride the point of a walking mob and roll any fast lead animal back from ahead of its shoulder. /debug: watch the 'largest group length:width' read-out."
  },
  "lead_and_tail": {
   "titles": [
@@ -741,11 +1290,99 @@
      "alignmentWeight",
      "cohesionWeight"
     ]
+   },
+   {
+    "behaviour": "Walking mindset",
+    "how": "Cattle walking strung out, lined up with their mates and not being rung, build a walking mindset over about half a minute. At full mindset their drive fades five times more slowly, so a strung mob keeps walking with little pressure. Standing still loses it (herd.ts).",
+    "settings": [
+     "momentumGain",
+     "momentumHold",
+     "driveDecay"
+    ]
+   },
+   {
+    "behaviour": "Mothering up",
+    "how": "Each calf follows its own mother. A calf more than 25 m from mum for a few seconds is mismothered: it bawls and gets stirred up. The cow walks back for it, but only when the rider isn't pushing her; held from going back, she frets (herd.ts). The HUD counts mismothered calves, and the coach's 'mother' tip says to stop and let them mother up.",
+    "settings": [
+     "mismotherDistance",
+     "mismotherAgitation",
+     "motherReturnWeight",
+     "calfFollowWeight"
+    ]
    }
   ],
   "coverage": "partial",
-  "gaps": "Stacking cattle on a fence has no cost (fences only push them off). No mothering. No team in line up the wing.",
+  "gaps": "Stacking cattle on a fence has no cost (fences only push them off). A strung shape doesn't help cows find calves; only easing the pressure does. No team in line up the wing.",
   "tryIt": "Ride the tail of a walking mob just off one side, behind the shoulder."
+ },
+ "lead_stalling_gate": {
+  "titles": [
+   "Stalling in gate"
+  ],
+  "summary": "The last cut out of a yard, done on her own. The lead stalls in the gateway and the tail spreads, and the more she runs around the more the old cows get upset, until one blows. Clancy tells her not to panic: if they come out of the gate they come out steady. Working gently, she turns the mob, lets them connect their calves, and they pad through.",
+  "quotes": [
+   {
+    "t": "1:00",
+    "text": "the more she ran around then the more those old girls got upset"
+   },
+   {
+    "t": "1:53",
+    "text": "every time that she ran before that was just a warning bell for them"
+   },
+   {
+    "t": "2:15",
+    "text": "soon as they've got that chance to go and connect those calves up she takes it"
+   },
+   {
+    "t": "2:25",
+    "text": "just realize that there is no panic"
+   }
+  ],
+  "inGame": [
+   {
+    "behaviour": "Too much pressure stirs them up",
+    "how": "Pressure that closes faster than 3 m/s, or comes inside the critical distance, raises agitation sharply. Stirred-up cattle run, lose interest in the mob and flee on their own lines (herd.ts). The coach's 'too-fast' tip says to ease back.",
+    "settings": [
+     "calmApproachSpeed",
+     "agitationSpeedFactor",
+     "criticalDistanceFraction",
+     "agitationCloseFactor",
+     "scatterThreshold",
+     "scatterAngle"
+    ]
+   },
+   {
+    "behaviour": "Mothering up",
+    "how": "Each calf follows its own mother. A calf more than 25 m from mum for a few seconds is mismothered: it bawls and gets stirred up. The cow walks back for it, but only when the rider isn't pushing her; held from going back, she frets (herd.ts). The HUD counts mismothered calves, and the coach's 'mother' tip says to stop and let them mother up.",
+    "settings": [
+     "mismotherDistance",
+     "mismotherAgitation",
+     "motherReturnWeight",
+     "calfFollowWeight"
+    ]
+   },
+   {
+    "behaviour": "Gate funnel",
+    "how": "Moving cattle within 30 m of the gate are drawn to the opening, and cattle pushed onto the gate's fence slide along it to the gap (herd.ts). With two yards the inner gate is a narrow 4 m, so cattle bank up at it.",
+    "settings": [
+     "gateAttractRadius",
+     "gateFunnelWeight",
+     "gateFenceTrace"
+    ]
+   },
+   {
+    "behaviour": "Yard work",
+    "how": "Muster setup can add a holding yard with a narrow 4 m gate into the final yard, and the Yard work exercise starts you on foot in the holding yard with a pen-full of cattle (setup.ts, world.ts, foot.ts). Cattle near a gate slide along its fence to the opening.",
+    "settings": [
+     "gateAttractRadius",
+     "gateFunnelWeight",
+     "gateFenceTrace"
+    ]
+   }
+  ],
+  "coverage": "partial",
+  "gaps": "Cattle that go up to a gate and come back don't learn that there's nothing nasty there. Cows don't watch the handler and pick up on her mood beyond pressure and speed. No taking a cut off the lead to string them through as a separate move.",
+  "tryIt": "Muster setup: Exercise 'Yard work'. Walk, don't run; if the coach's 'mother' tip comes up, stop and let them connect up."
  },
  "leaning_on_wing": {
   "titles": [
@@ -791,6 +1428,234 @@
   "coverage": "modelled",
   "gaps": "Engine noise and revs have no effect; the bike is only slightly more pressure than a horse at any speed.",
   "tryIt": "Ride at a mob fast on the bike vs a walk; the coach's 'too-fast' tip fires when they stir."
+ },
+ "leaving_cnr_85": {
+  "titles": [
+   "Leaving CNR"
+  ],
+  "summary": "A couple of cattle come up the wing fast. Liv gets wide, makes her cut and rolls the lead back, getting rid of the troublemakers. Then she should drop back behind the point: stay in their eye and they won't get going again. Done right, the momentum coming up the middle becomes a soft new lead.",
+  "quotes": [
+   {
+    "t": "0:54",
+    "text": "If we stay right up in their eye, they will not get going again."
+   },
+   {
+    "t": "1:05",
+    "text": "that momentum will become your new lead"
+   },
+   {
+    "t": "1:12",
+    "text": "you'll have a really nice soft lead because they weren't trying to run"
+   }
+  ],
+  "inGame": [
+   {
+    "behaviour": "Rolling the lead",
+    "how": "When the mob is walking on (not being rung), a rider within about 22 m and ahead of a fast lead animal's shoulder rolls it back. It steadies for 45 s, walking 25% slower and dropping back into the mob, and loses 4% of its pace for good. Softer cattle come up from the middle and take the front (herd.ts).",
+    "settings": [
+     "leadRollDistance",
+     "leadResetTime",
+     "leadResetSlow",
+     "leadPaceLearn"
+    ]
+   },
+   {
+    "behaviour": "Point of balance",
+    "how": "Inside the flight zone, a rider behind the shoulder walks an animal on along its own heading; a rider ahead of the shoulder stops it and turns it back (herd.ts).",
+    "settings": [
+     "flightRadius",
+     "balanceAngle",
+     "driveForwardBias",
+     "pressureWeight"
+    ]
+   },
+   {
+    "behaviour": "Fresh cattle end up in the lead",
+    "how": "Fresh animals walk faster, so they drift to the front of a walking mob (herd.ts). The game produces the trotty lead Clancy talks about.",
+    "settings": [
+     "freshPaceBonus",
+     "paceSpread",
+     "freshFraction"
+    ]
+   },
+   {
+    "behaviour": "Movement spreads through the mob",
+    "how": "Drive spreads from moving neighbours, and a standing animal only joins once about 30% of its neighbours are moving, so a moving bubble picks up the cattle it passes (herd.ts).",
+    "settings": [
+     "driveContagion",
+     "startQuorum",
+     "bumpDriveGain"
+    ]
+   }
+  ],
+  "coverage": "modelled",
+  "gaps": "One rider, so no getting tangled up with others, no backing each other up, and no one on the tail speeding the wing up for a new lead. No greener horse.",
+  "tryIt": "Paddock muster: roll the fast lead, then drop back behind the point. Sitting ahead of their shoulder stops them; behind it, they walk on."
+ },
+ "mob_shape_62": {
+  "titles": [
+   "Mob Shape"
+  ],
+  "summary": "After a spell on the trough, they set up to yard without a chopper. The key is shape: stack the mob against the fence in a teardrop and let the fast lead go with some momentum. A bike parks near the gate on an angle to make a bubble, so cattle in the other yard don't draw the mob past the gate. The wings just filter cattle up and don't overload the gate.",
+  "quotes": [
+   {
+    "t": "0:08",
+    "text": "the most important thing about yarding up without having any sort of you know help from helicopters or noise behind you is getting your shape right"
+   },
+   {
+    "t": "0:50",
+    "text": "we've got cattle in that other yard that could draw draw our mob over to them"
+   },
+   {
+    "t": "0:58",
+    "text": "by parking his bike there on that angle he creates a bit of a bubble around him"
+   }
+  ],
+  "inGame": [
+   {
+    "behaviour": "Gate funnel",
+    "how": "Moving cattle within 30 m of the gate are drawn to the opening, and cattle pushed onto the gate's fence slide along it to the gap (herd.ts). With two yards the inner gate is a narrow 4 m, so cattle bank up at it.",
+    "settings": [
+     "gateAttractRadius",
+     "gateFunnelWeight",
+     "gateFenceTrace"
+    ]
+   },
+   {
+    "behaviour": "Yarded cattle draw the rest",
+    "how": "Cattle already in the yard draw others through the gate: the gate pulls from further out as more go in, up to twice as far (60 m) once 20 or more are yarded (herd.ts).",
+    "settings": [
+     "yardDrawBoost",
+     "gateAttractRadius",
+     "gateFunnelWeight"
+    ]
+   },
+   {
+    "behaviour": "Follow the leader, stringing out",
+    "how": "Each animal copies moving animals ahead of it and steers towards those in a cone in front, with only a weak pull to the mob, so a walking mob strings out into a column behind its lead (herd.ts).",
+    "settings": [
+     "followWeight",
+     "followConeAngle",
+     "followFrontBias",
+     "alignmentWeight",
+     "cohesionWeight"
+    ]
+   },
+   {
+    "behaviour": "Fresh cattle end up in the lead",
+    "how": "Fresh animals walk faster, so they drift to the front of a walking mob (herd.ts). The game produces the trotty lead Clancy talks about.",
+    "settings": [
+     "freshPaceBonus",
+     "paceSpread",
+     "freshFraction"
+    ]
+   }
+  ],
+  "coverage": "partial",
+  "gaps": "No mob shape to set up on purpose; a teardrop or rectangle works no better than a blob. Cattle in other yards don't draw the mob. A parked rider makes a bubble only through the normal flight zone. One rider, so no bike at the gate.",
+  "tryIt": "Muster setup: two yards. Bring the mob along the fence to the gate and let the fast ones lead them in."
+ },
+ "mothering_tale_97": {
+  "titles": [
+   "Mothering tale"
+  ],
+  "summary": "The cows had camped and mothered up well, with a few calves still lost. The crew pokes along slowly behind the calves and watches the heifers in front, because noise and pushing on the tail can put first-calf heifers off coming back. Sometimes they pull up so a heifer can sniff a few calves; once a calf finds mum it locks on and marches out.",
+  "quotes": [
+   {
+    "t": "0:38",
+    "text": "sometimes we just pull our horse up let that heifer come and sniff a few calves"
+   },
+   {
+    "t": "0:46",
+    "text": "as soon as they find their mother and they smell their mother no longer have to drive on they just lock on"
+   },
+   {
+    "t": "1:04",
+    "text": "you imagine you have 30 calves and you can do that and get those little guys connected up you can have a lot easier day"
+   }
+  ],
+  "inGame": [
+   {
+    "behaviour": "Mothering up",
+    "how": "Each calf follows its own mother. A calf more than 25 m from mum for a few seconds is mismothered: it bawls and gets stirred up. The cow walks back for it, but only when the rider isn't pushing her; held from going back, she frets (herd.ts). The HUD counts mismothered calves, and the coach's 'mother' tip says to stop and let them mother up.",
+    "settings": [
+     "mismotherDistance",
+     "mismotherAgitation",
+     "motherReturnWeight",
+     "calfFollowWeight"
+    ]
+   },
+   {
+    "behaviour": "Too much pressure stirs them up",
+    "how": "Pressure that closes faster than 3 m/s, or comes inside the critical distance, raises agitation sharply. Stirred-up cattle run, lose interest in the mob and flee on their own lines (herd.ts). The coach's 'too-fast' tip says to ease back.",
+    "settings": [
+     "calmApproachSpeed",
+     "agitationSpeedFactor",
+     "criticalDistanceFraction",
+     "agitationCloseFactor",
+     "scatterThreshold",
+     "scatterAngle"
+    ]
+   }
+  ],
+  "coverage": "modelled",
+  "gaps": "First-calf heifers aren't more easily put off than older cows. Calves don't tire, and heat and the length of the walk make no difference.",
+  "tryIt": "Paddock muster with calves: when the HUD counts mismothered calves, stop and back off until the count drops. The coach's 'mother' tip says the same."
+ },
+ "no1_rule": {
+  "titles": [
+   "No 1 Rule"
+  ],
+  "summary": "Clancy's number one rule for yarding up: make a shape first. Never walk a big blob up to the yards and expect it to go in, because they stack on the steelwork, turn round and come over the top of you. Thin your cattle down into a rectangle or teardrop and roll cattle up the wing so momentum pulls the mob through, without relying on a chopper.",
+  "quotes": [
+   {
+    "t": "0:19",
+    "text": "Don't ever walk a mob of cattle up to a set of yards in a big blob"
+   },
+   {
+    "t": "0:30",
+    "text": "They all stack up against the steel work and turn around"
+   },
+   {
+    "t": "0:37",
+    "text": "make a sort of rectangle shape or a teardrop shape"
+   }
+  ],
+  "inGame": [
+   {
+    "behaviour": "Gate funnel",
+    "how": "Moving cattle within 30 m of the gate are drawn to the opening, and cattle pushed onto the gate's fence slide along it to the gap (herd.ts). With two yards the inner gate is a narrow 4 m, so cattle bank up at it.",
+    "settings": [
+     "gateAttractRadius",
+     "gateFunnelWeight",
+     "gateFenceTrace"
+    ]
+   },
+   {
+    "behaviour": "Yarded cattle draw the rest",
+    "how": "Cattle already in the yard draw others through the gate: the gate pulls from further out as more go in, up to twice as far (60 m) once 20 or more are yarded (herd.ts).",
+    "settings": [
+     "yardDrawBoost",
+     "gateAttractRadius",
+     "gateFunnelWeight"
+    ]
+   },
+   {
+    "behaviour": "Too much pressure stirs them up",
+    "how": "Pressure that closes faster than 3 m/s, or comes inside the critical distance, raises agitation sharply. Stirred-up cattle run, lose interest in the mob and flee on their own lines (herd.ts). The coach's 'too-fast' tip says to ease back.",
+    "settings": [
+     "calmApproachSpeed",
+     "agitationSpeedFactor",
+     "criticalDistanceFraction",
+     "agitationCloseFactor",
+     "scatterThreshold",
+     "scatterAngle"
+    ]
+   }
+  ],
+  "coverage": "partial",
+  "gaps": "A blob at the gate doesn't turn and come back over you; cattle only bank up at the narrow inner gate and slide along the fence. No mob shape to set up on purpose. No helicopter, so no contrast with chopper yarding.",
+  "tryIt": "Muster setup: two yards. Try pushing a big blob at the narrow inner gate, then try letting a thin lead draw through."
  },
  "passing_through_gates": {
   "titles": [
@@ -841,10 +1706,18 @@
      "gateFunnelWeight",
      "gateFenceTrace"
     ]
+   },
+   {
+    "behaviour": "Drawn to water",
+    "how": "A dam in the paddock (on by default) draws cattle within 140 m that are walking with a walking mindset, or that have been left alone for about 45 s. It only pulls while no rider is pressing them (herd.ts, world.ts).",
+    "settings": [
+     "waterWeight",
+     "waterRange"
+    ]
    }
   ],
   "coverage": "partial",
-  "gaps": "No gates partway along the muster; the only gates lead into the yards. No water hole drawing cattle. A rider moving with the cattle versus across them makes no difference beyond closing speed.",
+  "gaps": "No gates partway along the muster; the only gates lead into the yards. A rider moving with the cattle versus across them makes no difference beyond closing speed. One rider, so no one goes out in front.",
   "tryIt": "Ride the point of a walking mob: get ahead of the shoulder and the lead stops and turns."
  },
  "ringing_at_a_walk": {
@@ -901,17 +1774,47 @@
     ]
    },
    {
-    "behaviour": "Calves stay with mum",
-    "how": "Each calf steers back to its own mother whenever it is more than 3 m away (herd.ts).",
+    "behaviour": "Mothering up",
+    "how": "Each calf follows its own mother. A calf more than 25 m from mum for a few seconds is mismothered: it bawls and gets stirred up. The cow walks back for it, but only when the rider isn't pushing her; held from going back, she frets (herd.ts). The HUD counts mismothered calves, and the coach's 'mother' tip says to stop and let them mother up.",
     "settings": [
-     "calfFollowWeight",
-     "calfFraction"
+     "mismotherDistance",
+     "mismotherAgitation",
+     "motherReturnWeight",
+     "calfFollowWeight"
+    ]
+   },
+   {
+    "behaviour": "Ringing trains them",
+    "how": "Each animal has a trained level from 0 to 1. It builds while the animal is being rung, and spreads slowly from quiet trained cattle to untrained ones around them. Trained cattle follow and hold together harder, stir up less, test far less, and let you a little closer (herd.ts, breakaway.ts). The HUD shows 'trained N%'.",
+    "settings": [
+     "trainRate",
+     "trainSpread",
+     "trainedFollowBoost",
+     "trainedCalm"
+    ]
+   },
+   {
+    "behaviour": "Rolling the lead",
+    "how": "When the mob is walking on (not being rung), a rider within about 22 m and ahead of a fast lead animal's shoulder rolls it back. It steadies for 45 s, walking 25% slower and dropping back into the mob, and loses 4% of its pace for good. Softer cattle come up from the middle and take the front (herd.ts).",
+    "settings": [
+     "leadRollDistance",
+     "leadResetTime",
+     "leadResetSlow",
+     "leadPaceLearn"
+    ]
+   },
+   {
+    "behaviour": "Camping in the shade",
+    "how": "Cattle left alone for 90 s, with no dam to go to, drift to the nearest trees within 60 m and camp there (herd.ts).",
+    "settings": [
+     "shadeDelay",
+     "shadeWeight"
     ]
    }
   ],
-  "coverage": "partial",
-  "gaps": "Calves never lose their mothers, so there's no mismothering, no stopping to mother up and no heifers going back to look. No shade trees for cattle to camp under. No resetting the lead with soft cattle (see rolling the lead).",
-  "tryIt": "Guided demo, 'Ring them' step."
+  "coverage": "modelled",
+  "gaps": "First-calf heifers aren't any slower to find their calves than older cows. One rider instead of a crew.",
+  "tryIt": "Guided demo, 'Ring them' step. In a paddock muster, ring until 'trained' is up, walk off, roll any fast lead back, and stop when the coach's 'mother' tip comes up."
  },
  "ringing_fresh_cattle": {
   "titles": [
@@ -953,11 +1856,21 @@
      "millDecay",
      "millSearch"
     ]
+   },
+   {
+    "behaviour": "Ringing trains them",
+    "how": "Each animal has a trained level from 0 to 1. It builds while the animal is being rung, and spreads slowly from quiet trained cattle to untrained ones around them. Trained cattle follow and hold together harder, stir up less, test far less, and let you a little closer (herd.ts, breakaway.ts). The HUD shows 'trained N%'.",
+    "settings": [
+     "trainRate",
+     "trainSpread",
+     "trainedFollowBoost",
+     "trainedCalm"
+    ]
    }
   ],
   "coverage": "partial",
-  "gaps": "No over-ringing: milling fades after the rider stops and never makes a mob reluctant to take a lead. Flies and other things that set a mob ringing on its own aren't modelled.",
-  "tryIt": "Guided demo, 'Ring them' step; /debug millDecay to see how long the ring carries on."
+  "gaps": "No over-ringing: ringing only ever helps, and never makes a mob reluctant to take a lead. Flies and other things that set a mob ringing on its own aren't modelled.",
+  "tryIt": "Guided demo, 'Ring them' step; /debug millDecay to see how long the ring carries on, and trainRate for how fast they learn."
  },
  "ringing_large_mob": {
   "titles": [
@@ -993,11 +1906,21 @@
     "settings": [
      "breakSettleTime"
     ]
+   },
+   {
+    "behaviour": "Ringing trains them",
+    "how": "Each animal has a trained level from 0 to 1. It builds while the animal is being rung, and spreads slowly from quiet trained cattle to untrained ones around them. Trained cattle follow and hold together harder, stir up less, test far less, and let you a little closer (herd.ts, breakaway.ts). The HUD shows 'trained N%'.",
+    "settings": [
+     "trainRate",
+     "trainSpread",
+     "trainedFollowBoost",
+     "trainedCalm"
+    ]
    }
   ],
   "coverage": "modelled",
-  "gaps": "Mob size caps at 500 head. One rider instead of a crew passing cattle round the wing.",
-  "tryIt": "Muster setup: mob size 500, coach on, ring the biggest mob."
+  "gaps": "Mob size caps at 250 head, well short of 700. One rider instead of a crew passing cattle round the wing.",
+  "tryIt": "Muster setup: mob size 250, coach on, ring the biggest mob and watch 'trained' climb."
  },
  "ringing_part2_walk_off": {
   "titles": [
@@ -1045,6 +1968,24 @@
      "millDecay",
      "millSearch"
     ]
+   },
+   {
+    "behaviour": "Ringing trains them",
+    "how": "Each animal has a trained level from 0 to 1. It builds while the animal is being rung, and spreads slowly from quiet trained cattle to untrained ones around them. Trained cattle follow and hold together harder, stir up less, test far less, and let you a little closer (herd.ts, breakaway.ts). The HUD shows 'trained N%'.",
+    "settings": [
+     "trainRate",
+     "trainSpread",
+     "trainedFollowBoost",
+     "trainedCalm"
+    ]
+   },
+   {
+    "behaviour": "Trained cattle tuck and roll in",
+    "how": "A trained animal pushed from the side or front turns back into the mob instead of out of it. Untrained cattle just move away from you, so a fresh mob still spears out the gaps (herd.ts).",
+    "settings": [
+     "trainedRollIn",
+     "trainRate"
+    ]
    }
   ],
   "coverage": "partial",
@@ -1085,11 +2026,83 @@
      "driveForwardBias",
      "pressureWeight"
     ]
+   },
+   {
+    "behaviour": "Rolling the lead",
+    "how": "When the mob is walking on (not being rung), a rider within about 22 m and ahead of a fast lead animal's shoulder rolls it back. It steadies for 45 s, walking 25% slower and dropping back into the mob, and loses 4% of its pace for good. Softer cattle come up from the middle and take the front (herd.ts).",
+    "settings": [
+     "leadRollDistance",
+     "leadResetTime",
+     "leadResetSlow",
+     "leadPaceLearn"
+    ]
+   },
+   {
+    "behaviour": "Ringing trains them",
+    "how": "Each animal has a trained level from 0 to 1. It builds while the animal is being rung, and spreads slowly from quiet trained cattle to untrained ones around them. Trained cattle follow and hold together harder, stir up less, test far less, and let you a little closer (herd.ts, breakaway.ts). The HUD shows 'trained N%'.",
+    "settings": [
+     "trainRate",
+     "trainSpread",
+     "trainedFollowBoost",
+     "trainedCalm"
+    ]
    }
   ],
   "coverage": "partial",
-  "gaps": "Rolling works on a single bolting animal, not a fast lead as a group. The rest of the mob doesn't ring round behind it, and earlier ringing only lowers break chance rather than changing how the mob responds.",
-  "tryIt": "Coach tip 'roll'; the clip is its voice line."
+  "gaps": "A lead running off while you're ringing is handled as a bolter, not a rolled lead. Rolling one animal doesn't take the momentum out of the whole mob. No bullocks.",
+  "tryIt": "Coach tip 'roll'; the clip is its voice line. In a paddock muster, ring them first, then roll a fast lead from ahead of its shoulder."
+ },
+ "rolling_fast_lead_2": {
+  "titles": [
+   "Rolling a fast lead"
+  ],
+  "summary": "A fresh mob near a dam wants to trot to it. Pete rolls the lead but affects the whole mob, which balls up and goes stagnant. Later a ringer rolls only about five head back down the wing, just behind the point, and softer cattle come through the middle and take the lead at a walk. Let them push all day and you train them to be rude.",
+  "quotes": [
+   {
+    "t": "0:45",
+    "text": "he only affects about five head"
+   },
+   {
+    "t": "0:50",
+    "text": "softer cattle come through from the middle of the mob take over the lead and they go back to a walk"
+   },
+   {
+    "t": "1:04",
+    "text": "we're actually training those cattle to be rude"
+   }
+  ],
+  "inGame": [
+   {
+    "behaviour": "Rolling the lead",
+    "how": "When the mob is walking on (not being rung), a rider within about 22 m and ahead of a fast lead animal's shoulder rolls it back. It steadies for 45 s, walking 25% slower and dropping back into the mob, and loses 4% of its pace for good. Softer cattle come up from the middle and take the front (herd.ts).",
+    "settings": [
+     "leadRollDistance",
+     "leadResetTime",
+     "leadResetSlow",
+     "leadPaceLearn"
+    ]
+   },
+   {
+    "behaviour": "Fresh cattle end up in the lead",
+    "how": "Fresh animals walk faster, so they drift to the front of a walking mob (herd.ts). The game produces the trotty lead Clancy talks about.",
+    "settings": [
+     "freshPaceBonus",
+     "paceSpread",
+     "freshFraction"
+    ]
+   },
+   {
+    "behaviour": "Drawn to water",
+    "how": "A dam in the paddock (on by default) draws cattle within 140 m that are walking with a walking mindset, or that have been left alone for about 45 s. It only pulls while no rider is pressing them (herd.ts, world.ts).",
+    "settings": [
+     "waterWeight",
+     "waterRange"
+    ]
+   }
+  ],
+  "coverage": "modelled",
+  "gaps": "Rolling too much of the lead doesn't ball the whole mob up; each animal is rolled on its own. Cattle that are let push don't get ruder over time. No cull cows that have learned to push. One rider.",
+  "tryIt": "Paddock muster: walk a fresh mob towards the dam, roll just the fast ones from ahead of the shoulder, and watch softer cattle take the lead."
  },
  "rolling_the_lead": {
   "titles": [
@@ -1128,11 +2141,21 @@
      "paceSpread",
      "freshFraction"
     ]
+   },
+   {
+    "behaviour": "Rolling the lead",
+    "how": "When the mob is walking on (not being rung), a rider within about 22 m and ahead of a fast lead animal's shoulder rolls it back. It steadies for 45 s, walking 25% slower and dropping back into the mob, and loses 4% of its pace for good. Softer cattle come up from the middle and take the front (herd.ts).",
+    "settings": [
+     "leadRollDistance",
+     "leadResetTime",
+     "leadResetSlow",
+     "leadPaceLearn"
+    ]
    }
   ],
-  "coverage": "partial",
-  "gaps": "Only a committed bolter can be rolled and learn from it; a trotty lead that hasn't broken can't. Rolled cattle keep their faster pace and return to the front, so softer cattle don't take over.",
-  "tryIt": "/debug: raise freshFraction, walk the mob and watch who ends up in front."
+  "coverage": "modelled",
+  "gaps": "Pulling up the whole lead costs nothing extra, so the game doesn't punish you for checking soft cattle along with the cheeky ones.",
+  "tryIt": "/debug: raise freshFraction, walk the mob and watch who ends up in front. Roll the fast ones from ahead of the shoulder, hang back, and softer cattle take over."
  },
  "settling_breaking_in_cattle_mustering_163": {
   "titles": [
@@ -1192,11 +2215,102 @@
      "millDecay",
      "millSearch"
     ]
+   },
+   {
+    "behaviour": "Ringing trains them",
+    "how": "Each animal has a trained level from 0 to 1. It builds while the animal is being rung, and spreads slowly from quiet trained cattle to untrained ones around them. Trained cattle follow and hold together harder, stir up less, test far less, and let you a little closer (herd.ts, breakaway.ts). The HUD shows 'trained N%'.",
+    "settings": [
+     "trainRate",
+     "trainSpread",
+     "trainedFollowBoost",
+     "trainedCalm"
+    ]
+   },
+   {
+    "behaviour": "Trained cattle tuck and roll in",
+    "how": "A trained animal pushed from the side or front turns back into the mob instead of out of it. Untrained cattle just move away from you, so a fresh mob still spears out the gaps (herd.ts).",
+    "settings": [
+     "trainedRollIn",
+     "trainRate"
+    ]
+   },
+   {
+    "behaviour": "Mothering up",
+    "how": "Each calf follows its own mother. A calf more than 25 m from mum for a few seconds is mismothered: it bawls and gets stirred up. The cow walks back for it, but only when the rider isn't pushing her; held from going back, she frets (herd.ts). The HUD counts mismothered calves, and the coach's 'mother' tip says to stop and let them mother up.",
+    "settings": [
+     "mismotherDistance",
+     "mismotherAgitation",
+     "motherReturnWeight",
+     "calfFollowWeight"
+    ]
+   }
+  ],
+  "coverage": "modelled",
+  "gaps": "No mobs arriving in batches through the day. No Mickey bulls harassing heifers.",
+  "tryIt": "Guided demo, 'intro' step uses this clip. In a paddock muster, ring a mob until 'trained' is up, then push its edge and watch them tuck back in."
+ },
+ "slippery_pen_82": {
+  "titles": [
+   "Slippery Pen"
+  ],
+  "summary": "Heifers broken in a boggy corner of a feedlot pen. A few got away, but in a pen they can't go far, so if you're short-handed just pick them up at the end. Once a lead is going through the gate the rest pull along. Keep the wings brushed up and walk to the heads looking at you, so the point rider can draw the mob on.",
+  "quotes": [
+   {
+    "t": "0:27",
+    "text": "Once you've got a lead going through your gate they just pull along"
+   },
+   {
+    "t": "0:18",
+    "text": "unless they're proper rogues I wouldn't worry too much if you're short handed"
+   },
+   {
+    "t": "0:47",
+    "text": "we've got to squeeze and walk to the heads and keep that momentum and that flow"
+   }
+  ],
+  "inGame": [
+   {
+    "behaviour": "Yarded cattle draw the rest",
+    "how": "Cattle already in the yard draw others through the gate: the gate pulls from further out as more go in, up to twice as far (60 m) once 20 or more are yarded (herd.ts).",
+    "settings": [
+     "yardDrawBoost",
+     "gateAttractRadius",
+     "gateFunnelWeight"
+    ]
+   },
+   {
+    "behaviour": "Blow-out stands off; don't chase it",
+    "how": "A committed bolter runs about 55 m and stands off the mob (breakaway.ts). Left alone it settles and drifts back or can be fetched quietly, which lowers its tendency. A rider on its tail sends it 2.5 times as far and leaves it bolder.",
+    "settings": [
+     "breakEscapeDistance",
+     "breakChaseFactor",
+     "breakEscapeLearn",
+     "breakTurnLearn",
+     "breakReturnSearch"
+    ]
+   },
+   {
+    "behaviour": "Stragglers rejoin",
+    "how": "An animal with fewer than 2 neighbours looks up to 70 m for the mob and walks to it (herd.ts).",
+    "settings": [
+     "isolatedNeighbourCount",
+     "rejoinRadius",
+     "rejoinWeight"
+    ]
+   },
+   {
+    "behaviour": "Yard work",
+    "how": "Muster setup can add a holding yard with a narrow 4 m gate into the final yard, and the Yard work exercise starts you on foot in the holding yard with a pen-full of cattle (setup.ts, world.ts, foot.ts). Cattle near a gate slide along its fence to the opening.",
+    "settings": [
+     "gateAttractRadius",
+     "gateFunnelWeight",
+     "gateFenceTrace"
+    ]
    }
   ],
   "coverage": "partial",
-  "gaps": "Ringing lowers break chance but doesn't train cattle to tuck in under pressure; their steering response is the same before and after. Calm isn't passed from settled cattle to new arrivals. No mobs arriving in batches, no Mickey bulls harassing heifers, no mothering up after.",
-  "tryIt": "Guided demo, 'intro' step uses this clip."
+  "gaps": "No bog holes or slippery ground. One rider, so no 'army' of ringers and no point rider drawing the mob while you brush the wings.",
+  "tryIt": "Muster setup: Exercise 'Yard work'. Don't chase the ones that get away; get a lead through the gate and pick them up at the end."
  },
  "step1_rolling_face": {
   "titles": [
@@ -1245,6 +2359,16 @@
     "settings": [
      "driveDecay",
      "drivePressureGain"
+    ]
+   },
+   {
+    "behaviour": "Ringing trains them",
+    "how": "Each animal has a trained level from 0 to 1. It builds while the animal is being rung, and spreads slowly from quiet trained cattle to untrained ones around them. Trained cattle follow and hold together harder, stir up less, test far less, and let you a little closer (herd.ts, breakaway.ts). The HUD shows 'trained N%'.",
+    "settings": [
+     "trainRate",
+     "trainSpread",
+     "trainedFollowBoost",
+     "trainedCalm"
     ]
    }
   ],
@@ -1301,11 +2425,21 @@
     "settings": [
      "breakSettleTime"
     ]
+   },
+   {
+    "behaviour": "Ringing trains them",
+    "how": "Each animal has a trained level from 0 to 1. It builds while the animal is being rung, and spreads slowly from quiet trained cattle to untrained ones around them. Trained cattle follow and hold together harder, stir up less, test far less, and let you a little closer (herd.ts, breakaway.ts). The HUD shows 'trained N%'.",
+    "settings": [
+     "trainRate",
+     "trainSpread",
+     "trainedFollowBoost",
+     "trainedCalm"
+    ]
    }
   ],
   "coverage": "partial",
   "gaps": "Stagnant cattle in a back corner settle on their own with time and never need to be reached. No rectangle shaping, and milling centres are local (40 m), so a big mob mills in patches rather than spiralling as one.",
-  "tryIt": "Muster setup: mob size 300 or more; ring and watch the HUD Mob line."
+  "tryIt": "Muster setup: mob size 250; ring and watch the HUD Mob line and 'trained' figure."
  },
  "step3_settled_connected": {
   "titles": [
@@ -1357,11 +2491,249 @@
      "scatterThreshold",
      "scatterAngle"
     ]
+   },
+   {
+    "behaviour": "Ringing trains them",
+    "how": "Each animal has a trained level from 0 to 1. It builds while the animal is being rung, and spreads slowly from quiet trained cattle to untrained ones around them. Trained cattle follow and hold together harder, stir up less, test far less, and let you a little closer (herd.ts, breakaway.ts). The HUD shows 'trained N%'.",
+    "settings": [
+     "trainRate",
+     "trainSpread",
+     "trainedFollowBoost",
+     "trainedCalm"
+    ]
    }
   ],
   "coverage": "modelled",
   "gaps": "The ring fades within tens of seconds once the rider stops, rather than carrying on for as long as a settled mob does.",
   "tryIt": "Guided demo, steps 'Settled and connected' and 'Ease off'."
+ },
+ "strung_out_93": {
+  "titles": [
+   "Strung out"
+  ],
+  "summary": "Five minutes on, the mob is strung out at a good width with the lead under control. A few cows and weaners on the tail still look at bulls, and the timber helps by hiding them. Old cows walk down the middle looking for calves. Talk to each other: they got too strung with windows near the yards, and a lead that waits in the yard starts thinking about coming out.",
+  "quotes": [
+   {
+    "t": "0:09",
+    "text": "any narrower than that you're sort of getting too strung"
+   },
+   {
+    "t": "0:27",
+    "text": "getting into that timber and they can't see those other fellas"
+   },
+   {
+    "t": "0:31",
+    "text": "you've got old cows walking down the center of your mob looking for their calves too"
+   },
+   {
+    "t": "1:00",
+    "text": "your lead goes into the yards and then thinks about coming out"
+   }
+  ],
+  "inGame": [
+   {
+    "behaviour": "Follow the leader, stringing out",
+    "how": "Each animal copies moving animals ahead of it and steers towards those in a cone in front, with only a weak pull to the mob, so a walking mob strings out into a column behind its lead (herd.ts).",
+    "settings": [
+     "followWeight",
+     "followConeAngle",
+     "followFrontBias",
+     "alignmentWeight",
+     "cohesionWeight"
+    ]
+   },
+   {
+    "behaviour": "Walking mindset",
+    "how": "Cattle walking strung out, lined up with their mates and not being rung, build a walking mindset over about half a minute. At full mindset their drive fades five times more slowly, so a strung mob keeps walking with little pressure. Standing still loses it (herd.ts).",
+    "settings": [
+     "momentumGain",
+     "momentumHold",
+     "driveDecay"
+    ]
+   },
+   {
+    "behaviour": "Mothering up",
+    "how": "Each calf follows its own mother. A calf more than 25 m from mum for a few seconds is mismothered: it bawls and gets stirred up. The cow walks back for it, but only when the rider isn't pushing her; held from going back, she frets (herd.ts). The HUD counts mismothered calves, and the coach's 'mother' tip says to stop and let them mother up.",
+    "settings": [
+     "mismotherDistance",
+     "mismotherAgitation",
+     "motherReturnWeight",
+     "calfFollowWeight"
+    ]
+   },
+   {
+    "behaviour": "Timber",
+    "how": "Cattle steer round trunks, and a rider behind a canopy puts only 30% of the pressure on them, so it's harder to stay in the right spot (herd.ts, world.ts). Muster setup has timber 'scattered' or 'heavy'.",
+    "settings": [
+     "timberHidePressure",
+     "treeAvoidDistance"
+    ]
+   }
+  ],
+  "coverage": "partial",
+  "gaps": "Too strung out has no cost: windows in the mob don't matter and a lead waiting in the yard never comes back out. No bulls drawing cattle off. Timber hides the rider, not other stock. One rider, so no one to talk to.",
+  "tryIt": "Muster setup: timber 'scattered'. String the mob out and watch the HUD mismothered count as cows find their calves."
+ },
+ "strung_through_gate_53": {
+  "titles": [
+   "Strung through gate"
+  ],
+  "summary": "The end of a long walk, cattle strung out and so happy to keep marching that nobody is in the lead and the gate needs no one. The only job was tucking the odd one on the tail that pulled up to feed. Cattle like to walk strung out, single file like going down a pad or into water, so get them into that mindset instead of walking a balled-up blob.",
+  "quotes": [
+   {
+    "t": "0:15",
+    "text": "no one's up in the lead at all"
+   },
+   {
+    "t": "0:19",
+    "text": "they're just so happy to keep marching"
+   },
+   {
+    "t": "0:45",
+    "text": "cattle like to walk when they're strung out same as when they're going down a pad or or going into water"
+   }
+  ],
+  "inGame": [
+   {
+    "behaviour": "Walking mindset",
+    "how": "Cattle walking strung out, lined up with their mates and not being rung, build a walking mindset over about half a minute. At full mindset their drive fades five times more slowly, so a strung mob keeps walking with little pressure. Standing still loses it (herd.ts).",
+    "settings": [
+     "momentumGain",
+     "momentumHold",
+     "driveDecay"
+    ]
+   },
+   {
+    "behaviour": "Follow the leader, stringing out",
+    "how": "Each animal copies moving animals ahead of it and steers towards those in a cone in front, with only a weak pull to the mob, so a walking mob strings out into a column behind its lead (herd.ts).",
+    "settings": [
+     "followWeight",
+     "followConeAngle",
+     "followFrontBias",
+     "alignmentWeight",
+     "cohesionWeight"
+    ]
+   },
+   {
+    "behaviour": "Drawn to water",
+    "how": "A dam in the paddock (on by default) draws cattle within 140 m that are walking with a walking mindset, or that have been left alone for about 45 s. It only pulls while no rider is pressing them (herd.ts, world.ts).",
+    "settings": [
+     "waterWeight",
+     "waterRange"
+    ]
+   }
+  ],
+  "coverage": "modelled",
+  "gaps": "Cattle don't get hungry after a long walk and pull up to feed. No laneways or grids.",
+  "tryIt": "Paddock muster: string the mob out and walking, then ease off and watch them keep going with no one in the lead."
+ },
+ "strung_while_in_timber_50": {
+  "titles": [
+   "Strung while in Timber"
+  ],
+  "summary": "A more open part of the walk, with the bullock still in the lead and everything falling along. In timber, stay connected: talk to your teammates, make noise, and don't get too wide. Don't be scared to stand close or even ride through them in the trees. Organise yourselves when leaving the fence for gullies, so cattle running back down a wing don't get sped out.",
+  "quotes": [
+   {
+    "t": "0:23",
+    "text": "don't be scared to stand close to your cattle and even even ride through them"
+   },
+   {
+    "t": "0:30",
+    "text": "if you're close you're connected to your mob"
+   },
+   {
+    "t": "0:48",
+    "text": "be really organized talk to each other"
+   }
+  ],
+  "inGame": [
+   {
+    "behaviour": "Timber",
+    "how": "Cattle steer round trunks, and a rider behind a canopy puts only 30% of the pressure on them, so it's harder to stay in the right spot (herd.ts, world.ts). Muster setup has timber 'scattered' or 'heavy'.",
+    "settings": [
+     "timberHidePressure",
+     "treeAvoidDistance"
+    ]
+   },
+   {
+    "behaviour": "Follow the leader, stringing out",
+    "how": "Each animal copies moving animals ahead of it and steers towards those in a cone in front, with only a weak pull to the mob, so a walking mob strings out into a column behind its lead (herd.ts).",
+    "settings": [
+     "followWeight",
+     "followConeAngle",
+     "followFrontBias",
+     "alignmentWeight",
+     "cohesionWeight"
+    ]
+   },
+   {
+    "behaviour": "Walking mindset",
+    "how": "Cattle walking strung out, lined up with their mates and not being rung, build a walking mindset over about half a minute. At full mindset their drive fades five times more slowly, so a strung mob keeps walking with little pressure. Standing still loses it (herd.ts).",
+    "settings": [
+     "momentumGain",
+     "momentumHold",
+     "driveDecay"
+    ]
+   }
+  ],
+  "coverage": "partial",
+  "gaps": "No bullocks. No noise from riders. In the game, riding through cattle in timber stirs them like anywhere else. No gullies, and one rider, so no teammates to talk to.",
+  "tryIt": "Muster setup: timber 'heavy'. Stay close to the mob through the trees so it doesn't lose sight of you."
+ },
+ "taking_cuts_79": {
+  "titles": [
+   "Taking Cuts"
+  ],
+  "summary": "Cattle always stall on this corner, so change what you're doing. The tail has plenty of speed but runs into the stagnant cattle in front, so Pete and Emma cut the mob in half and take the lead forward. Smaller cuts and stacking the mob on one side worked better on later shifts. There's no recipe: change things until something works.",
+  "quotes": [
+   {
+    "t": "0:10",
+    "text": "go in and cut that mob in half and take that lead forward"
+   },
+   {
+    "t": "0:20",
+    "text": "they're all just running into those stagnant cattle"
+   },
+   {
+    "t": "1:06",
+    "text": "There's no right way to work cattle at all, it's just whatever works on the day."
+   }
+  ],
+  "inGame": [
+   {
+    "behaviour": "Movement spreads through the mob",
+    "how": "Drive spreads from moving neighbours, and a standing animal only joins once about 30% of its neighbours are moving, so a moving bubble picks up the cattle it passes (herd.ts).",
+    "settings": [
+     "driveContagion",
+     "startQuorum",
+     "bumpDriveGain"
+    ]
+   },
+   {
+    "behaviour": "Follow the leader, stringing out",
+    "how": "Each animal copies moving animals ahead of it and steers towards those in a cone in front, with only a weak pull to the mob, so a walking mob strings out into a column behind its lead (herd.ts).",
+    "settings": [
+     "followWeight",
+     "followConeAngle",
+     "followFrontBias",
+     "alignmentWeight",
+     "cohesionWeight"
+    ]
+   },
+   {
+    "behaviour": "Point of balance",
+    "how": "Inside the flight zone, a rider behind the shoulder walks an animal on along its own heading; a rider ahead of the shoulder stops it and turns it back (herd.ts).",
+    "settings": [
+     "flightRadius",
+     "balanceAngle",
+     "driveForwardBias",
+     "pressureWeight"
+    ]
+   }
+  ],
+  "coverage": "partial",
+  "gaps": "Cattle don't remember a corner where they stalled before. No laneways or cells. Cutting a mob in half and taking the front forward isn't a separate move; you can only push part of the mob with the point of balance. One rider.",
+  "tryIt": "Muster setup: two yards. If the mob stalls at the inner gate, try taking the front cattle forward instead of pushing the tail harder."
  },
  "taking_lead_forward": {
   "titles": [
@@ -1444,11 +2816,135 @@
      "startQuorum",
      "bumpDriveGain"
     ]
+   },
+   {
+    "behaviour": "Mothering up",
+    "how": "Each calf follows its own mother. A calf more than 25 m from mum for a few seconds is mismothered: it bawls and gets stirred up. The cow walks back for it, but only when the rider isn't pushing her; held from going back, she frets (herd.ts). The HUD counts mismothered calves, and the coach's 'mother' tip says to stop and let them mother up.",
+    "settings": [
+     "mismotherDistance",
+     "mismotherAgitation",
+     "motherReturnWeight",
+     "calfFollowWeight"
+    ]
    }
   ],
   "coverage": "partial",
-  "gaps": "A thin lead pulls no harder than a wide one. No bulls or neighbouring stock drawing cattle out. No mismothered weaners.",
+  "gaps": "A thin lead pulls no harder than a wide one. No bulls or neighbouring stock drawing cattle out. Only calves can be mismothered; weaners are independent.",
   "tryIt": "/debug: watch length:width and drive while you squeeze the point of a walking mob."
+ },
+ "thinning_gateway": {
+  "titles": [
+   "Thinning a gate/ Passing through gate"
+  ],
+  "summary": "Educated cattle after two days of walking: no one is in the lead past the gate. The biker rides through the gateway on the same angle as the cattle and barely interrupts them, then slowly squeezes the lead away so they keep drawing out instead of feeding. His position alone thins and speeds the gateway; let them hit it in a ball and they stack on the steelwork.",
+  "quotes": [
+   {
+    "t": "0:08",
+    "text": "Our biker can just ride straight through that gateway without even interrupting that mob."
+   },
+   {
+    "t": "0:55",
+    "text": "his position alone is speeding those cattle up and keeping them nice and thin"
+   },
+   {
+    "t": "1:03",
+    "text": "If you let those cattle hit that gateway in a big ball they'll all stack up on the steel work and come back at you"
+   }
+  ],
+  "inGame": [
+   {
+    "behaviour": "Gate funnel",
+    "how": "Moving cattle within 30 m of the gate are drawn to the opening, and cattle pushed onto the gate's fence slide along it to the gap (herd.ts). With two yards the inner gate is a narrow 4 m, so cattle bank up at it.",
+    "settings": [
+     "gateAttractRadius",
+     "gateFunnelWeight",
+     "gateFenceTrace"
+    ]
+   },
+   {
+    "behaviour": "Yarded cattle draw the rest",
+    "how": "Cattle already in the yard draw others through the gate: the gate pulls from further out as more go in, up to twice as far (60 m) once 20 or more are yarded (herd.ts).",
+    "settings": [
+     "yardDrawBoost",
+     "gateAttractRadius",
+     "gateFunnelWeight"
+    ]
+   },
+   {
+    "behaviour": "Ringing trains them",
+    "how": "Each animal has a trained level from 0 to 1. It builds while the animal is being rung, and spreads slowly from quiet trained cattle to untrained ones around them. Trained cattle follow and hold together harder, stir up less, test far less, and let you a little closer (herd.ts, breakaway.ts). The HUD shows 'trained N%'.",
+    "settings": [
+     "trainRate",
+     "trainSpread",
+     "trainedFollowBoost",
+     "trainedCalm"
+    ]
+   },
+   {
+    "behaviour": "Walking mindset",
+    "how": "Cattle walking strung out, lined up with their mates and not being rung, build a walking mindset over about half a minute. At full mindset their drive fades five times more slowly, so a strung mob keeps walking with little pressure. Standing still loses it (herd.ts).",
+    "settings": [
+     "momentumGain",
+     "momentumHold",
+     "driveDecay"
+    ]
+   }
+  ],
+  "coverage": "partial",
+  "gaps": "A rider in the gateway doesn't thin or speed the cattle by position alone. Riding through on the cattle's line is no different from any other approach at the same speed. A ball at the gate banks up but never comes back at you. No feed to draw out.",
+  "tryIt": "Muster setup: two yards, with a well-rung mob ('trained' well up). Ride through the inner gate ahead of them and let them follow."
+ },
+ "thinning_gateway_84": {
+  "titles": [
+   "Thinning Gateway"
+  ],
+  "summary": "Libby thins the lead in the gateway, which makes momentum and gives the cattle freedom and space, so they can see somewhere to go. Overwhelm the gateway and they think there's nowhere to go, turn round and come back on you. With fewer people the cattle actually go better: nobody has to do anything on the tail.",
+  "quotes": [
+   {
+    "t": "0:06",
+    "text": "it creates momentum in the gateway and it'll actually create freedom and space"
+   },
+   {
+    "t": "0:25",
+    "text": "they just think they've got nowhere to go"
+   },
+   {
+    "t": "0:36",
+    "text": "we've got less people here and the cattle are actually going better for it"
+   }
+  ],
+  "inGame": [
+   {
+    "behaviour": "Gate funnel",
+    "how": "Moving cattle within 30 m of the gate are drawn to the opening, and cattle pushed onto the gate's fence slide along it to the gap (herd.ts). With two yards the inner gate is a narrow 4 m, so cattle bank up at it.",
+    "settings": [
+     "gateAttractRadius",
+     "gateFunnelWeight",
+     "gateFenceTrace"
+    ]
+   },
+   {
+    "behaviour": "Yarded cattle draw the rest",
+    "how": "Cattle already in the yard draw others through the gate: the gate pulls from further out as more go in, up to twice as far (60 m) once 20 or more are yarded (herd.ts).",
+    "settings": [
+     "yardDrawBoost",
+     "gateAttractRadius",
+     "gateFunnelWeight"
+    ]
+   },
+   {
+    "behaviour": "Movement spreads through the mob",
+    "how": "Drive spreads from moving neighbours, and a standing animal only joins once about 30% of its neighbours are moving, so a moving bubble picks up the cattle it passes (herd.ts).",
+    "settings": [
+     "driveContagion",
+     "startQuorum",
+     "bumpDriveGain"
+    ]
+   }
+  ],
+  "coverage": "partial",
+  "gaps": "A rider in the gateway doesn't thin the cattle. Cattle crowded at a gate bank up and slide along the fence but never turn and come back. One rider, so 'fewer people' can't be tried.",
+  "tryIt": "Muster setup: two yards. Ease off the tail once the first cattle are through and let the yarded ones draw the rest."
  },
  "wake_up_tail": {
   "titles": [
@@ -1496,11 +2992,88 @@
      "rejoinRadius",
      "rejoinWeight"
     ]
+   },
+   {
+    "behaviour": "Yarded cattle draw the rest",
+    "how": "Cattle already in the yard draw others through the gate: the gate pulls from further out as more go in, up to twice as far (60 m) once 20 or more are yarded (herd.ts).",
+    "settings": [
+     "yardDrawBoost",
+     "gateAttractRadius",
+     "gateFunnelWeight"
+    ]
+   },
+   {
+    "behaviour": "Mothering up",
+    "how": "Each calf follows its own mother. A calf more than 25 m from mum for a few seconds is mismothered: it bawls and gets stirred up. The cow walks back for it, but only when the rider isn't pushing her; held from going back, she frets (herd.ts). The HUD counts mismothered calves, and the coach's 'mother' tip says to stop and let them mother up.",
+    "settings": [
+     "mismotherDistance",
+     "mismotherAgitation",
+     "motherReturnWeight",
+     "calfFollowWeight"
+    ]
    }
   ],
   "coverage": "partial",
-  "gaps": "Weaners aren't tied to mothers, so none get left behind when mums go through. Running cattle into the rails or injuring them isn't modelled, and a full yard doesn't slow the flow.",
+  "gaps": "Weaners aren't tied to mothers (only calves are), so no weaners get left behind when their mums go through. Running cattle into the rails or injuring them isn't modelled, and a full yard doesn't slow the flow.",
   "tryIt": "Muster setup: Exercise 'Yard work'."
+ },
+ "walking_through_timber_49": {
+  "titles": [
+   "Walking through Timber"
+  ],
+  "summary": "The start of the walk through timber. They are still thinking about wandering into the scrub, but the longer they stay strung, the more hypnotised they get and just follow each other. The black bullock was dealt with early and was good for the rest of the trip. Working the point often beats riding the lead, because from the point you can watch your whole mob.",
+  "quotes": [
+   {
+    "t": "0:08",
+    "text": "the longer we keep them strung they'll just get more and more hypnotised and just follow each other"
+   },
+   {
+    "t": "0:36",
+    "text": "being on the point is a really good position because you can watch your whole mob"
+   }
+  ],
+  "inGame": [
+   {
+    "behaviour": "Timber",
+    "how": "Cattle steer round trunks, and a rider behind a canopy puts only 30% of the pressure on them, so it's harder to stay in the right spot (herd.ts, world.ts). Muster setup has timber 'scattered' or 'heavy'.",
+    "settings": [
+     "timberHidePressure",
+     "treeAvoidDistance"
+    ]
+   },
+   {
+    "behaviour": "Walking mindset",
+    "how": "Cattle walking strung out, lined up with their mates and not being rung, build a walking mindset over about half a minute. At full mindset their drive fades five times more slowly, so a strung mob keeps walking with little pressure. Standing still loses it (herd.ts).",
+    "settings": [
+     "momentumGain",
+     "momentumHold",
+     "driveDecay"
+    ]
+   },
+   {
+    "behaviour": "Rolling the lead",
+    "how": "When the mob is walking on (not being rung), a rider within about 22 m and ahead of a fast lead animal's shoulder rolls it back. It steadies for 45 s, walking 25% slower and dropping back into the mob, and loses 4% of its pace for good. Softer cattle come up from the middle and take the front (herd.ts).",
+    "settings": [
+     "leadRollDistance",
+     "leadResetTime",
+     "leadResetSlow",
+     "leadPaceLearn"
+    ]
+   },
+   {
+    "behaviour": "Point of balance",
+    "how": "Inside the flight zone, a rider behind the shoulder walks an animal on along its own heading; a rider ahead of the shoulder stops it and turns it back (herd.ts).",
+    "settings": [
+     "flightRadius",
+     "balanceAngle",
+     "driveForwardBias",
+     "pressureWeight"
+    ]
+   }
+  ],
+  "coverage": "partial",
+  "gaps": "Cattle don't wander off into the scrub on their own while walking. No bullocks. A rider out in the lead doesn't make cattle blow past unseen beyond the normal point of balance and timber hiding.",
+  "tryIt": "Muster setup: timber 'scattered' or 'heavy'. Work from the point, roll the fast ones early, and let the walking mindset build."
  },
  "weaner_breaking": {
   "titles": [
@@ -1551,10 +3124,20 @@
      "driveDecay",
      "flightRadius"
     ]
+   },
+   {
+    "behaviour": "Ringing trains them",
+    "how": "Each animal has a trained level from 0 to 1. It builds while the animal is being rung, and spreads slowly from quiet trained cattle to untrained ones around them. Trained cattle follow and hold together harder, stir up less, test far less, and let you a little closer (herd.ts, breakaway.ts). The HUD shows 'trained N%'.",
+    "settings": [
+     "trainRate",
+     "trainSpread",
+     "trainedFollowBoost",
+     "trainedCalm"
+    ]
    }
   ],
   "coverage": "partial",
-  "gaps": "No breeds. Ringing doesn't change how well they follow each other afterwards.",
+  "gaps": "No breeds, so no Wagyu or Brahman mobs that need slowing down rather than pushing.",
   "tryIt": "Muster setup: Exercise 'Yard work'; walk circles round the pen."
  },
  "weaner_step1_face_turning_in": {
@@ -1596,11 +3179,29 @@
      "driveForwardBias",
      "pressureWeight"
     ]
+   },
+   {
+    "behaviour": "Trained cattle tuck and roll in",
+    "how": "A trained animal pushed from the side or front turns back into the mob instead of out of it. Untrained cattle just move away from you, so a fresh mob still spears out the gaps (herd.ts).",
+    "settings": [
+     "trainedRollIn",
+     "trainRate"
+    ]
+   },
+   {
+    "behaviour": "Ringing trains them",
+    "how": "Each animal has a trained level from 0 to 1. It builds while the animal is being rung, and spreads slowly from quiet trained cattle to untrained ones around them. Trained cattle follow and hold together harder, stir up less, test far less, and let you a little closer (herd.ts, breakaway.ts). The HUD shows 'trained N%'.",
+    "settings": [
+     "trainRate",
+     "trainSpread",
+     "trainedFollowBoost",
+     "trainedCalm"
+    ]
    }
   ],
-  "coverage": "not yet",
-  "gaps": "Cattle pinned on a fence don't stop and face up to you; they only slide along it. Nothing learns from facing up versus giving, so 'arrogance' and 'giving to pressure' aren't modelled. No second rider to build a pocket.",
-  "tryIt": ""
+  "coverage": "partial",
+  "gaps": "Cattle pinned on a fence don't stop and face up to you; they only slide along it. Facing up teaches them nothing, so 'arrogance' isn't modelled. No second rider to build a pocket.",
+  "tryIt": "Muster setup: Exercise 'Yard work'. Walk circles round the pen until 'trained' is up, then push them along a fence and watch them tuck back in."
  },
  "weaner_step2_string_roll_tail": {
   "titles": [
@@ -1656,10 +3257,28 @@
      "startQuorum",
      "bumpDriveGain"
     ]
+   },
+   {
+    "behaviour": "Ringing trains them",
+    "how": "Each animal has a trained level from 0 to 1. It builds while the animal is being rung, and spreads slowly from quiet trained cattle to untrained ones around them. Trained cattle follow and hold together harder, stir up less, test far less, and let you a little closer (herd.ts, breakaway.ts). The HUD shows 'trained N%'.",
+    "settings": [
+     "trainRate",
+     "trainSpread",
+     "trainedFollowBoost",
+     "trainedCalm"
+    ]
+   },
+   {
+    "behaviour": "Trained cattle tuck and roll in",
+    "how": "A trained animal pushed from the side or front turns back into the mob instead of out of it. Untrained cattle just move away from you, so a fresh mob still spears out the gaps (herd.ts).",
+    "settings": [
+     "trainedRollIn",
+     "trainRate"
+    ]
    }
   ],
   "coverage": "partial",
-  "gaps": "No cattle in neighbouring yards drawing the lead. No looping a strung lead back onto its own tail as a manoeuvre. Yard training doesn't carry over to how the lead behaves outside.",
+  "gaps": "No cattle in neighbouring yards drawing the lead. No looping a strung lead back onto its own tail as a manoeuvre. Yard work and the paddock muster are separate exercises, so training in the yard doesn't carry outside.",
   "tryIt": "Muster setup: Exercise 'Yard work'."
  },
  "why_strung_out": {
@@ -1709,11 +3328,106 @@
      "timberHidePressure",
      "treeAvoidDistance"
     ]
+   },
+   {
+    "behaviour": "Walking mindset",
+    "how": "Cattle walking strung out, lined up with their mates and not being rung, build a walking mindset over about half a minute. At full mindset their drive fades five times more slowly, so a strung mob keeps walking with little pressure. Standing still loses it (herd.ts).",
+    "settings": [
+     "momentumGain",
+     "momentumHold",
+     "driveDecay"
+    ]
+   },
+   {
+    "behaviour": "Drawn to water",
+    "how": "A dam in the paddock (on by default) draws cattle within 140 m that are walking with a walking mindset, or that have been left alone for about 45 s. It only pulls while no rider is pressing them (herd.ts, world.ts).",
+    "settings": [
+     "waterWeight",
+     "waterRange"
+    ]
+   },
+   {
+    "behaviour": "Mothering up",
+    "how": "Each calf follows its own mother. A calf more than 25 m from mum for a few seconds is mismothered: it bawls and gets stirred up. The cow walks back for it, but only when the rider isn't pushing her; held from going back, she frets (herd.ts). The HUD counts mismothered calves, and the coach's 'mother' tip says to stop and let them mother up.",
+    "settings": [
+     "mismotherDistance",
+     "mismotherAgitation",
+     "motherReturnWeight",
+     "calfFollowWeight"
+    ]
    }
   ],
   "coverage": "partial",
-  "gaps": "No walking mindset: drive decays and a strung mob stops without steady pressure. No feed drawing bubbles out, and gaps ('windows') in the mob have no effect. No mothering along the column.",
-  "tryIt": "Muster setup: timber 'scattered' or 'heavy'."
+  "gaps": "No feed drawing bubbles out, and gaps ('windows') in the mob have no effect. Stringing out doesn't help cows find their calves; only easing off does. One rider, not six.",
+  "tryIt": "Muster setup: timber 'scattered' or 'heavy'. String the mob out and ease off to feel the walking mindset carry them."
+ },
+ "working_from_the_point_81": {
+  "titles": [
+   "Working from the point"
+  ],
+  "summary": "After more ringing and homework, the lead got fast a couple of times and was flicked back. When the lead gets sticky near a corner, Skinny hangs right back off the point so the mob keeps drifting past him: stay in their eye and they won't walk. It's about trusting cattle that have been rung. Tuck drifters early, and with a good lead there's nothing to do on the tail.",
+  "quotes": [
+   {
+    "t": "0:32",
+    "text": "it's a matter of trusting the cattle because we've already rung them a few times"
+   },
+   {
+    "t": "0:48",
+    "text": "sometimes you got to hang back off your point and let them pull past you"
+   },
+   {
+    "t": "0:58",
+    "text": "those two head will become five and then ten very quickly"
+   },
+   {
+    "t": "1:21",
+    "text": "there's nothing to do on the tail"
+   }
+  ],
+  "inGame": [
+   {
+    "behaviour": "Point of balance",
+    "how": "Inside the flight zone, a rider behind the shoulder walks an animal on along its own heading; a rider ahead of the shoulder stops it and turns it back (herd.ts).",
+    "settings": [
+     "flightRadius",
+     "balanceAngle",
+     "driveForwardBias",
+     "pressureWeight"
+    ]
+   },
+   {
+    "behaviour": "Ringing trains them",
+    "how": "Each animal has a trained level from 0 to 1. It builds while the animal is being rung, and spreads slowly from quiet trained cattle to untrained ones around them. Trained cattle follow and hold together harder, stir up less, test far less, and let you a little closer (herd.ts, breakaway.ts). The HUD shows 'trained N%'.",
+    "settings": [
+     "trainRate",
+     "trainSpread",
+     "trainedFollowBoost",
+     "trainedCalm"
+    ]
+   },
+   {
+    "behaviour": "Rolling the lead",
+    "how": "When the mob is walking on (not being rung), a rider within about 22 m and ahead of a fast lead animal's shoulder rolls it back. It steadies for 45 s, walking 25% slower and dropping back into the mob, and loses 4% of its pace for good. Softer cattle come up from the middle and take the front (herd.ts).",
+    "settings": [
+     "leadRollDistance",
+     "leadResetTime",
+     "leadResetSlow",
+     "leadPaceLearn"
+    ]
+   },
+   {
+    "behaviour": "Walking mindset",
+    "how": "Cattle walking strung out, lined up with their mates and not being rung, build a walking mindset over about half a minute. At full mindset their drive fades five times more slowly, so a strung mob keeps walking with little pressure. Standing still loses it (herd.ts).",
+    "settings": [
+     "momentumGain",
+     "momentumHold",
+     "driveDecay"
+    ]
+   }
+  ],
+  "coverage": "partial",
+  "gaps": "Drifters don't pull others out with them, so two head never become ten. Cattle don't get sticky near home or a corner where they had trouble. One rider, so no team on the tail.",
+  "tryIt": "Paddock muster: ring until 'trained' is up, walk off, then hang back behind the point and let the mob drift past you."
  },
  "yard_positioning_to_create_flow_45": {
   "titles": [
@@ -1763,11 +3477,83 @@
      "gateFunnelWeight",
      "gateFenceTrace"
     ]
+   },
+   {
+    "behaviour": "Yarded cattle draw the rest",
+    "how": "Cattle already in the yard draw others through the gate: the gate pulls from further out as more go in, up to twice as far (60 m) once 20 or more are yarded (herd.ts).",
+    "settings": [
+     "yardDrawBoost",
+     "gateAttractRadius",
+     "gateFunnelWeight"
+    ]
    }
   ],
   "coverage": "partial",
   "gaps": "A rider standing near the gate doesn't thin the lead or start a flow on its own; cattle only move from pressure, drive spread and the gate's pull. Pushing a blob works as well as starting a lead.",
   "tryIt": "Muster setup: Exercise 'Yard work'."
+ },
+ "yarding_up_56": {
+  "titles": [
+   "Yarding up"
+  ],
+  "summary": "The mob draws past the wing and Clancy keeps the lead strung, rolling a bubble round. A teammate straightens the opposite wing, and Harrison thins the gateway, always adjusting: aim for about a metre of space in the gateway. Let them stack and two or three standing still becomes a big wedge, and the back of the mob doesn't know there's anywhere to go.",
+  "quotes": [
+   {
+    "t": "0:50",
+    "text": "what I would like to see is just about a meter of space in your gateway"
+   },
+   {
+    "t": "1:02",
+    "text": "you'll go from two or three standing still to having a big wedge standing in your gateway"
+   },
+   {
+    "t": "1:49",
+    "text": "I definitely don't want him to leave his spot on the gate"
+   }
+  ],
+  "inGame": [
+   {
+    "behaviour": "Gate funnel",
+    "how": "Moving cattle within 30 m of the gate are drawn to the opening, and cattle pushed onto the gate's fence slide along it to the gap (herd.ts). With two yards the inner gate is a narrow 4 m, so cattle bank up at it.",
+    "settings": [
+     "gateAttractRadius",
+     "gateFunnelWeight",
+     "gateFenceTrace"
+    ]
+   },
+   {
+    "behaviour": "Yarded cattle draw the rest",
+    "how": "Cattle already in the yard draw others through the gate: the gate pulls from further out as more go in, up to twice as far (60 m) once 20 or more are yarded (herd.ts).",
+    "settings": [
+     "yardDrawBoost",
+     "gateAttractRadius",
+     "gateFunnelWeight"
+    ]
+   },
+   {
+    "behaviour": "Follow the leader, stringing out",
+    "how": "Each animal copies moving animals ahead of it and steers towards those in a cone in front, with only a weak pull to the mob, so a walking mob strings out into a column behind its lead (herd.ts).",
+    "settings": [
+     "followWeight",
+     "followConeAngle",
+     "followFrontBias",
+     "alignmentWeight",
+     "cohesionWeight"
+    ]
+   },
+   {
+    "behaviour": "Movement spreads through the mob",
+    "how": "Drive spreads from moving neighbours, and a standing animal only joins once about 30% of its neighbours are moving, so a moving bubble picks up the cattle it passes (herd.ts).",
+    "settings": [
+     "driveContagion",
+     "startQuorum",
+     "bumpDriveGain"
+    ]
+   }
+  ],
+  "coverage": "partial",
+  "gaps": "A rider in the gateway doesn't thin it. Cattle standing in the gate don't stop the ones behind from knowing where to go; they just bank up at the narrow inner gate. One rider, so no teammates on the other wing.",
+  "tryIt": "Muster setup: two yards. Keep the lead thin at the inner gate and don't flood it with the tail."
  },
  "yarding_up_from_cooler_44": {
   "titles": [
@@ -1821,10 +3607,19 @@
      "alignmentWeight",
      "cohesionWeight"
     ]
+   },
+   {
+    "behaviour": "Yarded cattle draw the rest",
+    "how": "Cattle already in the yard draw others through the gate: the gate pulls from further out as more go in, up to twice as far (60 m) once 20 or more are yarded (herd.ts).",
+    "settings": [
+     "yardDrawBoost",
+     "gateAttractRadius",
+     "gateFunnelWeight"
+    ]
    }
   ],
   "coverage": "partial",
-  "gaps": "No team or positions to cover. Cattle don't ball up in yard corners. Momentum through the gate comes only from drive spreading and the gate funnel, not from a rider holding the gateway.",
+  "gaps": "No team or positions to cover. Cattle don't ball up in yard corners. A rider holding the gateway doesn't thin it; flow comes from drive spreading, the gate funnel and cattle already yarded.",
   "tryIt": "Muster setup: Exercise 'Yard work'."
  }
 }

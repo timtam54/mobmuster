@@ -36,7 +36,7 @@ for slug, vidrecid in sorted(first_id.items(), key=lambda kv: kv[1]):
         "srt": srt.read_text().strip() if srt.exists() else None,
         "summary": n.get("summary"),
         "coverage": n.get("coverage"),
-        "gamenotes": json.dumps({k: n[k] for k in ("quotes", "inGame", "gaps", "tryIt") if k in n}, ensure_ascii=False) if n else None,
+        "gamenotes": json.dumps({k: n[k] for k in ("quotes", "videoShows", "inGame", "gaps", "tryIt") if k in n}, ensure_ascii=False) if n else None,
         "reviewed": False,
     }
     label = f"{vidrecid:4} {slug:40} {'note' if n else 'transcript only'}"

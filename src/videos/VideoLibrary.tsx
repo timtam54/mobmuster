@@ -29,6 +29,11 @@ interface Note extends NoteSummary {
 
 interface GameNotes {
   quotes?: { t: string; text: string }[];
+  /** Measured from the footage itself (cattle and rider tracked frame by frame). */
+  videoShows?: {
+    summary?: string;
+    measured?: { what: string; video: string; game: string; verdict: string }[];
+  };
   inGame?: { behaviour: string; how: string; settings?: string[] }[];
   gaps?: string;
   tryIt?: string;
@@ -240,9 +245,54 @@ export default function VideoLibrary() {
                     </section>
                   )}
 
+                  {game?.videoShows && (
+                    <section>
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-amber-400">The video shows</h3>
+                      {game.videoShows.summary && <p className="mt-1 text-stone-300">{game.videoShows.summary}</p>}
+                      {game.videoShows.measured && game.videoShows.measured.length > 0 && (
+                        <div className="mt-2 overflow-x-auto">
+                          <table className="w-full text-left text-[13px]">
+                            <thead className="text-stone-400">
+                              <tr>
+                                <th className="py-1 pr-3 font-semibold">Measured</th>
+                                <th className="py-1 pr-3 font-semibold">In the video</th>
+                                <th className="py-1 pr-3 font-semibold">In the game</th>
+                                <th className="py-1 font-semibold"></th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {game.videoShows.measured.map((m, i) => (
+                                <tr key={i} className="border-t border-stone-800">
+                                  <td className="py-1.5 pr-3 text-stone-200">{m.what}</td>
+                                  <td className="py-1.5 pr-3 text-stone-300">{m.video}</td>
+                                  <td className="py-1.5 pr-3 text-stone-300">{m.game}</td>
+                                  <td className="py-1.5">
+                                    <span
+                                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                        m.verdict === "matches"
+                                          ? "bg-emerald-600 text-white"
+                                          : m.verdict === "close"
+                                            ? "bg-emerald-800 text-emerald-100"
+                                            : m.verdict === "differs"
+                                              ? "bg-red-700 text-white"
+                                              : "bg-stone-700 text-stone-300"
+                                      }`}
+                                    >
+                                      {m.verdict}
+                                    </span>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </section>
+                  )}
+
                   {game?.inGame && game.inGame.length > 0 && (
                     <section>
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-amber-400">How the game models it</h3>
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-amber-400">The game matches it with</h3>
                       <ul className="mt-2 space-y-3">
                         {game.inGame.map((g, i) => (
                           <li key={i} className="rounded-lg border border-stone-700 px-3 py-2">

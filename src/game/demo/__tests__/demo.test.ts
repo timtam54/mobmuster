@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { advanceSession, createSession } from "../../session";
 import { DemoRunner } from "../DemoRunner";
 import { mainMob } from "../autopilot";
+import { DEFAULT_SETUP } from "../../setup";
 import { DEMO_HERD, DEMO_SEED, DEMO_STEPS } from "../demoScript";
 
 beforeAll(() => {
@@ -23,7 +24,7 @@ beforeAll(() => {
 
 describe("guided demo", () => {
   it("plays every step, walks the mob on towards the gate and ends on the view from above", async () => {
-    const s = createSession("horse", DEMO_SEED, DEMO_HERD);
+    const s = createSession("horse", DEMO_SEED, DEMO_HERD, { ...DEFAULT_SETUP, water: false });
     const runner = new DemoRunner(s);
     s.driver = (dt) => runner.tick(dt);
     s.steer = (dt) => runner.steer(dt);

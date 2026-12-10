@@ -9,9 +9,10 @@ import { DEMO_HERD, DEMO_SEED } from "./demo/demoScript";
 import { GuidePopup } from "./GuidePopup";
 import { engineSound } from "./audio/engineSound";
 import { SetupPanel } from "./SetupPanel";
-import { loadSetup, normaliseSetup, saveSetup, SETUP_KEY, type MusterSetup } from "./setup";
+import { DEFAULT_SETUP, loadSetup, normaliseSetup, saveSetup, SETUP_KEY, type MusterSetup } from "./setup";
 import { loadTuning } from "./tuning";
 import { goalCount, goalReached, musterResult, type MusterResult } from "./goal";
+import { meanTrained, mismotheredCount } from "@/src/sim/herd";
 import { stageAt } from "@/src/sim/world";
 import { InstallPrompt } from "./InstallPrompt";
 import { CoachSwitch, type CoachMode } from "./CoachSwitch";
@@ -35,6 +36,9 @@ interface Hud {
   /** Nearest animal currently bolting, relative to the horse's heading. */
   bolter: { angle: number; dist: number } | null;
   mood: MobMood;
+  /** 0..1: how far ringing has trained the mob. */
+  trained: number;
+  mismothered: number;
 }
 
 interface Message {
@@ -153,7 +157,7 @@ export default function MusterApp() {
   };
 
   const startDemo = useCallback(() => {
-    const s = createSession("horse", DEMO_SEED, DEMO_HERD);
+    const s = createSession("horse", DEMO_SEED, DEMO_HERD, { ...DEFAULT_SETUP, water: false });
     const runner = new DemoRunner(s);
     runner.setMuted(demoMuted);
     s.driver = (dt) => runner.tick(dt);
@@ -258,6 +262,8 @@ export default function MusterApp() {
         lost: brk.stats.escaped,
         bolter: nearestBolter(session),
         mood: mobMood(session),
+        trained: meanTrained(session.herd),
+        mismothered: mismotheredCount(session.herd),
       });
 
       // The goal: enough of them in the yards. Stop and show how it went.
@@ -273,7 +279,7 @@ export default function MusterApp() {
       const newCrashes = session.crashes.slice(seenCrashes.current);
       seenCrashes.current = session.crashes.length;
       for (const c of newCrashes) {
-        const what = c.kind === "tree" ? "a tree" : "a rock";
+        const what = `a ${c.kind}`;
         setFlash(Date.now());
         const until = performance.now() + 4000;
         setMessages((m) => [
@@ -426,6 +432,17 @@ export default function MusterApp() {
                 ? ` ${Math.round(hud.mood.settledFraction * 100)}%`
                 : ""}
             </span>
+            {hud.trained >= 0.05 && (
+              <span className="text-stone-400" title="How far ringing has taught them to follow and tuck in">
+                {" "}
+                · trained {Math.round(hud.trained * 100)}%
+              </span>
+            )}
+          </div>
+        )}
+        {hud && hud.mismothered > 0 && (
+          <div className="text-amber-300">
+            {hud.mismothered} {hud.mismothered === 1 ? "calf" : "calves"} mismothered
           </div>
         )}
         {hud?.bolter && (
@@ -574,14 +591,6 @@ export default function MusterApp() {
             <h1 className="text-2xl font-semibold">Mustering Demo</h1>
             <p className="mt-2 text-sm leading-6 text-stone-300">
               Ride out to the mob, settle them, and walk them quietly through the gate into the yard.
-            </p>
-            <p className="mt-2 text-xs leading-5 text-stone-400">
-              Make it easier or harder with <b className="text-stone-300">Muster setup</b> below (mob size, timber,
-              rocks, yards), or fine-tune how the cattle behave in{" "}
-              <a href="/debug" className="font-semibold text-amber-300 underline-offset-2 hover:underline">
-                Herd settings
-              </a>
-              .
             </p>
             <p className="mt-3 text-sm text-stone-300">
               New to it?{" "}

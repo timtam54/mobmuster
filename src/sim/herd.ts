@@ -1,6 +1,20 @@
-import { ADULT, CALF, createBreakawayState, initTendencies, updateBreakaways, WEANER, type BreakawayState } from "./breakaway";
+import {
+  ADULT,
+  CALF,
+  createBreakawayState,
+  initTendencies,
+  updateBreakaways,
+  WEANER,
+  type BreakawayState,
+} from "./breakaway";
 import type { HerdConfig } from "./config";
-import { createRng, pickWeighted, randNormal, randRange, type Rng } from "./random";
+import {
+  createRng,
+  pickWeighted,
+  randNormal,
+  randRange,
+  type Rng,
+} from "./random";
 import { SpatialGrid } from "./spatialGrid";
 import {
   closestOnSegment,
@@ -85,6 +99,20 @@ export interface Herd {
   pushX: Float32Array;
   pushZ: Float32Array;
   /** Milling: how strongly (0..1) and which way (+1/-1) each animal is circulating, around which centre. */
+  /** 0..1: how far ringing (and quiet time with trained cattle) has taught it to follow and tuck in. */
+  trained: Float32Array;
+  /** 0..1: walking mindset. A strung mob that's been walking keeps walking without constant pressure. */
+  momentum: Float32Array;
+  /** Seconds left steadied after being rolled back off the lead. */
+  leadReset: Float32Array;
+  /** Calves: seconds spent away from mum (mismothered). */
+  mumLost: Float32Array;
+  /** Seconds left alone (no rider pressure): idle cattle drift to water and shade. */
+  idle: Float32Array;
+  /** Lead animals rolled back by the rider so far. */
+  leadRolls: number;
+  /** Per cow, this step: her mismothered calf she's looking for, or -1. */
+  wantCalf: Int16Array;
   millAmt: Float32Array;
   millSign: Float32Array;
   millCx: Float32Array;
@@ -136,11 +164,18 @@ export function createHerd(config: HerdConfig, world: World, seed = 1): Herd {
     nextAgitation: f32(),
     pushX: f32(),
     pushZ: f32(),
+    trained: f32(),
+    momentum: f32(),
+    leadReset: f32(),
+    mumLost: f32(),
+    idle: f32(),
+    leadRolls: 0,
     millAmt: f32(),
     millSign: new Float32Array(n).fill(1),
     millCx: f32(),
     millCz: f32(),
     millR: f32(),
+    wantCalf: new Int16Array(n).fill(-1),
     neighbours: new Int32Array(64),
     farNeighbours: new Int32Array(256),
   };
@@ -172,9 +207,13 @@ function placeInitialMob(herd: Herd): void {
     let best = { x: 0, z: 0 };
     let bestDist = -1;
     for (let attempt = 0; attempt < 30; attempt++) {
-      const cand = { x: randRange(rng, minX, maxX), z: randRange(rng, minZ, maxZ) };
+      const cand = {
+        x: randRange(rng, minX, maxX),
+        z: randRange(rng, minZ, maxZ),
+      };
       let nearest = Infinity;
-      for (const o of centres) nearest = Math.min(nearest, Math.hypot(o.x - cand.x, o.z - cand.z));
+      for (const o of centres)
+        nearest = Math.min(nearest, Math.hypot(o.x - cand.x, o.z - cand.z));
       if (nearest > bestDist) {
         bestDist = nearest;
         best = cand;
@@ -196,7 +235,11 @@ function placeInitialMob(herd: Herd): void {
       const r = radius * Math.sqrt(rng());
       const a = rng() * Math.PI * 2;
       herd.x[i] = clamp(centres[g].x + Math.cos(a) * r, minX, maxX);
-      herd.z[i] = clamp(centres[g].z + Math.sin(a) * r, p.minZ + c.spawnMargin, maxZ);
+      herd.z[i] = clamp(
+        centres[g].z + Math.sin(a) * r,
+        p.minZ + c.spawnMargin,
+        maxZ,
+      );
     }
   }
   for (let k = 0; k < strays; k++, i++) {
@@ -207,10 +250,14 @@ function placeInitialMob(herd: Herd): void {
   for (let a = 0; a < adults; a++) {
     const fresh = rng() < c.freshFraction;
     const weaner = rng() < c.weanerFraction;
-    herd.temperament[a] = fresh ? randRange(rng, 0.7, 1) : randRange(rng, 0, 0.35);
+    herd.temperament[a] = fresh
+      ? randRange(rng, 0.7, 1)
+      : randRange(rng, 0, 0.35);
     if (weaner) herd.temperament[a] = Math.min(1, herd.temperament[a] + 0.2);
     herd.coat[a] = pickWeighted(rng, c.coatWeights);
-    herd.size[a] = weaner ? randRange(rng, 0.72, 0.84) : randRange(rng, 0.9, 1.1);
+    herd.size[a] = weaner
+      ? randRange(rng, 0.72, 0.84)
+      : randRange(rng, 0.9, 1.1);
     herd.brk.ageClass[a] = weaner ? WEANER : ADULT;
   }
   for (; i < n; i++) {
@@ -221,13 +268,15 @@ function placeInitialMob(herd: Herd): void {
     herd.x[i] = herd.x[m] + Math.cos(a) * 1.5;
     herd.z[i] = herd.z[m] + Math.sin(a) * 1.5;
     herd.temperament[i] = Math.min(1, herd.temperament[m] + 0.15);
-    herd.coat[i] = rng() < 0.7 ? herd.coat[m] : pickWeighted(rng, c.coatWeights);
+    herd.coat[i] =
+      rng() < 0.7 ? herd.coat[m] : pickWeighted(rng, c.coatWeights);
     herd.size[i] = randRange(rng, 0.55, 0.7);
     herd.brk.ageClass[i] = CALF;
   }
 
   for (let j = 0; j < n; j++) {
-    herd.pace[j] = 1 + (rng() - 0.5) * c.paceSpread + herd.temperament[j] * c.freshPaceBonus;
+    herd.pace[j] =
+      1 + (rng() - 0.5) * c.paceSpread + herd.temperament[j] * c.freshPaceBonus;
     herd.heading[j] = rng() * Math.PI * 2;
     herd.wanderHeading[j] = herd.heading[j];
     herd.wanderTimer[j] = randRange(rng, 1, 10);
@@ -239,7 +288,11 @@ function placeInitialMob(herd: Herd): void {
 }
 
 /** Advance the herd by dt seconds (internally sub-stepped for stability). */
-export function stepHerd(herd: Herd, sources: readonly PressureSource[], dt: number): void {
+export function stepHerd(
+  herd: Herd,
+  sources: readonly PressureSource[],
+  dt: number,
+): void {
   let remaining = Math.min(dt, 0.25);
   while (remaining > 1e-6) {
     const h = Math.min(MAX_STEP, remaining);
@@ -250,11 +303,16 @@ export function stepHerd(herd: Herd, sources: readonly PressureSource[], dt: num
 
 const cp: ClosestPoint = { x: 0, z: 0, distSq: 0 };
 
-function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): void {
+function stepOnce(
+  herd: Herd,
+  sources: readonly PressureSource[],
+  dt: number,
+): void {
   const c = herd.config;
   const w = herd.world;
   const n = herd.count;
-  const { x, z, heading, speed, drive, agitation, temperament, pace, vx, vz } = herd;
+  const { x, z, heading, speed, drive, agitation, temperament, pace, vx, vz } =
+    herd;
 
   herd.grid.rebuild(x, z, n);
   const brk = herd.brk;
@@ -264,6 +322,16 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
     vx[i] = Math.sin(heading[i]) * speed[i];
     vz[i] = Math.cos(heading[i]) * speed[i];
   }
+
+  // Mothering: which cows have lost their calf, and how many are already yarded (they draw others in).
+  herd.wantCalf.fill(-1);
+  let yardedNow = 0;
+  for (let i = 0; i < n; i++) {
+    yardedNow += herd.yarded[i];
+    const m = herd.mother[i];
+    if (m >= 0 && herd.mumLost[i] > 3) herd.wantCalf[m] = i;
+  }
+  const gateDraw = 1 + c.yardDrawBoost * Math.min(1, yardedNow / 20);
 
   const cosCone = Math.cos(c.followConeAngle * DEG);
   const cosBal = Math.cos(c.balanceAngle * DEG);
@@ -284,16 +352,31 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
     const temper = temperament[i];
     let dr = drive[i];
     const selfMoving = sp > c.grazeThreshold;
-    const cl = 1 - c.agitationCohesionLoss * ag;
+    const tr = herd.trained[i];
+    // Trained cattle hold together and follow harder.
+    const cl =
+      (1 - c.agitationCohesionLoss * ag) * (1 + c.trainedFollowBoost * tr);
     const inThisYard = inYard(w, xi, zi);
 
     // --- neighbours ---
     const nCount = herd.grid.query(xi, zi, c.neighbourRadius, buf, i);
-    let sepX = 0, sepZ = 0, cohX = 0, cohZ = 0;
-    let alX = 0, alZ = 0, alW = 0;
-    let folX = 0, folZ = 0, folN = 0;
-    let moving = 0, driveSum = 0, agSum = 0, bump = 0;
-    let pushX = 0, pushZ = 0;
+    let sepX = 0,
+      sepZ = 0,
+      cohX = 0,
+      cohZ = 0;
+    let alX = 0,
+      alZ = 0,
+      alW = 0;
+    let folX = 0,
+      folZ = 0,
+      folN = 0;
+    let moving = 0,
+      driveSum = 0,
+      agSum = 0,
+      bump = 0,
+      trSum = 0;
+    let pushX = 0,
+      pushZ = 0;
     const minGap = c.bodyRadius * 2;
     for (let k = 0; k < nCount; k++) {
       const j = buf[k];
@@ -313,12 +396,14 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
       cohX += dx;
       cohZ += dz;
       agSum += agitation[j];
+      trSum += herd.trained[j];
       const sj = speed[j];
       if (sj > c.grazeThreshold) {
         moving++;
         driveSum += drive[j];
         // A moving animal walking into this one from behind passes its drive on.
-        if (d < sepR && vx[j] * -dx + vz[j] * -dz > 0) bump += c.bumpDriveGain * (1 - d / sepR);
+        if (d < sepR && vx[j] * -dx + vz[j] * -dz > 0)
+          bump += c.bumpDriveGain * (1 - d / sepR);
         const ahead = (dx * fx + dz * fz) / d;
         const wgt = 1 + c.followFrontBias * Math.max(0, ahead);
         alX += (vx[j] / sj) * wgt;
@@ -334,9 +419,13 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
     herd.pushX[i] = pushX;
     herd.pushZ[i] = pushZ;
 
+    let driveIn = 0;
+    let agIn = 0;
     const movingFrac = nCount > 0 ? moving / nCount : 0;
     // Quorum: a standing animal only joins in once enough of its neighbours are moving.
-    const quorum = selfMoving ? 1 : smoothstep(c.startQuorum * 0.5, c.startQuorum, movingFrac);
+    const quorum = selfMoving
+      ? 1
+      : smoothstep(c.startQuorum * 0.5, c.startQuorum, movingFrac);
 
     // Desired direction accumulator.
     let Dx = fx * c.inertiaWeight * (0.3 + 0.7 * Math.min(1, sp / c.walkSpeed));
@@ -373,11 +462,10 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
       Dz += (az / am) * c.followWeight * cl * quorum;
     }
 
-    let driveIn = 0;
-    let agIn = 0;
-
     // Social drive and agitation spread.
-    if (moving > 0) driveIn += c.driveContagion * quorum * Math.max(0, driveSum / moving - dr);
+    if (moving > 0)
+      driveIn +=
+        c.driveContagion * quorum * Math.max(0, driveSum / moving - dr);
     driveIn += bump;
     if (nCount > 0) {
       agIn += c.agitationContagion * Math.max(0, agSum / nCount - ag);
@@ -388,7 +476,8 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
       const far = herd.farNeighbours;
       const fc = herd.grid.query(xi, zi, c.rejoinRadius, far, i);
       if (fc > 0) {
-        let rx = 0, rz = 0;
+        let rx = 0,
+          rz = 0;
         for (let k = 0; k < fc; k++) {
           rx += x[far[k]] - xi;
           rz += z[far[k]] - zi;
@@ -400,12 +489,17 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
       }
     }
 
-    // Calves stay with mum.
+    // Calves stay with mum. Too far from her and the calf is mismothered: it bawls and gets stirred up.
     const m = herd.mother[i];
     if (m >= 0) {
       const dx = x[m] - xi;
       const dz = z[m] - zi;
       const d = Math.hypot(dx, dz) || 1e-4;
+      herd.mumLost[i] =
+        d > c.mismotherDistance
+          ? herd.mumLost[i] + dt
+          : Math.max(0, herd.mumLost[i] - 2 * dt);
+      if (herd.mumLost[i] > 3) agIn += c.mismotherAgitation;
       if (d > 3) {
         const s = c.calfFollowWeight * Math.min(1, (d - 3) / 8);
         Dx += (dx / d) * s;
@@ -415,16 +509,25 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
     }
 
     // --- rider pressure: flight zone and point of balance ---
-    let pressX = 0, pressZ = 0, pMax = 0;
+    let pressX = 0,
+      pressZ = 0,
+      pMax = 0;
     for (let s = 0; s < sources.length; s++) {
       const src = sources[s];
       const dx = xi - src.x;
       const dz = zi - src.z;
       const d = Math.sqrt(dx * dx + dz * dz);
-      const R = c.flightRadius * (1 + temper * c.flightFreshScale) * (1 + ag * c.flightAgitationScale) * src.pressure;
+      const R =
+        c.flightRadius *
+        (1 + temper * c.flightFreshScale) *
+        (1 + ag * c.flightAgitationScale) *
+        src.pressure *
+        // Trained cattle let you a little closer (they still walk on readily from the tail).
+        (1 - 0.15 * tr);
       if (d >= R || d < 1e-3) continue;
       // In timber, a rider behind a tree is mostly out of sight.
-      const hidden = w.trees.length > 0 && treeBlocksSight(w, src.x, src.z, xi, zi);
+      const hidden =
+        w.trees.length > 0 && treeBlocksSight(w, src.x, src.z, xi, zi);
       const p = (1 - d / R) * (hidden ? c.timberHidePressure : 1);
       const ux = dx / d; // away from rider
       const uz = dz / d;
@@ -433,14 +536,50 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
       const behind = smoothstep(cosBal + 0.25, cosBal - 0.25, cosB);
       // Behind the shoulder: walk on along own heading, angled away.
       // Ahead of the shoulder: turn away (which stops forward motion first).
-      let px = behind * (fx * c.driveForwardBias + ux * (1 - c.driveForwardBias)) + (1 - behind) * ux;
-      let pz = behind * (fz * c.driveForwardBias + uz * (1 - c.driveForwardBias)) + (1 - behind) * uz;
+      let px =
+        behind * (fx * c.driveForwardBias + ux * (1 - c.driveForwardBias)) +
+        (1 - behind) * ux;
+      let pz =
+        behind * (fz * c.driveForwardBias + uz * (1 - c.driveForwardBias)) +
+        (1 - behind) * uz;
+      // Trained cattle pushed from the side or front tuck back into the mob instead of out of it.
+      if (tr > 0.05 && nCount > 2) {
+        const cm = Math.hypot(cohX, cohZ) || 1;
+        const k = c.trainedRollIn * tr * (1 - behind);
+        px += (cohX / cm) * k;
+        pz += (cohZ / cm) * k;
+      }
+      // Rolling the lead: a rider out in front of a fast lead animal's shoulder turns it back down
+      // the wing. It steadies, drops back into the mob, and comes away a little slower for good.
+      const isLead =
+        selfMoving &&
+        folN === 0 &&
+        nCount >= 3 &&
+        sp > c.walkSpeed * 1.15 &&
+        // Only when they're walking on, not being rung: circling, the rider is always ahead of someone.
+        herd.millAmt[i] < 0.2;
+      if (
+        isLead &&
+        herd.leadReset[i] <= 0 &&
+        d < c.leadRollDistance * src.pressure &&
+        cosB > cosBal
+      ) {
+        herd.leadReset[i] = c.leadResetTime;
+        pace[i] = Math.max(0.8, pace[i] * (1 - c.leadPaceLearn));
+        dr *= 0.5;
+        herd.leadRolls++;
+      }
       // Break a dead-ahead tie consistently per animal (only matters when the rider is in front).
       px += -uz * herd.scatterSide[i] * 0.1 * (1 - behind);
       pz += ux * herd.scatterSide[i] * 0.1 * (1 - behind);
       if (ag > c.scatterThreshold) {
-        const a = herd.scatterSide[i] * c.scatterAngle * DEG * Math.min(1, (ag - c.scatterThreshold) / (1 - c.scatterThreshold));
-        const ca = Math.cos(a), sa = Math.sin(a);
+        const a =
+          herd.scatterSide[i] *
+          c.scatterAngle *
+          DEG *
+          Math.min(1, (ag - c.scatterThreshold) / (1 - c.scatterThreshold));
+        const ca = Math.cos(a),
+          sa = Math.sin(a);
         const rx = px * ca + pz * sa;
         const rz = -px * sa + pz * ca;
         px = rx;
@@ -455,7 +594,12 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
       const excess = Math.max(0, closing - c.calmApproachSpeed);
       const critR = c.criticalDistanceFraction * R;
       const close = d < critR ? c.agitationCloseFactor * (1 - d / critR) : 0;
-      agIn += c.agitationGain * p * (1 + excess * c.agitationSpeedFactor + close) * (1 + temper);
+      agIn +=
+        c.agitationGain *
+        p *
+        (1 + excess * c.agitationSpeedFactor + close) *
+        (1 + temper) *
+        (1 - c.trainedCalm * tr);
       driveIn += c.drivePressureGain * p;
     }
     Dx += pressX * c.pressureWeight;
@@ -466,6 +610,32 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
       Dx += fx * c.pressureWeight * (ag - c.scatterThreshold);
       Dz += fz * c.pressureWeight * (ag - c.scatterThreshold);
     }
+
+    // --- mothering, attractions (water, shade), walking mindset, steadied lead (see wantsAndHabits) ---
+    wantsAndHabits(
+      herd,
+      i,
+      xi,
+      zi,
+      fx,
+      fz,
+      dt,
+      pMax,
+      inThisYard,
+      selfMoving,
+      ag,
+      nCount,
+      cohX,
+      cohZ,
+      alX,
+      alZ,
+      alW,
+      dr,
+    );
+    Dx += habit.dx;
+    Dz += habit.dz;
+    dr = habit.drive;
+    agIn += habit.agitation;
 
     // --- fences ---
     let fenceX = 0;
@@ -481,6 +651,19 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
     }
     // Trees and rocks: steer round them.
     const treeAvoid = c.treeAvoidDistance;
+    for (const dw of w.deadwood) {
+      for (const cc of dw.circles) {
+        const ex = xi - cc.x;
+        const ez = zi - cc.z;
+        const reach = cc.r + treeAvoid;
+        const dSq = ex * ex + ez * ez;
+        if (dSq >= reach * reach) continue;
+        const d = Math.sqrt(dSq) || 1e-4;
+        const k = (1 - (d - cc.r) / treeAvoid) ** 2 * c.fenceAvoidWeight;
+        fenceX += (ex / d) * k;
+        fenceZ += (ez / d) * k;
+      }
+    }
     for (let t = 0; t < w.rocks.length; t++) {
       const rk = w.rocks[t];
       const ex = xi - rk.x;
@@ -505,6 +688,20 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
       fenceX += (ex / d) * k;
       fenceZ += (ez / d) * k;
     }
+    // Dams: walk round them, not through.
+    for (const wa of w.water) {
+      const ex = xi - wa.x;
+      const ez = zi - wa.z;
+      const d = Math.hypot(ex, ez) || 1e-4;
+      const reach = wa.radius + treeAvoid;
+      if (d < reach) {
+        const k =
+          (1 - Math.max(0, d - wa.radius) / treeAvoid) ** 2 *
+          c.fenceAvoidWeight;
+        fenceX += (ex / d) * k;
+        fenceZ += (ez / d) * k;
+      }
+    }
     Dx += fenceX;
     Dz += fenceZ;
 
@@ -515,8 +712,10 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
       const gx = gt.x + gt.nx * 6 - xi;
       const gz = gt.z + gt.nz * 6 - zi;
       const gd = Math.hypot(gx, gz);
-      if (gd < c.gateAttractRadius) {
-        const k = c.gateFunnelWeight * (1 - gd / c.gateAttractRadius);
+      // Cattle already in the yard draw others through: the gate pulls from further out.
+      const reach = c.gateAttractRadius * gateDraw;
+      if (gd < reach) {
+        const k = c.gateFunnelWeight * (1 - gd / reach);
         Dx += (gx / gd) * k;
         Dz += (gz / gd) * k;
       }
@@ -525,7 +724,12 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
       const toGateZ = gt.z - zi;
       const along = toGateX * gt.nz - toGateZ * gt.nx; // distance along the fence line (signed)
       const offFence = -(toGateX * gt.nx + toGateZ * gt.nz); // distance in from the fence
-      if (offFence >= 0 && offFence < c.gateFenceTrace && Math.abs(along) < c.gateAttractRadius * 2 && Math.abs(along) > gt.width * 0.4) {
+      if (
+        offFence >= 0 &&
+        offFence < c.gateFenceTrace &&
+        Math.abs(along) < c.gateAttractRadius * 2 &&
+        Math.abs(along) > gt.width * 0.4
+      ) {
         const k = c.gateFunnelWeight * (1 - offFence / c.gateFenceTrace);
         const dirSign = Math.sign(along);
         Dx += gt.nz * dirSign * k;
@@ -560,7 +764,9 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
       const ad = Math.hypot(ax, az) || 1;
       const sgn = herd.millSign[i];
       const k = c.millWeight * mill;
-      const inward = 0.4 * mill * Math.max(0, ad - herd.millR[i] * 0.6) / Math.max(1, herd.millR[i]);
+      const inward =
+        (0.4 * mill * Math.max(0, ad - herd.millR[i] * 0.6)) /
+        Math.max(1, herd.millR[i]);
       Dx += (-az / ad) * sgn * k - (ax / ad) * inward;
       Dz += (ax / ad) * sgn * k - (az / ad) * inward;
       dr = Math.max(dr, c.driveFullWalk * Math.min(1, mill * 1.5));
@@ -575,7 +781,24 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
     }
 
     // --- drive and agitation ---
-    const decay = c.driveDecay * (1 - c.freshDriveHold * temper) * (inThisYard ? 3 : 1);
+    const decay =
+      c.driveDecay *
+      (1 - c.freshDriveHold * temper) *
+      (inThisYard ? 3 : 1) *
+      // A walking mindset keeps them going without constant pressure.
+      (1 - c.momentumHold * herd.momentum[i]);
+
+    // --- training: being rung teaches it; quiet trained cattle around it pass it on ---
+    if (mill > 0.3 && ag < 0.5)
+      herd.trained[i] = Math.min(1, tr + c.trainRate * mill * dt);
+    if (nCount > 0 && ag < 0.3) {
+      const around = trSum / nCount;
+      if (around > tr)
+        herd.trained[i] = Math.min(
+          1,
+          herd.trained[i] + c.trainSpread * (around - tr) * dt,
+        );
+    }
     dr = clamp(dr + (driveIn - decay * dr) * dt, 0, 1);
     const newAg = clamp(ag + (agIn - c.agitationDecay * ag) * dt, 0, 1);
 
@@ -585,7 +808,12 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
     if (Dx * Dx + Dz * Dz > 1e-6) {
       const desired = Math.atan2(Dx, Dz);
       err = wrapAngle(desired - h);
-      const rate = lerp(c.turnRateStanding, c.turnRateMoving, Math.min(1, sp / c.trotThreshold)) * DEG;
+      const rate =
+        lerp(
+          c.turnRateStanding,
+          c.turnRateMoving,
+          Math.min(1, sp / c.trotThreshold),
+        ) * DEG;
       const turn = clamp(err, -rate * dt, rate * dt);
       newH = wrapAngle(h + turn);
       err -= turn;
@@ -596,12 +824,18 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
     if (dr < c.driveWalkThreshold) {
       target = herd.wanderOn[i] && pMax === 0 ? c.grazeSpeed : 0;
     } else {
-      const f = Math.min(1, (dr - c.driveWalkThreshold) / Math.max(1e-3, c.driveFullWalk - c.driveWalkThreshold));
+      const f = Math.min(
+        1,
+        (dr - c.driveWalkThreshold) /
+          Math.max(1e-3, c.driveFullWalk - c.driveWalkThreshold),
+      );
       target = walk * Math.max(0.35, f);
     }
-    if (pMax > 0) target = Math.max(target, walk * (1 + c.pressureSpeedGain * pMax));
+    if (pMax > 0)
+      target = Math.max(target, walk * (1 + c.pressureSpeedGain * pMax));
     const run = smoothstep(c.agitationRunStart, 1, newAg);
     target += (pace[i] * c.runSpeed - target) * run;
+    if (herd.leadReset[i] > 0) target *= 1 - c.leadResetSlow;
     if (overridden) target = brk.ovSpeed[i];
 
     const e = Math.abs(err) / (c.turnInPlaceAngle * DEG);
@@ -658,7 +892,18 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
       }
     }
     // Trees are well clear of the fences, so pushing off a trunk can't cross one.
-    if (hasObstacles(w)) ({ x: nx, z: nz } = pushOutOfObstacles(w, nx, nz, c.bodyRadius));
+    if (hasObstacles(w))
+      ({ x: nx, z: nz } = pushOutOfObstacles(w, nx, nz, c.bodyRadius));
+    // Never standing in the dam: back to its edge.
+    for (const wa of w.water) {
+      const ex = nx - wa.x;
+      const ez = nz - wa.z;
+      const d = Math.hypot(ex, ez);
+      if (d < wa.radius && d > 1e-4) {
+        nx = wa.x + (ex / d) * wa.radius;
+        nz = wa.z + (ez / d) * wa.radius;
+      }
+    }
     const b = w.bounds;
     x[i] = clamp(nx, b.minX, b.maxX);
     z[i] = clamp(nz, b.minZ, b.maxZ);
@@ -667,7 +912,11 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
     else herd.stillTime[i] = 0;
     const wasTrot = herd.state[i] === TROTTING;
     herd.state[i] =
-      sp > c.trotThreshold * (wasTrot ? 0.85 : 1) ? TROTTING : herd.stillTime[i] > c.grazeDelay ? GRAZING : WALKING;
+      sp > c.trotThreshold * (wasTrot ? 0.85 : 1)
+        ? TROTTING
+        : herd.stillTime[i] > c.grazeDelay
+          ? GRAZING
+          : WALKING;
     herd.yarded[i] = inYard(w, x[i], z[i]) ? 1 : 0;
   }
 
@@ -679,7 +928,11 @@ function stepOnce(herd: Herd, sources: readonly PressureSource[], dt: number): v
  * direction. Builds over a few seconds and fades slowly, so the ring keeps
  * turning briefly after the rider stops or backs off.
  */
-function updateMilling(herd: Herd, sources: readonly PressureSource[], dt: number): void {
+function updateMilling(
+  herd: Herd,
+  sources: readonly PressureSource[],
+  dt: number,
+): void {
   const c = herd.config;
   const { x, z } = herd;
   const far = herd.farNeighbours;
@@ -708,8 +961,15 @@ function updateMilling(herd: Herd, sources: readonly PressureSource[], dt: numbe
         const r = Math.hypot(rx, rz) || 1;
         const orbit = (rx * s.vz - rz * s.vx) / r; // signed speed around the group's centre
         const ringDist = r - groupR;
-        if (Math.abs(orbit) < c.millMinOrbit || ringDist > c.millRiderRange || ringDist < -groupR * 0.3) continue;
-        const t = Math.min(1, Math.abs(orbit) / 2.5) * (1 - Math.max(0, ringDist) / c.millRiderRange);
+        if (
+          Math.abs(orbit) < c.millMinOrbit ||
+          ringDist > c.millRiderRange ||
+          ringDist < -groupR * 0.3
+        )
+          continue;
+        const t =
+          Math.min(1, Math.abs(orbit) / 2.5) *
+          (1 - Math.max(0, ringDist) / c.millRiderRange);
         if (t > target) {
           target = t;
           sign = Math.sign(orbit);
@@ -720,6 +980,143 @@ function updateMilling(herd: Herd, sources: readonly PressureSource[], dt: numbe
     herd.millAmt[i] = a + (target - a) * (target > a ? rise : fall);
     if (target > 0) herd.millSign[i] = sign;
   }
+}
+
+/** Output of wantsAndHabits for one animal: extra steering, its drive, and agitation to add. */
+const habit = { dx: 0, dz: 0, drive: 0, agitation: 0 };
+
+/**
+ * The things cattle want on their own, kept out of the main step so it stays small enough for
+ * the JavaScript engine to optimise quickly: a cow walking back for her lost calf (only when the
+ * rider isn't pushing), idle cattle drifting to water then shade, the walking mindset of a strung
+ * mob, and a rolled lead animal dropping back into the mob.
+ */
+function wantsAndHabits(
+  herd: Herd,
+  i: number,
+  xi: number,
+  zi: number,
+  fx: number,
+  fz: number,
+  dt: number,
+  pMax: number,
+  inThisYard: boolean,
+  selfMoving: boolean,
+  ag: number,
+  nCount: number,
+  cohX: number,
+  cohZ: number,
+  alX: number,
+  alZ: number,
+  alW: number,
+  drIn: number,
+): void {
+  const c = herd.config;
+  const w = herd.world;
+  const { x, z } = herd;
+  let Dx = 0,
+    Dz = 0,
+    dr = drIn,
+    agIn = 0;
+  // --- mothering: a cow whose calf is lost walks back for it, if the rider isn't pushing ---
+  const lostCalf = herd.wantCalf[i];
+  if (lostCalf >= 0) {
+    const dx = x[lostCalf] - xi;
+    const dz = z[lostCalf] - zi;
+    const d = Math.hypot(dx, dz) || 1;
+    if (pMax < 0.3) {
+      Dx += (dx / d) * c.motherReturnWeight;
+      Dz += (dz / d) * c.motherReturnWeight;
+      dr = Math.max(dr, c.driveFullWalk);
+    } else {
+      // Held from going back: she frets.
+      agIn += c.mismotherAgitation * 0.5;
+    }
+  }
+
+  // --- left alone: drift to water, then to shade in the timber ---
+  if (pMax > 0) herd.idle[i] = 0;
+  else herd.idle[i] += dt;
+  if (pMax === 0 && herd.brk.override[i] !== 1 && !inThisYard) {
+    const idleFor = herd.idle[i];
+    let goX = 0,
+      goZ = 0,
+      goD = 0,
+      pull = 0;
+    // Water first: a walking mob (or idle cattle after a while) heads for a dam in range.
+    if (idleFor > c.shadeDelay * 0.5 || herd.momentum[i] > 0.3) {
+      for (const wa of w.water) {
+        const dx = wa.x - xi;
+        const dz = wa.z - zi;
+        const d = Math.hypot(dx, dz);
+        if (d < c.waterRange && d > wa.radius + 2.5) {
+          goX = dx;
+          goZ = dz;
+          goD = d;
+          pull = c.waterWeight;
+        }
+      }
+    }
+    // Left long enough, they go and camp in the shade.
+    if (pull === 0 && idleFor > c.shadeDelay && w.trees.length > 0) {
+      let best = 60;
+      for (const t of w.trees) {
+        const d = Math.hypot(t.x - xi, t.z - zi);
+        if (d < best) {
+          best = d;
+          goX = t.x - xi;
+          goZ = t.z - zi;
+          goD = d;
+        }
+      }
+      if (goD > 0 && goD > 3) pull = c.shadeWeight;
+    }
+    if (pull > 0 && goD > 0) {
+      Dx += (goX / goD) * pull;
+      Dz += (goZ / goD) * pull;
+      dr = Math.max(dr, c.driveWalkThreshold + 0.05);
+    }
+  }
+
+  // --- walking mindset: walking strung with the mob builds it; standing loses it ---
+  if (selfMoving && alW > 0 && ag < 0.4 && herd.millAmt[i] < 0.2) {
+    const am = Math.hypot(alX, alZ) || 1;
+    const aligned = (alX * fx + alZ * fz) / am;
+    if (aligned > 0.8)
+      herd.momentum[i] = Math.min(1, herd.momentum[i] + c.momentumGain * dt);
+  } else if (!selfMoving) {
+    herd.momentum[i] = Math.max(0, herd.momentum[i] - 0.1 * dt);
+  }
+
+  // --- a rolled lead animal steadies and drops back into the body of the mob ---
+  if (herd.leadReset[i] > 0) {
+    herd.leadReset[i] = Math.max(0, herd.leadReset[i] - dt);
+    if (nCount > 0) {
+      const cm = Math.hypot(cohX, cohZ) || 1;
+      Dx += (cohX / cm) * 0.6;
+      Dz += (cohZ / cm) * 0.6;
+    }
+  }
+
+  habit.dx = Dx;
+  habit.dz = Dz;
+  habit.drive = dr;
+  habit.agitation = agIn;
+}
+
+/** Calves that have been away from their mothers for a few seconds. */
+export function mismotheredCount(herd: Herd): number {
+  let k = 0;
+  for (let i = 0; i < herd.count; i++)
+    if (herd.mother[i] >= 0 && herd.mumLost[i] > 3) k++;
+  return k;
+}
+
+/** Average training across the mob (0..1). */
+export function meanTrained(herd: Herd): number {
+  let t = 0;
+  for (let i = 0; i < herd.count; i++) t += herd.trained[i];
+  return herd.count > 0 ? t / herd.count : 0;
 }
 
 export function yardedCount(herd: Herd): number {

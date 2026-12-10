@@ -7,7 +7,7 @@ import { createHerd, stepHerd, TROTTING, GRAZING, type Herd } from "@/src/sim/he
 import { measureHerd, type HerdMetrics } from "@/src/sim/metrics";
 import { createWorld, hasObstacles, moveWithFences, pushOutOfObstacles, type Rocks, type Timber, type World } from "@/src/sim/world";
 import { loadTuning, saveTuning } from "@/src/game/tuning";
-import { loadSetup, saveSetup } from "@/src/game/setup";
+import { loadSetup, MOB_SIZE_MAX, saveSetup } from "@/src/game/setup";
 
 type ColourMode = "coat" | "state" | "agitation";
 
@@ -43,6 +43,19 @@ const TUNABLES: [keyof HerdConfig, number, number, number][] = [
   ["breakHeadOffDistance", 5, 60, 1],
   ["breakTurnLearn", 0, 1, 0.05],
   ["breakEscapeLearn", 0, 1, 0.05],
+  ["trainRate", 0, 0.1, 0.005],
+  ["trainedFollowBoost", 0, 2, 0.1],
+  ["trainedCalm", 0, 1, 0.05],
+  ["trainedRollIn", 0, 3, 0.1],
+  ["leadRollDistance", 5, 50, 1],
+  ["leadPaceLearn", 0, 0.15, 0.01],
+  ["mismotherDistance", 10, 60, 1],
+  ["motherReturnWeight", 0, 4, 0.1],
+  ["momentumGain", 0, 0.1, 0.005],
+  ["momentumHold", 0, 1, 0.05],
+  ["shadeDelay", 10, 300, 10],
+  ["waterWeight", 0, 2, 0.05],
+  ["yardDrawBoost", 0, 3, 0.1],
 ];
 
 /** The muster layout being tuned: mob size, timber and yards (same choices as the game's Muster setup). */
@@ -58,6 +71,7 @@ function buildWorld(l: Layout, seed: number): World {
     yards: l.yards,
     timber: l.timber,
     rocks: l.rocks,
+    water: true,
     seed,
     finalYardSize: Math.max(30, Math.ceil(Math.sqrt(l.mobSize * 2.5))),
   });
@@ -86,7 +100,7 @@ export default function HerdDebug() {
   const layoutRef = useRef<Layout>(
     (() => {
       const s = loadSetup();
-      return { mobSize: s.mobSize, timber: s.timber, rocks: s.rocks, yards: s.yards };
+      return { mobSize: Math.min(s.mobSize, MOB_SIZE_MAX), timber: s.timber, rocks: s.rocks, yards: s.yards };
     })(),
   );
   const [layout, setLayout] = useState<Layout>(layoutRef.current);
@@ -322,7 +336,7 @@ export default function HerdDebug() {
             <input
               type="range"
               min={20}
-              max={500}
+              max={MOB_SIZE_MAX}
               step={10}
               value={layout.mobSize}
               onChange={(e) => changeLayout({ mobSize: Number(e.target.value) })}
@@ -509,6 +523,22 @@ function draw(
   ctx.lineWidth = Math.max(0.6, 1.5 / scale);
   for (const f of world.fences) line(ctx, f.ax, f.az, f.bx, f.bz);
 
+  // Dams.
+  ctx.fillStyle = "#4a6a7a";
+  for (const d of world.water) {
+    ctx.beginPath();
+    ctx.arc(d.x, d.z, d.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Logs and stumps.
+  ctx.fillStyle = "#6b4f33";
+  for (const d of world.deadwood) {
+    for (const c of d.circles) {
+      ctx.beginPath();
+      ctx.arc(c.x, c.z, c.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   // Rocks.
   ctx.fillStyle = "#8a7d6b";
   for (const r of world.rocks) {

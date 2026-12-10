@@ -133,9 +133,9 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule);
       <p>The start screen's <strong>Muster setup</strong> line opens the options that make a muster easier or harder. The choice is remembered.</p>
       <ul>
         <li><strong>Exercise:</strong> <em>Paddock muster</em> (gather the mob in the paddock and walk them into the yards) or <em>Yard work</em> (start in the holding yard with the cattle, the paddock gate shut behind you, and put them through the narrow gate into the next yard, like the feedlot and backyard clips: work them to the back, walk up the wing to start the flow, keep it a funnel so they trickle past you). Yard work starts you on foot.</li>
-        <li><strong>Mob size:</strong> 20 to 500 head. More cattle are harder to hold together and slower through a gate.</li>
+        <li><strong>Mob size:</strong> 20 to 250 head (250 is about the most a standalone VR headset can draw smoothly). More cattle are harder to hold together and slower through a gate.</li>
         <li><strong>Timber:</strong> none, scattered clumps or heavy patches. Cattle steer round the trees, split round patches, and a rider behind a tree is mostly out of their sight (only 30% of the pressure gets through), so it's easy to lose them.</li>
-        <li><strong>Rocks:</strong> none, scattered or lots of boulders. Cattle steer round them. <strong>Crashes:</strong> ride into a tree or rock and only your speed straight into it counts: under about 11 km/h it's a bump (you stop); from 11 km/h it's a crash (you're down for 3 seconds, nearby cattle are stirred up, and it costs a star); from about 29 km/h it's a bad crash and the muster is over. Glancing off the side is just a scrape.</li>
+        <li><strong>Rocks:</strong> none, scattered or lots of boulders, in three shapes. Timber also brings fallen logs and stumps near the trees, solid like the rocks. Cattle steer round them. <strong>Crashes:</strong> ride into a tree or rock and only your speed straight into it counts: under about 11 km/h it's a bump (you stop); from 11 km/h it's a crash (you're down for 3 seconds, nearby cattle are stirred up, and it costs a star); from about 29 km/h it's a bad crash and the muster is over. Glancing off the side is just a scrape.</li>
         <li><strong>Yards:</strong> one, or two: a holding yard first, then a narrow 4 m gate into the final yard, where they can bank up. Only cattle in the final yard count as yarded.</li>
       </ul>
       <p><strong>Ride on:</strong> horse, motorbike or <strong>on foot</strong> (walk, or run with <kbd>Shift</kbd>; you can turn on the spot; cattle react a little more to a person on foot close up). The motorbike has a real engine sound: an on-board recording of a Honda CRM250 trail bike, idling when you stand and riding along as you go.</p>
@@ -244,7 +244,7 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule);
         <dt>Wheel</dt><dd>Zoom.</dd>
       </dl>
       <h3>Tuning sliders</h3>
-      <p>The <strong>Muster setup</strong> block at the top of the right-hand panel sets the mob size (20–500), the timber (none, scattered, heavy), the rocks (none, scattered, lots) and the yards (one, or a holding yard plus a final yard), the same choices as the game's start screen. The map draws each tree as its canopy (the area that hides the rider) and trunk. The corner shows the head count, tree count and yard layout.</p>
+      <p>The <strong>Muster setup</strong> block at the top of the right-hand panel sets the mob size (20–250), the timber (none, scattered, heavy), the rocks (none, scattered, lots) and the yards (one, or a holding yard plus a final yard), the same choices as the game's start screen. The map draws each tree as its canopy (the area that hides the rider) and trunk. The corner shows the head count, tree count and yard layout.</p>
       <p>Open it from <strong>Herd settings</strong> on the game's start screen; <strong>← Back to the game</strong> at the top of the right-hand panel returns. The sliders on the right change the herd live while it runs. Changes <strong>save automatically</strong> as you make them ("Settings saved" flashes up), in this browser: /debug reopens with them, and the game's musters use them too (Clancy's demo keeps the built-in values). They're only on this computer and browser; the Azure link and the client don't see them. To make them everyone's defaults, <strong>Copy changed values</strong> and paste them into <code>src/sim/config.ts</code> (or send them to whoever looks after the code). <strong>Defaults</strong> puts everything back. The mob size, timber and yards are one shared setting with the game's Muster setup: change them here or there and both use them (a muster already under way picks them up at <strong>Start again</strong>). All settings, including the ones without sliders, are listed in <a href="#settings">every setting</a>.</p>
     </section>
 
@@ -320,6 +320,19 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule);
       <p>Ringing is working round a fresh mob, picking up each bubble off the edge and carrying it round, so the cattle learn to follow each other and swirl into a ring before they're walked off. Clancy's sequence: block them up and let every animal have a look at you, turn the heads of anything poking out, then ring. "They'll tell us when they're right": when they ring at a walk and start to slow down, back off and let them settle. In the sim, a rider circling within about 30 m of a group's edge, at walking pace or faster, sets the cattle circulating round the group's centre in the same direction and pulls them in tighter. The swirl builds over a few seconds and carries on for a while after the rider stops.</p>
       <p>The HUD's <strong>Mob</strong> line shows progress: <strong>fresh</strong> while fewer than 20% have settled, <strong>settling</strong> with a percentage, and <strong>settled</strong> above 70%. Once settled, back off to 15–20 m and let the lead string out towards the gate.</p>
       <div class="callout"><span class="t">Why one rider can do it</span><p>In the footage, five to eight riders ring a mob together. With one player, the circling rider's pressure rotates round the mob over time, which is enough to start the mill; holding the side where cattle are leaking does the rest.</p></div>
+          <h3>Ringing trains the mob</h3>
+      <p>Each animal carries a <strong>training</strong> level (0 to 100%). Being rung builds it, and quiet time beside trained cattle passes it on to new ones. Trained cattle follow and hold together harder, are harder to stir up, test the rider far less (under steady pressure, a trained mob barely tests at all), let you a little closer, and when pushed on the edge they <strong>tuck and roll back in</strong> instead of splitting out. The corner shows "trained N%".</p>
+      <h3>Rolling a fast lead</h3>
+      <p>Fresh cattle walk faster, so they end up in the lead. When the mob is walking on (not being rung) and a rider gets out ahead of a fast lead animal's shoulder, it is rolled back down the wing: it steadies, walks slower for a while and drops back into the body of the mob, and each roll takes a little off its pace for good. Over a muster the softer cattle take over the front.</p>
+      <h3>Mothering</h3>
+      <p>A calf more than 25 m from its mother is mismothered: it bawls and gets stirred up, and the corner counts them. The cow walks back for it, but only while the rider isn't pushing her, so stopping to take the pressure off lets the mob mother up. The coach says so when two or more are lost.</p>
+      <h3>Wanting to go somewhere</h3>
+      <ul>
+        <li><strong>Walking mindset:</strong> a mob walking strung out together builds it, and keeps walking with less pressure. Standing loses it. Ringing doesn't build it.</li>
+        <li><strong>Water:</strong> the paddock has a dam. Cattle left alone for a while, or a mob walking on, are drawn to it; they drink at the edge and walk round it, never through.</li>
+        <li><strong>Shade:</strong> cattle left alone long enough drift into the timber and camp there, where they're hard to see.</li>
+        <li><strong>The yard draws them:</strong> once cattle are in the yard, the gate pulls the rest from further out.</li>
+      </ul>
     </section>
 
     <section id="evidence">
@@ -357,7 +370,7 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule);
         <li><strong>Brahman cattle model:</strong> kunyong_Chen on Sketchfab, licensed CC BY 4.0.</li>
         <li><strong>Trail bike model:</strong> "Honda NXR Bros 2003" by andersonfo on Sketchfab, licensed CC BY 4.0.</li>
         <li><strong>Horse model:</strong> WildMesh 3D on Sketchfab, licensed CC BY-NC 4.0 (non-commercial; used for this demo only and to be replaced before release).</li>
-        <li><strong>Ground textures, sky panoramas, the tree</strong> ("Jacaranda Tree") <strong>and the boulder</strong> ("Namaqualand Boulder 04"), both simplified: Poly Haven (CC0).</li>
+        <li><strong>Ground textures, sky panoramas, the tree</strong> ("Jacaranda Tree") <strong>the boulders</strong> ("Namaqualand Boulder 02, 04, 05"), <strong>the fallen log and stump</strong> ("Dead Tree Trunk 02", "Tree Stump 01"), all simplified: Poly Haven (CC0).</li>
         <li><strong>Motorbike engine sound:</strong> "motorbike CRM 250 cc onboard ride pullaway" by martian on Freesound (CC0), a Honda CRM250 trail bike.</li>
       </ul>
     </section>
