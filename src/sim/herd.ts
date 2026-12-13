@@ -118,6 +118,11 @@ export interface Herd {
   millCx: Float32Array;
   millCz: Float32Array;
   millR: Float32Array;
+  /** How far round the group a rider has gone (signed radians); a ring needs more than half a lap. */
+  millSweep: Float32Array;
+  /** How much the rider has turned lately (signed radians, fading): circling turns, riding past doesn't. */
+  riderTurn: number;
+  riderHeading: number;
   neighbours: Int32Array;
   farNeighbours: Int32Array;
 }
@@ -175,6 +180,9 @@ export function createHerd(config: HerdConfig, world: World, seed = 1): Herd {
     millCx: f32(),
     millCz: f32(),
     millR: f32(),
+    millSweep: f32(),
+    riderTurn: 0,
+    riderHeading: NaN,
     wantCalf: new Int16Array(n).fill(-1),
     neighbours: new Int32Array(64),
     farNeighbours: new Int32Array(256),
@@ -512,11 +520,13 @@ function stepOnce(
     let pressX = 0,
       pressZ = 0,
       pMax = 0;
+    let worked = false;
     for (let s = 0; s < sources.length; s++) {
       const src = sources[s];
       const dx = xi - src.x;
       const dz = zi - src.z;
       const d = Math.sqrt(dx * dx + dz * dz);
+      if (d < c.workedDistance) worked = true;
       const R =
         c.flightRadius *
         (1 + temper * c.flightFreshScale) *
@@ -621,6 +631,7 @@ function stepOnce(
       fz,
       dt,
       pMax,
+      worked,
       inThisYard,
       selfMoving,
       ag,
@@ -636,6 +647,8 @@ function stepOnce(
     Dz += habit.dz;
     dr = habit.drive;
     agIn += habit.agitation;
+    // Camped at water or shade: walking neighbours and bumps from behind don't set them off again.
+    if (habit.settled) driveIn = 0;
 
     // --- fences ---
     let fenceX = 0;
@@ -786,7 +799,8 @@ function stepOnce(
       (1 - c.freshDriveHold * temper) *
       (inThisYard ? 3 : 1) *
       // A walking mindset keeps them going without constant pressure.
-      (1 - c.momentumHold * herd.momentum[i]);
+      (1 - c.momentumHold * herd.momentum[i]) *
+      (habit.settled ? 3 : 1);
 
     // --- training: being rung teaches it; quiet trained cattle around it pass it on ---
     if (mill > 0.3 && ag < 0.5)
@@ -938,6 +952,19 @@ function updateMilling(
   const far = herd.farNeighbours;
   const rise = 1 - Math.exp(-c.millRise * dt);
   const fall = 1 - Math.exp(-c.millDecay * dt);
+  // The rider's own turning (first rider): going round a mob means steadily turning one way.
+  const r0 = sources[0];
+  herd.riderTurn *= Math.exp(-dt / 10);
+  if (r0 && Math.hypot(r0.vx, r0.vz) > 0.5) {
+    const h = Math.atan2(r0.vx, r0.vz);
+    if (!Number.isNaN(herd.riderHeading)) {
+      let d = h - herd.riderHeading;
+      if (d > Math.PI) d -= 2 * Math.PI;
+      if (d < -Math.PI) d += 2 * Math.PI;
+      herd.riderTurn += d;
+    }
+    herd.riderHeading = h;
+  }
   for (let i = 0; i < herd.count; i++) {
     let target = 0;
     let sign = herd.millSign[i];
@@ -955,6 +982,8 @@ function updateMilling(
       herd.millCx[i] = cx;
       herd.millCz[i] = cz;
       herd.millR[i] = groupR;
+      let best = 0;
+      let turn = 0;
       for (const s of sources) {
         const rx = s.x - cx;
         const rz = s.z - cz;
@@ -970,11 +999,27 @@ function updateMilling(
         const t =
           Math.min(1, Math.abs(orbit) / 2.5) *
           (1 - Math.max(0, ringDist) / c.millRiderRange);
-        if (t > target) {
-          target = t;
-          sign = Math.sign(orbit);
+        if (t > best) {
+          best = t;
+          turn = orbit / r; // rad/s round the group
         }
       }
+      // Riding past a mob also swings round it for a moment: only a rider who keeps going round
+      // it, turning as they go, sets it ringing.
+      if (best > 0) herd.millSweep[i] += turn * dt;
+      else herd.millSweep[i] *= Math.exp(-dt / 5);
+      const swept = Math.abs(herd.millSweep[i]);
+      // The rider turns the same way they're going round (riding past, they don't turn at all).
+      // (Heading angles run the opposite way round to the orbit's sign, hence the minus.)
+      const turning = -herd.riderTurn * herd.millSweep[i] > 0 ? Math.abs(herd.riderTurn) : 0;
+      const lap =
+        Math.min(1, Math.max(0, (swept - 0.4) / 0.5)) * Math.min(1, Math.max(0, (turning - 0.25) / 0.35));
+      if (best > 0 && lap > 0) {
+        target = best * lap;
+        sign = Math.sign(herd.millSweep[i]);
+      }
+    } else {
+      herd.millSweep[i] = 0;
     }
     const a = herd.millAmt[i];
     herd.millAmt[i] = a + (target - a) * (target > a ? rise : fall);
@@ -983,7 +1028,7 @@ function updateMilling(
 }
 
 /** Output of wantsAndHabits for one animal: extra steering, its drive, and agitation to add. */
-const habit = { dx: 0, dz: 0, drive: 0, agitation: 0 };
+const habit = { dx: 0, dz: 0, drive: 0, agitation: 0, settled: false };
 
 /**
  * The things cattle want on their own, kept out of the main step so it stays small enough for
@@ -1000,6 +1045,8 @@ function wantsAndHabits(
   fz: number,
   dt: number,
   pMax: number,
+  /** A rider is within workedDistance: the mob is being worked, so no wandering off to water or shade. */
+  worked: boolean,
   inThisYard: boolean,
   selfMoving: boolean,
   ag: number,
@@ -1035,31 +1082,35 @@ function wantsAndHabits(
   }
 
   // --- left alone: drift to water, then to shade in the timber ---
-  if (pMax > 0) herd.idle[i] = 0;
+  // Only cattle nobody is working: a mob being handled goes where it's put, straight off the pressure.
+  if (pMax > 0 || worked) herd.idle[i] = 0;
   else herd.idle[i] += dt;
-  if (pMax === 0 && herd.brk.override[i] !== 1 && !inThisYard) {
+  let arrived = false;
+  if (pMax === 0 && !worked && herd.brk.override[i] !== 1 && !inThisYard) {
     const idleFor = herd.idle[i];
     let goX = 0,
       goZ = 0,
       goD = 0,
       pull = 0;
-    // Water first: a walking mob (or idle cattle after a while) heads for a dam in range.
-    if (idleFor > c.shadeDelay * 0.5 || herd.momentum[i] > 0.3) {
+    // Water first: left a while, they head for a dam in range, and stop once they're at it
+    // (aiming for the middle would have them milling round the edge for ever).
+    if (idleFor > c.shadeDelay * 0.5) {
       for (const wa of w.water) {
         const dx = wa.x - xi;
         const dz = wa.z - zi;
         const d = Math.hypot(dx, dz);
-        if (d < c.waterRange && d > wa.radius + 2.5) {
+        if (d < c.waterRange && d > wa.radius + c.arriveDistance) {
           goX = dx;
           goZ = dz;
           goD = d;
           pull = c.waterWeight;
-        }
+        } else if (d <= wa.radius + c.arriveDistance) arrived = true;
       }
     }
     // Left long enough, they go and camp in the shade.
     if (pull === 0 && idleFor > c.shadeDelay && w.trees.length > 0) {
       let best = 60;
+      let arrive = 0;
       for (const t of w.trees) {
         const d = Math.hypot(t.x - xi, t.z - zi);
         if (d < best) {
@@ -1067,9 +1118,12 @@ function wantsAndHabits(
           goX = t.x - xi;
           goZ = t.z - zi;
           goD = d;
+          arrive = t.canopy;
         }
       }
-      if (goD > 0 && goD > 3) pull = c.shadeWeight;
+      // Under the canopy (or crowded at its edge) they've arrived: camp, don't circle the trunk.
+      if (goD > arrive + c.arriveDistance * 0.5) pull = c.shadeWeight;
+      else arrived = true;
     }
     if (pull > 0 && goD > 0) {
       Dx += (goX / goD) * pull;
@@ -1078,14 +1132,17 @@ function wantsAndHabits(
     }
   }
 
-  // --- walking mindset: walking strung with the mob builds it; standing loses it ---
-  if (selfMoving && alW > 0 && ag < 0.4 && herd.millAmt[i] < 0.2) {
+  // --- walking mindset: walking strung with the mob while it's being worked builds it ---
+  // Left alone it fades over a few minutes (quickly once they're at water or shade, or standing),
+  // so a mob never walks round and round on its own.
+  if (worked && selfMoving && alW > 0 && ag < 0.4 && herd.millAmt[i] < 0.2) {
     const am = Math.hypot(alX, alZ) || 1;
     const aligned = (alX * fx + alZ * fz) / am;
     if (aligned > 0.8)
       herd.momentum[i] = Math.min(1, herd.momentum[i] + c.momentumGain * dt);
-  } else if (!selfMoving) {
-    herd.momentum[i] = Math.max(0, herd.momentum[i] - 0.1 * dt);
+  } else {
+    const fade = arrived || !selfMoving ? 0.1 : 0.005;
+    herd.momentum[i] = Math.max(0, herd.momentum[i] - fade * dt);
   }
 
   // --- a rolled lead animal steadies and drops back into the body of the mob ---
@@ -1102,6 +1159,7 @@ function wantsAndHabits(
   habit.dz = Dz;
   habit.drive = dr;
   habit.agitation = agIn;
+  habit.settled = arrived;
 }
 
 /** Calves that have been away from their mothers for a few seconds. */

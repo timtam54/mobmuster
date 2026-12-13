@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { HERD_CONFIG } from "../config";
 import type { Herd, PressureSource } from "../herd";
-import { blockOf, centroid, placedHerd, run } from "./helpers";
+import { stepHerd } from "../herd";
+import { blockOf, centroid, DT, placedHerd, run } from "./helpers";
 
 /** Rider orbiting (cx, cz) at radius r and speed v; dir +1 or -1. */
 function orbiter(cx: number, cz: number, r: number, v: number, dir: number) {
@@ -65,5 +66,30 @@ describe("milling (ringing)", () => {
     run(herd, 40, orbiter(0, 0, 24, 3, 1));
     run(herd, 4);
     expect(spin(herd)).toBeGreaterThan(0.01);
+  });
+});
+
+describe("no ringing without a rider going round them", () => {
+  it("riding straight past a mob doesn't set it ringing", () => {
+    const herd = placedHerd(blockOf(64, 0, 0, 2.4), { millWeight: HERD_CONFIG.millWeight });
+    // A rider trotting past in a straight line, 20 m off the mob's centre.
+    let mostRinging = 0;
+    for (let k = 0; k < 40 / DT; k++) {
+      const t = k * DT;
+      stepHerd(herd, [{ x: -60 + 3 * t, z: 20, vx: 3, vz: 0, pressure: 0.9 }], DT);
+      let n = 0;
+      for (let i = 0; i < herd.count; i++) if (herd.millAmt[i] > 0.2) n++;
+      mostRinging = Math.max(mostRinging, n);
+    }
+    expect(mostRinging).toBe(0);
+  });
+
+  it("a mob nobody is near never rings", () => {
+    const herd = placedHerd(blockOf(64, 0, 0, 2.4), { millWeight: HERD_CONFIG.millWeight });
+    // The rider circles a different spot, 150 m away.
+    run(herd, 60, orbiter(150, 0, 24, 3, 1));
+    let n = 0;
+    for (let i = 0; i < herd.count; i++) if (herd.millAmt[i] > 0.05) n++;
+    expect(n).toBe(0);
   });
 });

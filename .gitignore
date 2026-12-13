@@ -42,3 +42,6 @@ yarn-error.log*
 /public/*.mov
 /public/*.MOV
 /reference/
+
+# raw video tracks (large; re-creatable)
+assets-src/motion/tracks/*.raw.pkl.gz

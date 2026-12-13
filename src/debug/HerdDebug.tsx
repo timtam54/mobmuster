@@ -53,9 +53,28 @@ const TUNABLES: [keyof HerdConfig, number, number, number][] = [
   ["motherReturnWeight", 0, 4, 0.1],
   ["momentumGain", 0, 0.1, 0.005],
   ["momentumHold", 0, 1, 0.05],
+  ["workedDistance", 20, 200, 5],
+  ["arriveDistance", 2, 30, 1],
   ["shadeDelay", 10, 300, 10],
   ["waterWeight", 0, 2, 0.05],
   ["yardDrawBoost", 0, 3, 0.1],
+];
+
+/**
+ * Each behaviour as a switch: off sets its settings to these values, on puts back the defaults.
+ * Handy for finding which habit is causing something odd.
+ */
+const HABITS: { label: string; hint: string; off: Partial<HerdConfig> }[] = [
+  { label: "Ringing", hint: "circling the mob sets it milling", off: { millWeight: 0 } },
+  { label: "Ringing trains them", hint: "rung cattle tuck in and test less", off: { trainRate: 0, trainSpread: 0 } },
+  { label: "Rolling the lead", hint: "a fast lead turned back comes away slower", off: { leadRollDistance: 0 } },
+  { label: "Mothering", hint: "cows go back for lost calves", off: { motherReturnWeight: 0, mismotherAgitation: 0 } },
+  { label: "Walking mindset", hint: "a mob walked on keeps walking", off: { momentumGain: 0 } },
+  { label: "Drift to water", hint: "left alone, they head for the dam", off: { waterWeight: 0 } },
+  { label: "Drift to shade", hint: "left alone, they camp under trees", off: { shadeWeight: 0 } },
+  { label: "Hiding in timber", hint: "a rider behind a tree is out of sight", off: { timberHidePressure: 1 } },
+  { label: "Pull to the yard", hint: "cattle already in draw the rest", off: { yardDrawBoost: 0 } },
+  { label: "Breakaways", hint: "cattle break out of the mob", off: { breakRate: 0 } },
 ];
 
 /** The muster layout being tuned: mob size, timber and yards (same choices as the game's Muster setup). */
@@ -425,6 +444,35 @@ export default function HerdDebug() {
           >
             defaults
           </button>
+        </div>
+        <div className="mb-2 text-stone-400">Habits</div>
+        <div className="mb-3 space-y-1">
+          {HABITS.map((hb) => {
+            const keys = Object.keys(hb.off) as (keyof HerdConfig)[];
+            const on = keys.some((k) => cfg[k] !== hb.off[k]);
+            return (
+              <button
+                key={hb.label}
+                type="button"
+                role="switch"
+                aria-checked={on}
+                title={hb.hint}
+                onClick={() => {
+                  for (const k of keys) (configRef.current[k] as number) = (on ? hb.off[k] : HERD_CONFIG[k]) as number;
+                  forceRender((n) => n + 1);
+                }}
+                className="flex w-full items-center justify-between rounded bg-stone-800 px-2 py-1 text-left hover:bg-stone-700"
+              >
+                <span>
+                  {hb.label}
+                  <span className="block text-[10px] text-stone-500">{hb.hint}</span>
+                </span>
+                <span className={`ml-2 rounded px-1.5 py-0.5 text-[10px] font-semibold ${on ? "bg-amber-500 text-stone-900" : "bg-stone-600 text-stone-300"}`}>
+                  {on ? "ON" : "OFF"}
+                </span>
+              </button>
+            );
+          })}
         </div>
         <div className="mb-2 text-stone-400">Tuning (live)</div>
         {TUNABLES.map(([key, min, max, step]) => (

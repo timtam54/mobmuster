@@ -82,6 +82,32 @@ describe("wanting to go somewhere", () => {
     for (let i = 0; i < herd.count; i++) expect(Math.hypot(herd.x[i] - dam.x, herd.z[i] - dam.z)).toBeGreaterThanOrEqual(dam.radius - 0.01);
   }, 30000);
 
+  it("a mob being worked goes where it's pushed, not off to the dam", () => {
+    const dam = createWorld({ water: true, seed: 4 }).water[0];
+    // A mob 50 m from the dam, walked on from behind for 2 minutes, with and without the dam there.
+    const push = (water: boolean) => {
+      const herd = placedHerd(blockOf(25, dam.x + 50, dam.z, 2.4, 0), { shadeDelay: 10 }, createWorld({ water, seed: 4 }));
+      run(herd, 120, () => {
+        const c = centroid(herd);
+        return [{ x: c.x, z: c.z - 18, vx: 0, vz: 1.1, pressure: 1 }];
+      });
+      return centroid(herd);
+    };
+    const withDam = push(true);
+    const noDam = push(false);
+    expect(Math.hypot(withDam.x - noDam.x, withDam.z - noDam.z)).toBeLessThan(5);
+  }, 30000);
+
+  it("cattle that reach the dam stop there instead of milling round it", () => {
+    const world = createWorld({ water: true, seed: 4 });
+    const dam = world.water[0];
+    const herd = placedHerd(blockOf(25, dam.x + 70, dam.z, 2.4), {}, world);
+    run(herd, 400);
+    let moving = 0;
+    for (let i = 0; i < herd.count; i++) if (herd.speed[i] > 0.6) moving++;
+    expect(moving).toBeLessThan(herd.count * 0.2);
+  }, 30000);
+
   it("a mob that's been walking strung keeps walking after the pressure stops", () => {
     const walkFor = (momentumGain: number) => {
       const herd = placedHerd(

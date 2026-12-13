@@ -134,130 +134,148 @@
   "view": "aerial",
   "measurable": true,
   "flightZone": {
-   "median": 23.18,
+   "median": 28.11,
    "iqr": [
-    21.0,
-    25.35
+    16.88,
+    51.81
    ],
-   "n": 2,
-   "def": "distance to nearest musterer when a standing animal (<0.25 m/s for 2 s) starts moving away (>0.3 m/s, then >0.5 m/s for 1 s), fewer than half its neighbours within 10 m already moving"
+   "n": 7,
+   "def": "distance to nearest musterer when a standing animal (<0.25 m/s for 2 s) starts moving away (>0.3 m/s, then >0.5 m/s for 1 s), fewer than half its neighbours within 10 m already moving",
+   "values": [
+    2.6,
+    28.1,
+    53.4,
+    18.1,
+    50.2,
+    55.0,
+    15.7
+   ]
   },
   "flightZoneAllOnsets": {
-   "median": 33.83,
+   "median": 28.11,
    "iqr": [
-    25.35,
-    42.55
+    13.44,
+    41.07
    ],
-   "n": 4
+   "n": 15,
+   "values": [
+    11.2,
+    8.9,
+    28.2,
+    25.7,
+    29.5,
+    2.6,
+    28.1,
+    53.4,
+    18.1,
+    50.2,
+    55.0,
+    42.0,
+    40.1,
+    15.7,
+    5.9
+   ]
   },
   "moveOffSpeed": {
-   "median": 1.15,
+   "median": 0.66,
    "iqr": [
-    0.42,
-    1.97
+    0.51,
+    0.96
    ],
-   "n": 4,
-   "def": "median speed 1-4 s after each onset (m/s)"
+   "n": 15,
+   "def": "median speed 1-4 s after each onset (m/s)",
+   "values": [
+    1.11,
+    0.46,
+    0.65,
+    0.66,
+    0.69,
+    1.84,
+    0.39,
+    1.21,
+    0.3,
+    0.71,
+    0.8,
+    0.61,
+    2.35,
+    0.56,
+    0.36
+   ]
   },
   "balanceAngle": {
-   "switchAngleFromBehind": 177.5,
-   "switchAngleFromNose": 2.5,
+   "switchAngleFromBehind": 180.0,
+   "switchAngleFromNose": 0.0,
    "ci90FromBehind": [
-    167.5,
+    180.0,
     180.0
    ],
-   "n": 1076,
-   "nTurn": 65,
+   "n": 4572,
+   "nTurn": 101,
    "byAngle": [
     {
      "from": 0,
      "to": 30,
-     "n": 392,
+     "n": 1012,
      "pTurn": 0.01
     },
     {
      "from": 30,
      "to": 60,
-     "n": 272,
-     "pTurn": 0.04
+     "n": 769,
+     "pTurn": 0.02
     },
     {
      "from": 60,
      "to": 90,
-     "n": 157,
-     "pTurn": 0.1
+     "n": 813,
+     "pTurn": 0.03
     },
     {
      "from": 90,
      "to": 120,
-     "n": 133,
-     "pTurn": 0.11
+     "n": 918,
+     "pTurn": 0.03
     },
     {
      "from": 120,
      "to": 150,
-     "n": 94,
-     "pTurn": 0.16
+     "n": 796,
+     "pTurn": 0.02
     },
     {
      "from": 150,
      "to": 180,
-     "n": 28,
-     "pTurn": 0.25
+     "n": 264,
+     "pTurn": 0.05
     }
-   ],
-   "usable": false
+   ]
   },
   "walkSpeed": {
-   "median": 1.07,
+   "median": 1.03,
    "iqr": [
-    0.75,
-    1.48
+    0.72,
+    1.41
    ],
-   "n": 56775,
-   "fracAbove2": 0.16,
-   "def": "speeds (>0.4 m/s) of animals in frames where the median animal moves >0.5 m/s"
+   "n": 57516,
+   "fracAbove2": 0.14,
+   "def": "speeds (>0.4 m/s; magnitude of 2 s mean velocity) of animals in frames where the median animal moves >0.5 m/s"
   },
   "spacing": {
-   "median": 1.41,
+   "median": 1.39,
    "iqr": [
-    1.18,
-    1.71
+    1.17,
+    1.68
    ],
-   "n": 21692,
+   "n": 22420,
    "def": "nearest-neighbour centre distance, frames where the mob is walking (1 sample/s)"
   },
   "breakaways": [
-   {
-    "t": 20.5,
-    "runM": 35.3,
-    "secs": 12.4,
-    "peakSpeed": 5.1,
-    "startNN5": 7.0,
-    "seg": 0
-   },
    {
     "t": 21.9,
     "runM": 30.5,
     "secs": 11.2,
     "peakSpeed": 6.6,
-    "startNN5": 4.7,
-    "seg": 0
-   },
-   {
-    "t": 18.0,
-    "runM": 30.2,
-    "secs": 13.3,
-    "peakSpeed": 4.8,
-    "startNN5": 4.3,
-    "seg": 0
-   },
-   {
-    "t": 20.8,
-    "runM": 15.4,
-    "secs": 5.8,
-    "peakSpeed": 2.6,
-    "startNN5": 7.6,
+    "startNN5": 7.5,
     "seg": 0
    },
    {
@@ -267,14 +285,6 @@
     "peakSpeed": 4.4,
     "startNN5": 2.3,
     "seg": 0
-   },
-   {
-    "t": 31.5,
-    "runM": 17.0,
-    "secs": 4.9,
-    "peakSpeed": 6.5,
-    "startNN5": 2.2,
-    "seg": 0
    }
   ],
   "metresPerPixel": 0.0998,
@@ -283,15 +293,27 @@
     "seg": 0,
     "t0": 0.0,
     "dur": 59.8,
-    "animalTracks": 10234,
-    "musterers": 5,
+    "animalTracks": 9939,
+    "musterers": 40,
     "mppMid": 0.0998,
     "scale": "manual: body 21.0px at y=330.0, 27.0px at y=600.0 -> pitch 45 deg below horizon (vfov 46.0), body 2.2 m"
    }
   ],
-  "nOnsetsRaw": 14,
+  "nOnsetsRaw": 27,
   "reason": "drone hovering/slow drift (homography-compensated), ~550 head on open ground, 4-5 riders visible; analysed first 60 s at 4 fps",
-  "notes": "Scale from manual body-length calibration (21 px at row 330, 27 px at row 600 of the reference frame; 2.2 m assumed, these look like young cattle so true distances/speeds may be ~10-15% smaller). Cattle found by colour-contrast blobs; dense-mob blobs split by k-means, which over-splits (about 600-700 points for ~550 head), so spacing is biased LOW and individual tracks in the mob are fragmented (10k track pieces). Riders found by tiled YOLOv8s only intermittently (5 short tracks), so flight-zone onsets (n=2) and balance samples are few/weak. Balance: P(turn away within 2 s) rises smoothly from 1% (rider behind) to 25% (rider ahead), no sharp switch; the logistic fit runs to the boundary and should not be used. Breakaways are automatic detections (fast radial runs from the mob edge), not visually verified; some are the lead walking off under pressure rather than true breaks."
+  "notes": "Scale from manual body-length calibration (21 px at row 330, 27 px at row 600 of the reference frame; 2.2 m assumed, these look like young cattle so true distances/speeds may be ~10-15% smaller). Cattle found by colour-contrast blobs; dense-mob blobs split by k-means, which over-splits (about 600-700 points for ~550 head), so spacing is biased LOW and individual tracks in the mob are fragmented (10k track pieces). Riders found by tiled YOLOv8s only intermittently (5 short tracks), so flight-zone onsets (n=2) and balance samples are few/weak. Balance: P(turn away within 2 s) rises smoothly from 1% (rider behind) to 25% (rider ahead), no sharp switch; the logistic fit runs to the boundary and should not be used. Breakaways are automatic detections (fast radial runs from the mob edge), not visually verified; some are the lead walking off under pressure rather than true breaks.",
+  "refine": [
+   {
+    "animalTracksIn": 10234,
+    "droppedStaticLong": 26,
+    "droppedStaticCell": 269,
+    "staticCells": 29,
+    "riderTracksYolo": 5,
+    "riderTracksSeeded": 35,
+    "riderTracksIsolated": 0
+   }
+  ],
+  "framesWithMusterer": 257
  },
  "weaner_breaking": {
   "source": "vidrec",
@@ -308,5 +330,1086 @@
   "measurable": false,
   "view": "aerial",
   "reason": "high-altitude oblique shot, picture-in-picture letterbox with warped borders; cattle ~10 px long and termite mounds/trees/grass clumps give as many blobs as cattle; no rider in view. Test run speeds were nonsense (20-30 m/s), discarded."
+ },
+ "ringing_at_a_walk": {
+  "source": "vidrec",
+  "slug": "ringing_at_a_walk",
+  "title": "Ringing at a walk",
+  "view": "aerial",
+  "measurable": true,
+  "flightZone": {
+   "median": 22.14,
+   "iqr": [
+    16.29,
+    24.62
+   ],
+   "n": 16,
+   "def": "distance to nearest musterer when a standing animal (<0.25 m/s for 2 s) starts moving away (>0.3 m/s, then >0.5 m/s for 1 s), fewer than half its neighbours within 10 m already moving",
+   "values": [
+    29.8,
+    2.3,
+    28.6,
+    8.1,
+    5.7,
+    22.2,
+    24.5,
+    23.6,
+    17.8,
+    20.1,
+    20.2,
+    24.0,
+    25.0,
+    22.1,
+    11.7,
+    46.9
+   ]
+  },
+  "flightZoneAllOnsets": {
+   "median": 17.81,
+   "iqr": [
+    8.06,
+    23.6
+   ],
+   "n": 25,
+   "values": [
+    29.8,
+    2.3,
+    28.6,
+    4.1,
+    8.1,
+    13.4,
+    5.7,
+    22.2,
+    24.5,
+    3.9,
+    23.6,
+    8.8,
+    21.1,
+    7.5,
+    17.8,
+    12.5,
+    17.8,
+    20.1,
+    20.2,
+    24.0,
+    25.0,
+    22.1,
+    11.7,
+    7.0,
+    46.9
+   ]
+  },
+  "moveOffSpeed": {
+   "median": 0.84,
+   "iqr": [
+    0.61,
+    1.1
+   ],
+   "n": 25,
+   "def": "median speed 1-4 s after each onset (m/s)",
+   "values": [
+    0.87,
+    0.84,
+    1.31,
+    1.0,
+    0.75,
+    1.14,
+    1.04,
+    1.1,
+    1.92,
+    0.22,
+    0.61,
+    0.76,
+    0.99,
+    0.75,
+    0.65,
+    0.79,
+    0.05,
+    0.11,
+    0.24,
+    2.15,
+    1.85,
+    1.53,
+    0.4,
+    0.04,
+    1.04
+   ]
+  },
+  "balanceAngle": {
+   "switchAngleFromBehind": 180.0,
+   "switchAngleFromNose": 0.0,
+   "ci90FromBehind": [
+    180.0,
+    180.0
+   ],
+   "n": 2870,
+   "nTurn": 151,
+   "byAngle": [
+    {
+     "from": 0,
+     "to": 30,
+     "n": 1008,
+     "pTurn": 0.02
+    },
+    {
+     "from": 30,
+     "to": 60,
+     "n": 394,
+     "pTurn": 0.05
+    },
+    {
+     "from": 60,
+     "to": 90,
+     "n": 193,
+     "pTurn": 0.07
+    },
+    {
+     "from": 90,
+     "to": 120,
+     "n": 232,
+     "pTurn": 0.12
+    },
+    {
+     "from": 120,
+     "to": 150,
+     "n": 419,
+     "pTurn": 0.09
+    },
+    {
+     "from": 150,
+     "to": 180,
+     "n": 624,
+     "pTurn": 0.06
+    }
+   ]
+  },
+  "walkSpeed": {
+   "median": 1.12,
+   "iqr": [
+    0.67,
+    1.96
+   ],
+   "n": 2049,
+   "fracAbove2": 0.24,
+   "def": "speeds (>0.4 m/s; magnitude of 2 s mean velocity) of animals in frames where the median animal moves >0.5 m/s"
+  },
+  "spacing": {
+   "median": 1.03,
+   "iqr": [
+    0.89,
+    1.21
+   ],
+   "n": 545,
+   "def": "nearest-neighbour centre distance, frames where the mob is walking (1 sample/s)"
+  },
+  "milling": {
+   "secondsMilling": 67,
+   "ringRadius90": {
+    "median": 29.29,
+    "iqr": [
+     27.56,
+     32.12
+    ],
+    "n": 67
+   },
+   "ringRadius50": {
+    "median": 16.97,
+    "iqr": [
+     16.05,
+     18.16
+    ],
+    "n": 67
+   },
+   "innerRadius10": {
+    "median": 9.87,
+    "iqr": [
+     8.67,
+     11.07
+    ],
+    "n": 67
+   },
+   "omegaRadPerS": {
+    "median": 0.04,
+    "iqr": [
+     0.03,
+     0.04
+    ],
+    "n": 67
+   },
+   "tangentialSpeed": {
+    "median": 0.57,
+    "iqr": [
+     0.53,
+     0.6
+    ],
+    "n": 67
+   },
+   "periodS": {
+    "median": 171.6,
+    "iqr": [
+     157.16,
+     191.16
+    ],
+    "n": 67
+   },
+   "coherence": {
+    "median": 0.95,
+    "iqr": [
+     0.91,
+     0.97
+    ],
+    "n": 67
+   },
+   "def": "frames (1/s) where >=70% of moving animals circulate the same way about a least-squares rotation centre inside the mob; R90/R50/R10 = animal distance percentiles from that centre; omega = median tangential speed / radius"
+  },
+  "refine": [
+   {
+    "animalTracksIn": 27007,
+    "droppedStaticLong": 123,
+    "droppedStaticCell": 14567,
+    "staticCells": 529,
+    "riderTracksYolo": 11,
+    "riderTracksSeeded": 68,
+    "riderTracksIsolated": 0
+   }
+  ],
+  "metresPerPixel": 0.0693,
+  "segments": [
+   {
+    "seg": 0,
+    "t0": 0.0,
+    "dur": 79.8,
+    "animalTracks": 12317,
+    "musterers": 79,
+    "mppMid": 0.0693,
+    "scale": "manual: body 27.0px at y=240.0, 27.0px at y=575.0 -> pitch 90 deg below horizon (vfov 46.0), body 1.9 m"
+   }
+  ],
+  "nOnsetsRaw": 115,
+  "framesWithMusterer": 340,
+  "notes": "Weaners (and some cows) rung at a walk around a tree, near top-down drone (body ~27 px at both rows -> pitch ~90 deg), low sun with long shadows. Body length 1.9 m assumed (weaners). Static clutter filter removed 14.6k track pieces (trees, wheel ruts). Riders: 11 YOLO tracks + 68 YOLO-seeded blob tracks; the plot shows riders circling the ring. Some seeded tracks are cattle at the mob edge next to a rider."
+ },
+ "ringing_large_mob": {
+  "source": "vidrec",
+  "slug": "ringing_large_mob",
+  "title": "Ringing large mob",
+  "view": "aerial",
+  "measurable": true,
+  "flightZone": {
+   "median": 27.21,
+   "iqr": [
+    22.98,
+    32.23
+   ],
+   "n": 25,
+   "def": "distance to nearest musterer when a standing animal (<0.25 m/s for 2 s) starts moving away (>0.3 m/s, then >0.5 m/s for 1 s), fewer than half its neighbours within 10 m already moving",
+   "values": [
+    23.0,
+    39.6,
+    27.2,
+    29.2,
+    46.2,
+    32.2,
+    28.1,
+    24.5,
+    46.6,
+    23.1,
+    24.7,
+    23.8,
+    10.5,
+    21.6,
+    30.5,
+    26.7,
+    29.8,
+    28.7,
+    47.9,
+    47.8,
+    45.6,
+    13.6,
+    13.2,
+    20.9,
+    6.5
+   ]
+  },
+  "flightZoneAllOnsets": {
+   "median": 29.0,
+   "iqr": [
+    23.48,
+    44.94
+   ],
+   "n": 38,
+   "values": [
+    23.0,
+    53.6,
+    39.6,
+    65.8,
+    46.9,
+    27.2,
+    29.2,
+    46.2,
+    29.2,
+    32.2,
+    28.1,
+    24.5,
+    46.6,
+    23.1,
+    28.8,
+    24.7,
+    23.8,
+    10.5,
+    45.0,
+    21.6,
+    30.5,
+    26.7,
+    23.4,
+    29.8,
+    28.7,
+    47.9,
+    47.8,
+    45.6,
+    13.6,
+    33.4,
+    31.7,
+    44.9,
+    13.2,
+    46.1,
+    24.2,
+    20.9,
+    12.1,
+    6.5
+   ]
+  },
+  "moveOffSpeed": {
+   "median": 0.98,
+   "iqr": [
+    0.53,
+    1.47
+   ],
+   "n": 38,
+   "def": "median speed 1-4 s after each onset (m/s)",
+   "values": [
+    0.39,
+    0.81,
+    1.61,
+    1.16,
+    1.25,
+    0.5,
+    0.35,
+    1.5,
+    1.69,
+    1.47,
+    0.67,
+    1.28,
+    0.51,
+    1.54,
+    1.26,
+    0.49,
+    2.07,
+    0.27,
+    0.41,
+    2.05,
+    0.5,
+    1.24,
+    1.47,
+    0.78,
+    4.11,
+    0.45,
+    1.84,
+    2.01,
+    1.28,
+    0.66,
+    1.28,
+    0.65,
+    0.59,
+    0.67,
+    0.69,
+    1.05,
+    0.38,
+    0.9
+   ]
+  },
+  "balanceAngle": {
+   "switchAngleFromBehind": 180.0,
+   "switchAngleFromNose": 0.0,
+   "ci90FromBehind": [
+    180.0,
+    180.0
+   ],
+   "n": 2061,
+   "nTurn": 129,
+   "byAngle": [
+    {
+     "from": 0,
+     "to": 30,
+     "n": 485,
+     "pTurn": 0.09
+    },
+    {
+     "from": 30,
+     "to": 60,
+     "n": 442,
+     "pTurn": 0.06
+    },
+    {
+     "from": 60,
+     "to": 90,
+     "n": 250,
+     "pTurn": 0.08
+    },
+    {
+     "from": 90,
+     "to": 120,
+     "n": 217,
+     "pTurn": 0.08
+    },
+    {
+     "from": 120,
+     "to": 150,
+     "n": 297,
+     "pTurn": 0.04
+    },
+    {
+     "from": 150,
+     "to": 180,
+     "n": 370,
+     "pTurn": 0.04
+    }
+   ]
+  },
+  "walkSpeed": {
+   "median": 1.61,
+   "iqr": [
+    0.9,
+    2.69
+   ],
+   "n": 7619,
+   "fracAbove2": 0.396,
+   "def": "speeds (>0.4 m/s; magnitude of 2 s mean velocity) of animals in frames where the median animal moves >0.5 m/s"
+  },
+  "spacing": {
+   "median": 1.6,
+   "iqr": [
+    1.32,
+    2.02
+   ],
+   "n": 3129,
+   "def": "nearest-neighbour centre distance, frames where the mob is walking (1 sample/s)"
+  },
+  "milling": {
+   "secondsMilling": 79,
+   "ringRadius90": {
+    "median": 63.46,
+    "iqr": [
+     58.55,
+     69.25
+    ],
+    "n": 79
+   },
+   "ringRadius50": {
+    "median": 33.96,
+    "iqr": [
+     31.2,
+     37.51
+    ],
+    "n": 79
+   },
+   "innerRadius10": {
+    "median": 14.72,
+    "iqr": [
+     13.53,
+     15.84
+    ],
+    "n": 79
+   },
+   "omegaRadPerS": {
+    "median": 0.02,
+    "iqr": [
+     0.01,
+     0.02
+    ],
+    "n": 79
+   },
+   "tangentialSpeed": {
+    "median": 0.53,
+    "iqr": [
+     0.5,
+     0.56
+    ],
+    "n": 79
+   },
+   "periodS": {
+    "median": 375.87,
+    "iqr": [
+     327.53,
+     444.84
+    ],
+    "n": 79
+   },
+   "coherence": {
+    "median": 0.93,
+    "iqr": [
+     0.87,
+     0.96
+    ],
+    "n": 79
+   },
+   "def": "frames (1/s) where >=70% of moving animals circulate the same way about a least-squares rotation centre inside the mob; R90/R50/R10 = animal distance percentiles from that centre; omega = median tangential speed / radius"
+  },
+  "refine": [
+   {
+    "animalTracksIn": 33347,
+    "droppedStaticLong": 165,
+    "droppedStaticCell": 2343,
+    "staticCells": 247,
+    "riderTracksYolo": 1,
+    "riderTracksSeeded": 19,
+    "riderTracksIsolated": 0
+   }
+  ],
+  "metresPerPixel": 0.1083,
+  "segments": [
+   {
+    "seg": 0,
+    "t0": 0.0,
+    "dur": 89.9,
+    "animalTracks": 30839,
+    "musterers": 20,
+    "mppMid": 0.1083,
+    "scale": "manual: body 16.0px at y=190.0, 23.0px at y=610.0 -> pitch 51 deg below horizon (vfov 46.0), body 2.2 m"
+   }
+  ],
+  "nOnsetsRaw": 91,
+  "framesWithMusterer": 374,
+  "walkSpeedUnreliable": "animals only ~16-23 px long and densely packed: per-animal flow speeds are noise-dominated (40% of samples >2 m/s while the milling ring's median tangential speed is 0.53 m/s); excluded from the pooled walk speed",
+  "notes": "~700 cows with calves rung on open ground by riders (mostly on bikes, tiny from this altitude). Drone at moderate oblique (pitch ~51 deg from the manual calibration 16 px body at row 190, 23 px at row 610; read off blurry crops, +/-20%). Riders: YOLO found very few (1 linked track); 19 YOLO-seeded blob tracks. Milling measured robustly (79 of 90 s). Flight-zone onsets rely on sparse rider tracks, so the nearest *detected* rider may not be the true nearest (biases distances up)."
+ },
+ "mothering_tale_97": {
+  "source": "vidrec",
+  "slug": "mothering_tale_97",
+  "title": "Mothering tale",
+  "view": "aerial",
+  "measurable": true,
+  "flightZone": {
+   "median": 10.51,
+   "iqr": [
+    6.61,
+    13.54
+   ],
+   "n": 4,
+   "def": "distance to nearest musterer when a standing animal (<0.25 m/s for 2 s) starts moving away (>0.3 m/s, then >0.5 m/s for 1 s), fewer than half its neighbours within 10 m already moving",
+   "values": [
+    8.2,
+    1.9,
+    15.7,
+    12.8
+   ]
+  },
+  "flightZoneAllOnsets": {
+   "median": 7.2,
+   "iqr": [
+    6.57,
+    10.51
+   ],
+   "n": 7,
+   "values": [
+    8.2,
+    1.9,
+    7.2,
+    15.7,
+    12.8,
+    6.4,
+    6.7
+   ]
+  },
+  "moveOffSpeed": {
+   "median": 1.08,
+   "iqr": [
+    0.82,
+    1.1
+   ],
+   "n": 7,
+   "def": "median speed 1-4 s after each onset (m/s)",
+   "values": [
+    1.31,
+    0.86,
+    1.09,
+    0.78,
+    0.36,
+    1.11,
+    1.08
+   ]
+  },
+  "balanceAngle": {
+   "switchAngleFromBehind": 180.0,
+   "switchAngleFromNose": 0.0,
+   "ci90FromBehind": [
+    180.0,
+    180.0
+   ],
+   "n": 2864,
+   "nTurn": 28,
+   "byAngle": [
+    {
+     "from": 0,
+     "to": 30,
+     "n": 751,
+     "pTurn": 0.01
+    },
+    {
+     "from": 30,
+     "to": 60,
+     "n": 546,
+     "pTurn": 0.01
+    },
+    {
+     "from": 60,
+     "to": 90,
+     "n": 391,
+     "pTurn": 0.01
+    },
+    {
+     "from": 90,
+     "to": 120,
+     "n": 370,
+     "pTurn": 0.01
+    },
+    {
+     "from": 120,
+     "to": 150,
+     "n": 378,
+     "pTurn": 0.01
+    },
+    {
+     "from": 150,
+     "to": 180,
+     "n": 428,
+     "pTurn": 0.01
+    }
+   ]
+  },
+  "breakaways": [
+   {
+    "t": 62.9,
+    "runM": 19.1,
+    "secs": 7.2,
+    "peakSpeed": 2.3,
+    "startNN5": 5.8,
+    "seg": 0
+   }
+  ],
+  "refine": [
+   {
+    "animalTracksIn": 10735,
+    "droppedStaticLong": 165,
+    "droppedStaticCell": 3461,
+    "staticCells": 375,
+    "riderTracksYolo": 9,
+    "riderTracksSeeded": 34,
+    "riderTracksIsolated": 0
+   }
+  ],
+  "metresPerPixel": 0.0572,
+  "segments": [
+   {
+    "seg": 0,
+    "t0": 40.0,
+    "dur": 39.9,
+    "animalTracks": 7109,
+    "musterers": 43,
+    "mppMid": 0.0572,
+    "scale": "manual: body 32.0px at y=280.0, 52.0px at y=765.0 -> pitch 40 deg below horizon (vfov 46.0), body 2.2 m"
+   }
+  ],
+  "nOnsetsRaw": 11,
+  "framesWithMusterer": 170,
+  "notes": "Cows and calves walking slowly strung out along a track, riders (horse) following and flanking. Drone tracks the mob (homography compensated). Only 40-80 s used: the full 0-82 s run included near-horizon shots that the cut detector missed (walk speed came out 8.7 m/s) and was discarded. Scale read at 47 s (cow ~32 px at row 280, horse ~60 px at row 765 scaled to a 2.2 m cow), pitch ~40 deg, +/-20%. The mob is so slow that the median animal rarely exceeds 0.5 m/s, so no walk-speed or spacing frames qualified."
+ },
+ "pooled": {
+  "clips": [
+   "breaking_in_a_lead",
+   "ringing_at_a_walk",
+   "ringing_large_mob",
+   "mothering_tale_97"
+  ],
+  "perClip": {
+   "breaking_in_a_lead": {
+    "walkSpeed": {
+     "median": 1.02,
+     "iqr": [
+      0.72,
+      1.41
+     ],
+     "n": 3000
+    },
+    "nnWalk": {
+     "median": 1.39,
+     "iqr": [
+      1.17,
+      1.67
+     ],
+     "n": 3000
+    },
+    "flightZone": {
+     "median": 28.11,
+     "iqr": [
+      16.88,
+      51.81
+     ],
+     "n": 7
+    },
+    "flightZoneAllOnsets": {
+     "median": 28.11,
+     "iqr": [
+      13.44,
+      41.07
+     ],
+     "n": 15
+    },
+    "moveOffSpeed": {
+     "median": 0.66,
+     "iqr": [
+      0.51,
+      0.96
+     ],
+     "n": 15
+    },
+    "breakawayRun": {
+     "median": 24.55,
+     "iqr": [
+      21.57,
+      27.54
+     ],
+     "n": 2
+    },
+    "balanceSamples": 4986,
+    "mpp": 0.0998
+   },
+   "ringing_at_a_walk": {
+    "walkSpeed": {
+     "median": 1.12,
+     "iqr": [
+      0.67,
+      1.96
+     ],
+     "n": 2049
+    },
+    "nnWalk": {
+     "median": 1.03,
+     "iqr": [
+      0.89,
+      1.21
+     ],
+     "n": 545
+    },
+    "flightZone": {
+     "median": 22.14,
+     "iqr": [
+      16.29,
+      24.62
+     ],
+     "n": 16
+    },
+    "flightZoneAllOnsets": {
+     "median": 17.81,
+     "iqr": [
+      8.06,
+      23.6
+     ],
+     "n": 25
+    },
+    "moveOffSpeed": {
+     "median": 0.84,
+     "iqr": [
+      0.61,
+      1.1
+     ],
+     "n": 25
+    },
+    "breakawayRun": null,
+    "balanceSamples": 3629,
+    "milling": {
+     "seconds": 67,
+     "R90": {
+      "median": 29.29,
+      "iqr": [
+       27.56,
+       32.12
+      ],
+      "n": 67
+     },
+     "omega": {
+      "median": 0.04,
+      "iqr": [
+       0.03,
+       0.04
+      ],
+      "n": 67
+     },
+     "vt": {
+      "median": 0.57,
+      "iqr": [
+       0.53,
+       0.6
+      ],
+      "n": 67
+     }
+    },
+    "mpp": 0.0693
+   },
+   "ringing_large_mob": {
+    "walkSpeed": {
+     "median": 1.61,
+     "iqr": [
+      0.91,
+      2.66
+     ],
+     "n": 3000,
+     "excluded": "animals only ~16-23 px long and densely packed: per-animal flow speeds are noise-dominated (40% of samples >2 m/s while the milling ring's median tangential speed is 0.53 m/s); excluded from the pooled walk speed"
+    },
+    "nnWalk": {
+     "median": 1.59,
+     "iqr": [
+      1.31,
+      2.02
+     ],
+     "n": 3000
+    },
+    "flightZone": {
+     "median": 27.21,
+     "iqr": [
+      22.98,
+      32.23
+     ],
+     "n": 25
+    },
+    "flightZoneAllOnsets": {
+     "median": 29.0,
+     "iqr": [
+      23.48,
+      44.94
+     ],
+     "n": 38
+    },
+    "moveOffSpeed": {
+     "median": 0.98,
+     "iqr": [
+      0.53,
+      1.47
+     ],
+     "n": 38
+    },
+    "breakawayRun": null,
+    "balanceSamples": 2508,
+    "milling": {
+     "seconds": 79,
+     "R90": {
+      "median": 63.46,
+      "iqr": [
+       58.55,
+       69.25
+      ],
+      "n": 79
+     },
+     "omega": {
+      "median": 0.02,
+      "iqr": [
+       0.01,
+       0.02
+      ],
+      "n": 79
+     },
+     "vt": {
+      "median": 0.53,
+      "iqr": [
+       0.5,
+       0.56
+      ],
+      "n": 79
+     }
+    },
+    "mpp": 0.1083
+   },
+   "mothering_tale_97": {
+    "flightZone": {
+     "median": 10.51,
+     "iqr": [
+      6.61,
+      13.54
+     ],
+     "n": 4
+    },
+    "flightZoneAllOnsets": {
+     "median": 7.2,
+     "iqr": [
+      6.57,
+      10.51
+     ],
+     "n": 7
+    },
+    "moveOffSpeed": {
+     "median": 1.08,
+     "iqr": [
+      0.82,
+      1.1
+     ],
+     "n": 7
+    },
+    "breakawayRun": {
+     "median": 19.06,
+     "iqr": [
+      19.06,
+      19.06
+     ],
+     "n": 1
+    },
+    "balanceSamples": 3164,
+    "mpp": 0.0572
+   }
+  },
+  "pooled": {
+   "walkSpeed": {
+    "median": 1.04,
+    "iqr": [
+     0.69,
+     1.66
+    ],
+    "n": 2000,
+    "fracAbove2": 0.186,
+    "clipMedians": {
+     "breaking_in_a_lead": 1.02,
+     "ringing_at_a_walk": 1.12,
+     "ringing_large_mob": 1.61
+    }
+   },
+   "nnWalk": {
+    "median": 1.31,
+    "iqr": [
+     1.05,
+     1.7
+    ],
+    "n": 3000,
+    "fracAbove2": null,
+    "clipMedians": {
+     "breaking_in_a_lead": 1.39,
+     "ringing_at_a_walk": 1.03,
+     "ringing_large_mob": 1.59
+    }
+   },
+   "flightZoneFirstMovers": {
+    "median": 23.91,
+    "iqr": [
+     15.69,
+     29.8
+    ],
+    "n": 52
+   },
+   "flightZoneAllOnsets": {
+    "median": 23.84,
+    "iqr": [
+     12.49,
+     30.5
+    ],
+    "n": 85
+   },
+   "moveOffSpeed": {
+    "median": 0.81,
+    "iqr": [
+     0.56,
+     1.28
+    ],
+    "n": 85
+   },
+   "breakawayRun": {
+    "median": 19.06,
+    "iqr": [
+     18.82,
+     24.8
+    ],
+    "n": 3
+   },
+   "balance": {
+    "switchAngleFromBehind": 180.0,
+    "switchAngleFromNose": 0.0,
+    "ci90FromBehind": [
+     180.0,
+     180.0
+    ],
+    "n": 12362,
+    "nTurn": 408,
+    "byAngle": [
+     {
+      "from": 0,
+      "to": 30,
+      "n": 3252,
+      "pTurn": 0.02
+     },
+     {
+      "from": 30,
+      "to": 60,
+      "n": 2149,
+      "pTurn": 0.03
+     },
+     {
+      "from": 60,
+      "to": 90,
+      "n": 1649,
+      "pTurn": 0.04
+     },
+     {
+      "from": 90,
+      "to": 120,
+      "n": 1733,
+      "pTurn": 0.04
+     },
+     {
+      "from": 120,
+      "to": 150,
+      "n": 1889,
+      "pTurn": 0.04
+     },
+     {
+      "from": 150,
+      "to": 180,
+      "n": 1689,
+      "pTurn": 0.04
+     }
+    ]
+   },
+   "milling": {
+    "R90": {
+     "median": 56.47,
+     "iqr": [
+      30.01,
+      64.61
+     ],
+     "n": 146
+    },
+    "omega": {
+     "median": 0.02,
+     "iqr": [
+      0.02,
+      0.04
+     ],
+     "n": 146
+    },
+    "vt": {
+     "median": 0.55,
+     "iqr": [
+      0.51,
+      0.59
+     ],
+     "n": 146
+    },
+    "periodS": {
+     "median": 276.23,
+     "iqr": [
+      172.97,
+      381.26
+     ],
+     "n": 146
+    }
+   }
+  },
+  "note": "walkSpeed/nnWalk: equal weight per clip (1000 resampled values each); event quantities pooled as all events. See README for detection-quality caveats."
  }
 }

@@ -226,6 +226,10 @@ export interface HerdConfig {
   momentumGain: number;
   /** At full walking mindset, drive fades this much more slowly (0.8 = five times slower). */
   momentumHold: number;
+  /** A rider closer than this, m, means the mob is being worked: no drifting off to water or shade. */
+  workedDistance: number;
+  /** Within this of the dam's edge or a tree's canopy, m, they've arrived and stop walking to it. */
+  arriveDistance: number;
   /** Seconds left alone before idle cattle drift to shade in the timber. */
   shadeDelay: number;
   /** Pull of nearby timber on idle cattle. */
@@ -363,6 +367,8 @@ export const HERD_CONFIG: HerdConfig = {
   mismotherAgitation: 0.04,
   momentumGain: 0.03,
   momentumHold: 0.8,
+  workedDistance: 70,
+  arriveDistance: 10,
   shadeDelay: 90,
   shadeWeight: 0.5,
   waterWeight: 0.45,
