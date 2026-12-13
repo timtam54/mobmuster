@@ -1,5 +1,5 @@
-// Builds static/guide.html (the in-app Guide, also published as the shared field guide)
-// from docs/guide/template.html, filling {{CFG}} with every setting in src/sim/config.ts.
+// Builds each page's help popup (static/*-guide.html and the game's static/guide.html) from
+// docs/guide/*template.html, filling {{CFG}} with every setting in src/sim/config.ts.
 // Run: npm run guide
 import fs from "node:fs";
 
@@ -55,8 +55,20 @@ html += "</tbody></table></div>\n";
 const missing = rows.filter((r) => !r.doc).map((r) => r.key);
 if (missing.length) console.warn("Settings with no description (add to docs/guide/setting-notes.json):", missing.join(", "));
 
-const page = fs.readFileSync("docs/guide/template.html", "utf8").replace("{{CFG}}", html).replace("{{COUNT}}", String(rows.length));
-// A full standalone page (the template is the body content of the published artifact).
-const full = page.startsWith("<!doctype") ? page : `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n</head>\n<body>\n${page}\n</body>\n</html>\n`;
-fs.writeFileSync("static/guide.html", full);
-console.log(`static/guide.html written: ${rows.length} settings`);
+// A full standalone page (the templates are the body content).
+const wrap = (page) =>
+  page.startsWith("<!doctype")
+    ? page
+    : `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n</head>\n<body>\n${page}\n</body>\n</html>\n`;
+// Each page's help (its "?" button): built from docs/guide/<name>-template.html.
+const PAGES = [
+  ["template", "guide"], // the game's Help
+  ["herd-template", "herd-guide"], // Herd settings
+  ["videos-template", "videos-guide"], // Modelling Cattle from Videos
+  ["cattle-template", "cattle-guide"], // the cattle lab
+];
+for (const [src, out] of PAGES) {
+  const page = fs.readFileSync(`docs/guide/${src}.html`, "utf8").replace("{{CFG}}", html).replace("{{COUNT}}", String(rows.length));
+  fs.writeFileSync(`static/${out}.html`, wrap(page));
+}
+console.log(`static/{${PAGES.map((p) => p[1]).join(",")}}.html written: ${rows.length} settings`);

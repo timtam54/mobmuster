@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { GuidePopup } from "@/src/game/GuidePopup";
 
 /**
  * Clancy's video library: every training video, beside his point, his own
@@ -85,6 +86,7 @@ const COVERAGE: Record<string, { label: string; className: string }> = {
 };
 
 export default function VideoLibrary() {
+  const [helpOpen, setHelpOpen] = useState(false);
   const [videos, setVideos] = useState<Video[] | null>(null);
   const [notes, setNotes] = useState<Map<string, NoteSummary>>(new Map());
   const [error, setError] = useState<string | null>(null);
@@ -184,7 +186,15 @@ export default function VideoLibrary() {
         </a>
         <h1 className="text-lg font-semibold">Modelling Cattle from Videos</h1>
         <span className="hidden text-sm text-stone-400 sm:inline">Clancy's training videos, and how the game's cattle use them</span>
+        <button
+          type="button"
+          onClick={() => setHelpOpen(true)}
+          className="ml-auto rounded-full bg-stone-700 px-3 py-1.5 text-sm font-semibold hover:bg-stone-600"
+        >
+          ? What the footage showed
+        </button>
       </header>
+      {helpOpen && <GuidePopup page="/videos-guide.html" title="What the footage showed" onClose={() => setHelpOpen(false)} />}
 
       <div className="mx-auto flex max-w-7xl flex-col gap-6 p-4 lg:flex-row">
         {/* The chosen video and its notes */}

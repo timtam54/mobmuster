@@ -25,7 +25,7 @@ export function NoWebGL() {
           </a>
           ) and the{" "}
           <a href="/guide.html" className="font-semibold text-amber-300 hover:underline">
-            Help &amp; guide
+            Help
           </a>{" "}
           still work without 3D.
         </p>

@@ -8,6 +8,7 @@ import { measureHerd, type HerdMetrics } from "@/src/sim/metrics";
 import { createWorld, hasObstacles, moveWithFences, pushOutOfObstacles, type Rocks, type Timber, type World } from "@/src/sim/world";
 import { loadTuning, saveTuning } from "@/src/game/tuning";
 import { loadSetup, MOB_SIZE_MAX, saveSetup } from "@/src/game/setup";
+import { GuidePopup } from "@/src/game/GuidePopup";
 
 type ColourMode = "coat" | "state" | "agitation";
 
@@ -131,6 +132,7 @@ export default function HerdDebug() {
   const [opts, setOpts] = useState(optsRef.current);
   const [, forceRender] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
 
   const updateOpts = useCallback((patch: Partial<typeof opts>) => {
     optsRef.current = { ...optsRef.current, ...patch };
@@ -339,11 +341,25 @@ export default function HerdDebug() {
         <a href="/" className="mb-3 block rounded bg-amber-500 px-2 py-1.5 text-center font-bold text-black hover:bg-amber-400">
           ← Back to the game
         </a>
+        <button
+          type="button"
+          onClick={() => setHelpOpen(true)}
+          className="mb-3 block w-full rounded bg-stone-700 px-2 py-1.5 text-center font-bold text-stone-100 hover:bg-stone-600"
+        >
+          ? What's all this
+        </button>
         <a
           href="/videos"
           className="mb-3 block rounded bg-stone-700 px-2 py-1.5 text-center font-bold text-stone-100 hover:bg-stone-600"
         >
           Modelling Cattle from Videos
+        </a>
+        <a
+          href="/cattle"
+          title="Look round each of the game's 3D models, and the cattle's gaits in slow motion"
+          className="mb-3 block rounded bg-stone-700 px-2 py-1.5 text-center font-bold text-stone-100 hover:bg-stone-600"
+        >
+          3D models (cattle gaits, horse, bike, trees, rocks)
         </a>
         <div className="mb-3 space-y-2 rounded border border-stone-700 p-2">
           <div className="font-bold text-amber-400">Muster setup</div>
@@ -507,10 +523,11 @@ export default function HerdDebug() {
           To make them the defaults for everyone (Azure, the client), copy them and send them to be put in
           src/sim/config.ts. "defaults" puts everything back.
         </p>
-        <a href="/guide.html#debug" target="_blank" rel="noreferrer" className="mt-2 block text-amber-400 hover:text-amber-300">
-          What does all this mean? Open the guide ↗
-        </a>
+        <button type="button" onClick={() => setHelpOpen(true)} className="mt-2 block text-left text-amber-400 hover:text-amber-300">
+          What does all this mean?
+        </button>
       </aside>
+      {helpOpen && <GuidePopup page="/herd-guide.html" title="Herd settings help" onClose={() => setHelpOpen(false)} />}
     </div>
   );
 }

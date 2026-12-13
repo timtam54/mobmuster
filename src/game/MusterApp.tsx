@@ -5,13 +5,15 @@ import { MusterScene } from "@/src/scene/MusterScene";
 import { AGE_NAMES, BREAK_BOLT, type BreakEvent } from "@/src/sim/breakaway";
 import { Coach, CoachVoice, mobMood, side, type MobMood } from "./coach";
 import { DemoRunner, type DemoView } from "./demo/DemoRunner";
-import { DEMO_HERD, DEMO_SEED } from "./demo/demoScript";
+import { DEMO_HERD, DEMO_SEED, DEMO_STEPS } from "./demo/demoScript";
 import { GuidePopup } from "./GuidePopup";
 import { engineSound } from "./audio/engineSound";
 import { SetupPanel } from "./SetupPanel";
 import { DEFAULT_SETUP, loadSetup, normaliseSetup, saveSetup, SETUP_KEY, type MusterSetup } from "./setup";
 import { loadTuning } from "./tuning";
 import { goalCount, goalReached, musterResult, type MusterResult } from "./goal";
+import { handsLabel, loadVRControl, saveVRControl, useInVR, useVRSupported, xrStore, type VRControl } from "./vr";
+import type { VRButtons, VRPanel } from "@/src/scene/VRRig";
 import { meanTrained, mismotheredCount } from "@/src/sim/herd";
 import { stageAt } from "@/src/sim/world";
 import { InstallPrompt } from "./InstallPrompt";
@@ -74,6 +76,7 @@ export default function MusterApp() {
   const [demo, setDemo] = useState<DemoRunner | null>(null);
   const [demoView, setDemoView] = useState<DemoView | null>(null);
   const [demoMuted, setDemoMuted] = useState(false);
+  const [demoSteps, setDemoSteps] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const shellRef = useRef<HTMLDivElement>(null);
   const seenEvents = useRef(0);
@@ -98,6 +101,59 @@ export default function MusterApp() {
    * The Ride button. A fresh muster opens with the briefing (fly-over and the
    * job); the first ride in this browser then shows the two welcome cards.
    */
+  // --- VR (Quest browser): ride with the headset on; the panel and buttons stand in for the screens ---
+  const vrSupported = useVRSupported();
+  const inVR = useInVR();
+  const enterVR = useCallback(() => {
+    // No fly-over or welcome cards in VR: straight into the saddle (the panel shows the controls).
+    setBriefing(false);
+    setOnboard(null);
+    setGateView(false);
+    setRunning(true);
+    coachVoice.unlock();
+    engineSound.unlock();
+    xrStore.enterVR().catch((e: unknown) => {
+      console.warn("Couldn't start VR.", e);
+      setRunning(false);
+    });
+  }, [coachVoice]);
+  // Taking the headset off (or X): back to the start screen, paused.
+  const wasInVR = useRef(false);
+  useEffect(() => {
+    if (wasInVR.current && !inVR) setRunning(false);
+    wasInVR.current = inVR;
+  }, [inVR]);
+  // VR has its own coach switch (right thumbstick click): voice by default, so no text in your view.
+  const [vrCoach, setVrCoach] = useState<CoachMode>("voice");
+  const vrCoachRef = useRef<CoachMode>("voice");
+  const inVRRef = useRef(false);
+  /** Just clicked the VR coach switch: the panel shows the new mode for a moment. */
+  const [vrCoachJustSwitched, setVrCoachJustSwitched] = useState(0);
+  useEffect(() => {
+    if (!vrCoachJustSwitched) return;
+    const t = setTimeout(() => setVrCoachJustSwitched(0), 2500);
+    return () => clearTimeout(t);
+  }, [vrCoachJustSwitched]);
+  useEffect(() => {
+    inVRRef.current = inVR;
+    coachVoice.setEnabled(inVR ? vrCoach === "voice" : coachModeRef.current === "voice");
+  }, [inVR, coachVoice, coachMode, vrCoach]);
+  const cycleVrCoach = useCallback(() => {
+    const next: CoachMode = vrCoachRef.current === "voice" ? "tips" : vrCoachRef.current === "tips" ? "off" : "voice";
+    vrCoachRef.current = next;
+    setVrCoach(next);
+    setVrCoachJustSwitched((n) => n + 1);
+    if (next === "off") setTip(null);
+  }, []);
+  /** VR: ride on the thumbstick or with your hands (reins, handlebars, walking). Remembered. */
+  const [vrControl, setVrControlState] = useState<VRControl>(loadVRControl);
+  const setVrControl = useCallback((c: VRControl) => {
+    setVrControlState(c);
+    saveVRControl(c);
+  }, []);
+  /** VR: the info panel while riding, shown and hidden with A. Text stays out of the view by default. */
+  const [vrInfo, setVrInfo] = useState(false);
+
   const start = useCallback(() => {
     if (session.elapsed === 0 && !briefing) {
       setBriefing(true);
@@ -305,7 +361,8 @@ export default function MusterApp() {
         }
       }
 
-      if (coachModeRef.current !== "off" && session.elapsed > 0 && !session.driver) {
+      const mode = inVRRef.current ? vrCoachRef.current : coachModeRef.current;
+      if (mode !== "off" && session.elapsed > 0 && !session.driver) {
         const t = coach.update(session, 0.2);
         if (t) {
           setTip({ text: t.text, until: performance.now() + 7000 });
@@ -333,6 +390,63 @@ export default function MusterApp() {
     };
   }, [session, coachVoice]);
 
+  const ridingFor = session.elapsed;
+  const latest = messages.length ? messages[messages.length - 1] : null;
+  const vrPanel: VRPanel | null = !inVR
+    ? null
+    : result
+      ? {
+          title: `${result.endedBy ? "Muster over" : "Yarded!"}  ${"★".repeat(result.stars)}${"☆".repeat(3 - result.stars)}`,
+          lines: [`${result.yarded} of ${result.total} yarded`, result.verdict, "A: muster again   ·   X: leave VR"],
+          tone: result.endedBy ? "bad" : "good",
+        }
+      : gateView && running
+        ? { title: "View from above", lines: ["Look down: you, the mob and the gate", "Click the left stick in to ride on"] }
+      : !running
+        ? {
+            title: "Paused",
+            lines: [
+              ...(hud ? [`Yarded ${hud.yarded}/${hud.total}  ·  Gate ${Math.round(hud.gateDist)} m ${gateWord(hud.gateAngle)}`] : []),
+              `A: ride with ${vrControl === "stick" ? "thumbstick" : handsLabel(session.riderKind).toLowerCase()} → ${vrControl === "stick" ? handsLabel(session.riderKind).toLowerCase() : "thumbstick"}`,
+              "Left stick click: view from above",
+              `Right stick click: coach ${VR_COACH_LABEL[vrCoach]} → ${VR_COACH_LABEL[vrCoach === "voice" ? "tips" : vrCoach === "tips" ? "off" : "voice"]}`,
+              "B: ride on  ·  Y: recentre  ·  X: leave VR",
+            ],
+          }
+        : vrInfo || ridingFor < 8 || (vrCoach === "tips" && tip) || vrCoachJustSwitched
+          ? {
+              lines: [
+                ...(vrCoachJustSwitched ? [`Coach: ${VR_COACH_LABEL[vrCoach]}`] : []),
+                ...(vrCoach === "tips" && tip ? [tip.text] : []),
+                ...(hud && (vrInfo || ridingFor < 8)
+                  ? [`Yarded ${hud.yarded}/${hud.total}  ·  Gate ${Math.round(hud.gateDist)} m ${gateWord(hud.gateAngle)}`]
+                  : []),
+                ...(vrInfo && latest ? [latest.text] : []),
+                ...(ridingFor < 8 ? [handsHint(vrControl, session.riderKind), "A: info  ·  B: pause and all buttons"] : vrInfo ? ["A: hide"] : []),
+              ],
+              tone: vrInfo && latest?.tone === "bad" ? "bad" : "normal",
+            }
+          : null;
+  const vrButtons: VRButtons = {
+    onA: () => {
+      if (result) {
+        newMuster(session.riderKind, setup);
+        setRunning(true);
+      } else if (!running) setVrControl(vrControl === "stick" ? "hands" : "stick");
+      else setVrInfo((v) => !v);
+    },
+    onB: () => {
+      if (!result && !demo) setRunning((r) => !r);
+    },
+    onX: () => void xrStore.getState().session?.end(),
+    // G: the view from above (pauses the muster while you look).
+    onLeftStick: () => {
+      if (running && !demo && !result) setGateView((v) => !v);
+    },
+    // The coach switch (O/T/V on the computer): voice, text on the panel, or off.
+    onRightStick: cycleVrCoach,
+  };
+
   return (
     <div
       ref={shellRef}
@@ -344,6 +458,9 @@ export default function MusterApp() {
         running={running}
         briefing={briefing}
         gateView={(gateView && running) || (demoView?.aerial ?? false)}
+        vrPanel={vrPanel}
+        vrButtons={vrButtons}
+        vrControl={vrControl}
       />
 
       {/* Red flash when you crash. */}
@@ -494,6 +611,13 @@ export default function MusterApp() {
             )}
             <div className="ml-auto flex gap-2">
               <button
+                onClick={() => setDemoSteps((v) => !v)}
+                aria-expanded={demoSteps}
+                className="rounded-full bg-stone-700 px-3 py-1 hover:bg-stone-600"
+              >
+                Steps
+              </button>
+              <button
                 onClick={() => {
                   demo.setMuted(!demoMuted);
                   setDemoMuted(!demoMuted);
@@ -518,6 +642,19 @@ export default function MusterApp() {
               </button>
             </div>
           </div>
+          {demoSteps && (
+            <ol className="mt-3 max-h-[40vh] space-y-1.5 overflow-y-auto rounded-xl bg-black/30 p-3 text-sm">
+              {DEMO_STEPS.map((st, k) => (
+                <li key={st.id} className={k === demoView.index ? "text-amber-300" : k < demoView.index ? "text-stone-500" : "text-stone-200"}>
+                  <span className="font-semibold">
+                    {k + 1}. {st.title}
+                  </span>
+                  {k === demoView.index ? " (now)" : ""}
+                  <span className="block text-[13px] leading-5 opacity-80">{st.caption}</span>
+                </li>
+              ))}
+            </ol>
+          )}
           <div className="mt-2 text-lg font-semibold">{demoView.title}</div>
           <p className="mt-1 text-[15px] leading-6 text-stone-200">
             {demoView.caption}
@@ -624,12 +761,36 @@ export default function MusterApp() {
             >
               {session.elapsed > 0 ? "Keep riding" : "Ride"}
             </button>
+            {vrSupported && (
+              <button
+                onClick={enterVR}
+                className="mt-2 w-full rounded-full border-2 border-amber-500 py-2.5 font-semibold text-amber-300 hover:bg-amber-500/10"
+              >
+                Ride in VR
+              </button>
+            )}
+            {vrSupported && (
+              <div className="mt-2 flex items-center justify-center gap-2 text-xs text-stone-300" role="radiogroup" aria-label="VR controls">
+                <span>In VR ride with:</span>
+                {(["stick", "hands"] as const).map((c) => (
+                  <button
+                    key={c}
+                    role="radio"
+                    aria-checked={vrControl === c}
+                    onClick={() => setVrControl(c)}
+                    className={`rounded-full px-3 py-1 ${vrControl === c ? "bg-amber-500 text-black" : "bg-stone-700 hover:bg-stone-600"}`}
+                  >
+                    {c === "stick" ? "Thumbstick" : handsLabel(session.riderKind)}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="mt-2 grid grid-cols-2 gap-2">
               <button
                 onClick={() => setGuideOpen(true)}
                 className="flex-1 rounded-full bg-stone-700 py-2.5 text-sm font-semibold hover:bg-stone-600"
               >
-                Help &amp; guide
+                Help
               </button>
               <a
                 href="/debug"
@@ -689,6 +850,24 @@ export default function MusterApp() {
 
 /** Where the gate is from the saddle, so you can find the yard without a map. */
 /** Direction and distance to the next gate: the one out of whichever paddock or yard the rider is in. */
+/** The first-seconds VR hint for how you're riding. */
+function handsHint(control: VRControl, kind: string): string {
+  if (control === "stick") return "Left stick: forward go on, back check, sideways rein";
+  if (kind === "bike") return "Hold both grips: turn the bars to steer, twist the right grip for throttle, triggers brake";
+  if (kind === "foot") return "Walk round the room to move the cattle; the left stick covers more ground";
+  return "Hold both grips to take the reins: pull one back to turn, both back to check, push forward to go on";
+}
+
+const VR_COACH_LABEL: Record<CoachMode, string> = { voice: "voice", tips: "text", off: "off" };
+
+/** The gate's direction in words, for the VR panel (angle: 0 = straight ahead, + = to the left). */
+function gateWord(a: number): string {
+  const d = Math.abs(a);
+  if (d < 0.35) return "ahead";
+  if (d > 2.4) return "behind";
+  return a > 0 ? "to the left" : "to the right";
+}
+
 function gateBearing(s: Session): { gateAngle: number; gateDist: number } {
   const r = s.riderState;
   const g = stageAt(s.world, r.x, r.z)?.gate ?? s.world.innerGate ?? s.world.gate;

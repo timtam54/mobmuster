@@ -1,6 +1,8 @@
 import { Html } from "@react-three/drei";
 import { findGroups } from "@/src/sim/metrics";
 import { Canvas, useFrame } from "@react-three/fiber";
+import { XR } from "@react-three/xr";
+import { xrStore } from "@/src/game/vr";
 import { IS_TOUCH } from "@/src/game/device";
 import { useCallback, useEffect, useState } from "react";
 import * as THREE from "three";
@@ -16,6 +18,8 @@ import { Panorama } from "./Panorama";
 import { RiderView } from "./RiderView";
 import { Rocks } from "./Rocks";
 import { Trees } from "./Trees";
+import { VRRig, type VRButtons, type VRPanel } from "./VRRig";
+import type { VRControl } from "@/src/game/vr";
 import { Water } from "./Water";
 
 const SKY = "#b9d3ea";
@@ -62,9 +66,16 @@ export function MusterScene({
   running,
   briefing = false,
   gateView = false,
+  vrPanel = null,
+  vrButtons = {},
+  vrControl = "stick",
 }: {
+  vrControl?: VRControl;
   session: Session;
   running: boolean;
+  /** In VR: the panel in front of the rider, and what the controller buttons do. */
+  vrPanel?: VRPanel | null;
+  vrButtons?: VRButtons;
   /** Opening fly-over: shows where the gate and yards are. */
   briefing?: boolean;
   /** G: a paused look from above at the rider, the gate and the mobs. */
@@ -82,6 +93,7 @@ export function MusterScene({
         scene.background = new THREE.Color(SKY);
       }}
     >
+      <XR store={xrStore}>
       <SimDriver session={session} running={running && !gateView} />
       <Panorama onLoaded={onPano} />
       <Atmosphere pano={pano} />
@@ -95,6 +107,8 @@ export function MusterScene({
       <Dust herd={session.herd} />
       <RiderView session={session} lookEnabled={running && !gateView} briefing={briefing} gateView={gateView} />
       {(briefing || gateView) && <GoalLabels session={session} showRider={gateView} />}
+      <VRRig session={session} running={running} panel={vrPanel} buttons={vrButtons} aerial={gateView} control={vrControl} />
+      </XR>
     </Canvas>
   );
 }

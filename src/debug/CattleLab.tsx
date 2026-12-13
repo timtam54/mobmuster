@@ -6,15 +6,19 @@ import { loadBakedCattle, type BakedCattle } from "@/src/scene/cattle/bake";
 import { CLIP_NAMES, IN_PLACE_PERIOD, STRIDE, type ClipName } from "@/src/scene/cattle/gaits";
 import { createCoatMesh, markFramesDirty, setInstanceFrame } from "@/src/scene/cattle/instancing";
 import { CATTLE_MODEL_URL } from "@/src/scene/models";
+import { GuidePopup } from "@/src/game/GuidePopup";
+import { MODEL_SETS, ModelViewer, type ModelSet } from "./ModelViewer";
 
 /** Ground speed each clip is previewed at (m/s), so leg speed matches a real animal. */
 const PREVIEW_SPEED: Record<ClipName, number> = { idle: 0, graze: 0, walk: 1.2, trot: 2.8, canter: 4.4, gallop: 7 };
 
 /**
- * Developer page for checking the baked gaits: one cow per clip, side by
- * side, animating on the spot. Not part of the game.
+ * The 3D models page (/cattle): the cattle's baked gaits, one cow per clip side by side animating
+ * on the spot, and a tab for each of the game's other models (horse, bike, gum tree, rocks).
  */
 export default function CattleLab() {
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [tab, setTab] = useState<"cattle" | ModelSet>("cattle");
   const [baked, setBaked] = useState<BakedCattle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [slow, setSlow] = useState(1);
@@ -25,6 +29,24 @@ export default function CattleLab() {
 
   return (
     <div className="relative h-screen w-full bg-[#2b2a24] font-mono text-xs text-stone-200">
+      <div className="absolute left-3 top-3 z-10 flex flex-wrap gap-1 font-sans text-sm">
+        {(["cattle", ...(Object.keys(MODEL_SETS) as ModelSet[])] as const).map((t) => (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className={`rounded-full px-3 py-1 font-semibold ${tab === t ? "bg-amber-500 text-black" : "bg-black/60 text-stone-100 hover:bg-black/75"}`}
+          >
+            {t === "cattle" ? "Cattle gaits" : MODEL_SETS[t].label}
+          </button>
+        ))}
+        <button onClick={() => setHelpOpen(true)} className="rounded-full bg-black/60 px-3 py-1 font-semibold text-stone-100 hover:bg-black/75">
+          ? Help
+        </button>
+      </div>
+      {tab !== "cattle" ? (
+        <ModelViewer key={tab} set={tab} />
+      ) : (
+        <>
       <Canvas camera={{ position: [0, 2.4, 13], fov: 45 }}>
         <color attach="background" args={["#9fb7c9"]} />
         <hemisphereLight args={["#ffffff", "#8a7a5a", 1.6]} />
@@ -37,7 +59,7 @@ export default function CattleLab() {
         {baked && <Gaits baked={baked} slow={slow} />}
         <OrbitControls target={[0, 0.8, 0]} />
       </Canvas>
-      <div className="absolute left-3 top-3 space-y-1 rounded bg-black/60 p-3">
+      <div className="absolute left-3 top-14 space-y-1 rounded bg-black/60 p-3">
         <div>Cattle gait lab (left to right): {CLIP_NAMES.join(" · ")}</div>
         <div>{error ? `Failed: ${error}` : baked ? `Loaded ${baked.coats.length} coats` : "Loading model…"}</div>
         <div className="flex gap-1">
@@ -48,6 +70,12 @@ export default function CattleLab() {
           ))}
         </div>
       </div>
+        </>
+      )}
+      <a href="/" className="absolute right-3 top-3 rounded bg-amber-500 px-2 py-1 font-sans font-semibold text-black hover:bg-amber-400">
+        ← Back to the game
+      </a>
+      {helpOpen && <GuidePopup page="/cattle-guide.html" title="3D models" onClose={() => setHelpOpen(false)} />}
     </div>
   );
 }

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 </head>
 <body>
-<title>Mustering Sim Field Guide</title>
+<title>Help</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -100,51 +100,22 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule);
   <nav class="toc" aria-label="Contents">
     <div class="label">Contents</div>
     <ol>
-      <li><a href="#pages">The three pages</a></li>
       <li><a href="#riding">Riding the muster</a></li>
-      <li><a href="#demo">The guided demo</a></li>
       <li><a href="#coach">Coach mode</a></li>
-      <li><a href="#debug">The /debug page</a></li>
-      <li><a href="#lab">The /cattle lab</a></li>
-      <li><a href="#model">How the herd thinks</a></li>
-      <li><a href="#breaks">Breakaways: Clancy's way</a></li>
-      <li><a href="#ringing">Ringing and settling</a></li>
-      <li><a href="#evidence">What the footage showed</a></li>
-      <li><a href="#settings">Every setting</a></li>
-      <li><a href="#credits">Credits</a></li>
+      <li><a href="#models">3D models</a></li>
     </ol>
   </nav>
 
   <main>
     <header class="top">
-      <div class="kicker">Mustering demo · field guide</div>
-      <h1>Mustering Sim Field Guide</h1>
-      <p class="lede">What each screen does, how the simulated mob decides where to go, and where each behaviour comes from in Clancy's course videos and commentary. For trainers, the client and anyone tuning the herd.</p>
-      <p><strong><a href="/videos" target="_top">Modelling Cattle from Videos</a></strong> (start screen, /debug, or <code>/videos</code>) lists his training videos by topic. Each one plays beside his point in a few lines, his own words (click a quote to jump to that moment), how the game's cattle model uses it, what isn't in the game yet, and how to try it. The videos and notes come from the JobSafePro API (VidRec and VidNote tables).</p>
-      <p>To make a muster easier or harder: <strong>Muster setup</strong> on the start screen sets the mob size, timber and yards, and <strong>Herd settings</strong> (the <a href="#debug">/debug page</a>) tunes the cattle themselves: how flighty, how unsettled, how often they break, how strongly they follow. Both save automatically.</p>
+      <div class="kicker">Mustering demo · help</div>
+      <h1>Help</h1>
+      <p class="lede">How to ride the muster: the goal, the controls (keyboard, phone and VR), the corner panel and the coach.</p>
     </header>
 
-    <section id="pages">
-      <h2><span class="n">01</span>The three pages</h2>
-      <div class="routes">
-        <div class="route"><div class="path">/</div><div class="who">The game · trainees and client</div><p>First person from the saddle. Gather the mob, settle it, walk it through the gate into the yard.</p></div>
-        <div class="route"><div class="path">/debug</div><div class="who">Tuning tool · developers and trainers</div><p>Top-down view of the same herd with live sliders. Never shown to trainees.</p></div>
-        <div class="route"><div class="path">/cattle</div><div class="who">Animation check · developers</div><p>One cow in each gait side by side, with slow motion.</p></div>
-      </div>
-      <p>Everything runs in the browser: no server, no database. The herd simulation is plain code with its own automated tests, so behaviour can be changed and checked without touching the graphics.</p>
-    </section>
-
     <section id="riding">
-      <h2><span class="n">02</span>Riding the muster</h2>
-      <h3>Muster setup</h3>
-      <p>The start screen's <strong>Muster setup</strong> line opens the options that make a muster easier or harder. The choice is remembered.</p>
-      <ul>
-        <li><strong>Exercise:</strong> <em>Paddock muster</em> (gather the mob in the paddock and walk them into the yards) or <em>Yard work</em> (start in the holding yard with the cattle, the paddock gate shut behind you, and put them through the narrow gate into the next yard, like the feedlot and backyard clips: work them to the back, walk up the wing to start the flow, keep it a funnel so they trickle past you). Yard work starts you on foot.</li>
-        <li><strong>Mob size:</strong> 20 to 250 head (250 is about the most a standalone VR headset can draw smoothly). More cattle are harder to hold together and slower through a gate.</li>
-        <li><strong>Timber:</strong> none, scattered clumps or heavy patches. Cattle steer round the trees, split round patches, and a rider behind a tree is mostly out of their sight (only 30% of the pressure gets through), so it's easy to lose them.</li>
-        <li><strong>Rocks:</strong> none, scattered or lots of boulders, in three shapes. Timber also brings fallen logs and stumps near the trees, solid like the rocks. Cattle steer round them. <strong>Crashes:</strong> ride into a tree or rock and only your speed straight into it counts: under about 11 km/h it's a bump (you stop); from 11 km/h it's a crash (you're down for 3 seconds, nearby cattle are stirred up, and it costs a star); from about 29 km/h it's a bad crash and the muster is over. Glancing off the side is just a scrape.</li>
-        <li><strong>Yards:</strong> one, or two: a holding yard first, then a narrow 4 m gate into the final yard, where they can bank up. Only cattle in the final yard count as yarded.</li>
-      </ul>
+      <h2><span class="n">01</span>Riding the muster</h2>
+
       <p><strong>Ride on:</strong> horse, motorbike or <strong>on foot</strong> (walk, or run with <kbd>Shift</kbd>; you can turn on the spot; cattle react a little more to a person on foot close up). The motorbike has a real engine sound: an on-board recording of a Honda CRM250 trail bike, idling when you stand and riding along as you go.</p>
       <p><strong>The goal:</strong> gather the cattle in the paddock into one mob, settle them, and walk them through the open gate in the north fence into the yards. A muster opens with a short fly-over showing the mobs (with head counts), the gate and the yards, then drops you into the saddle. It's done when 90% are yarded (117 of 130); the corner shows the count and the goal. The result is scored out of three stars on how quietly you did it: blow-outs are counted, and chasing bolters away counts most against you. You can then muster again, carry on and yard the rest, or watch Clancy's demo.</p>
       <dl class="keys">
@@ -152,10 +123,26 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule);
         <dt><kbd>←</kbd> / <kbd>→</kbd></dt><dd>Rein left / right. A horse can pivot at a stand and turns tighter at a walk than a gallop. (<kbd>A</kbd> / <kbd>D</kbd> work too.)</dd>
         <dt>Mouse</dt><dd>Look around. The camera never bobs or sways on its own; only your steering and looking move it.</dd>
         <dt><kbd>G</kbd></dt><dd>View from above: the muster pauses and the camera rises to show you, the gate, the yards and each mob with its head count. <kbd>G</kbd>, an arrow key or <strong>Back to the saddle</strong> drops you back down. On a phone, tap the Gate line in the top-left corner.</dd>
-        <dt><kbd>Esc</kbd></dt><dd>Pause and get the mouse pointer back (to switch to another app, say). The start screen has <strong>Help &amp; guide</strong> to open this guide.</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Pause and get the mouse pointer back (to switch to another app, say). The start screen's <strong>Help</strong> button opens this page.</dd>
         <dt><kbd>Shift</kbd></dt><dd>On foot: hold with <kbd>↑</kbd> to run instead of walk.</dd>
         <dt>Coach switch</dt><dd>Bottom-right: <kbd>O</kbd> <strong>Off</strong>, <kbd>T</kbd> <strong>Tips</strong> on screen, or <kbd>V</kbd> <strong>Voice</strong> (Clancy says them too). Use the keys while riding, since the mouse is busy looking around; click it on the start screen.</dd>
         <dt>Phone or tablet</dt><dd>Left thumb stick: push up to go, back to slow, left or right to steer. Drag anywhere else to look. <strong>Help</strong> and pause are top-right.</dd>
+      </dl>
+      <h3>In VR (Meta Quest)</h3>
+      <p>Open the game in the headset's browser and press <strong>Ride in VR</strong>. Look around with your head.</p>
+      <dl class="keys">
+        <dt>Left stick</dt><dd>Forward urges on, back checks, left and right rein. On foot, push it right out to run.</dd>
+        <dt>Left stick click</dt><dd>View from above (like <kbd>G</kbd>); click again to ride on.</dd>
+        <dt>Right stick click</dt><dd>Coach: voice, text or off. VR starts on voice, so no text in your view.</dd>
+        <dt>A</dt><dd>Show or hide the info panel (yarded, and where the gate is). Point at the panel and hold the trigger to drag it out of the way.</dd>
+        <dt>B</dt><dd>Pause; the panel lists every button.</dd>
+        <dt>Y / X</dt><dd>Recentre the view / leave VR.</dd>
+      </dl>
+      <p><strong>Ride with your hands instead:</strong> choose it under <strong>In VR ride with</strong> on the start screen, or press <strong>A</strong> while paused. The thumbstick still works whenever your hands are free.</p>
+      <dl class="keys">
+        <dt>Reins (horse)</dt><dd>Hold both grip buttons to take up the reins where your hands are. Pull one hand back to rein that way (further for a tighter turn), both back to check or stop, and push both forward to urge it on. Let go of the grips to drop the reins.</dd>
+        <dt>Handlebars (bike)</dt><dd>Hold both grips. Turn your hands like real bars to steer (right hand forward turns left), twist the right grip back towards you for throttle, and squeeze either trigger to brake.</dd>
+        <dt>Walk (on foot)</dt><dd>Walk round the room: the cattle feel you where you actually stand, so you can step into the wing or back off. The left stick covers more ground.</dd>
       </dl>
       <h3>The panel, top left</h3>
       <ul>
@@ -163,32 +150,14 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule);
         <li><strong>Time, speed and gait</strong> of your horse.</li>
         <li><strong>Gate arrow and distance</strong>: which way the gate is from the saddle. There's deliberately no map; everything is ground level.</li>
         <li><strong>Blown out / Brought back</strong>: how many have blown out of the mob, and how many you've rolled back or fetched back in.</li>
-        <li><strong>Mob: fresh, settling or settled</strong>: how much of the mob has calmed down (see <a href="#ringing">ringing</a>).</li>
+        <li><strong>Mob: fresh, settling or settled</strong>: how much of the mob has calmed down (ringing a fresh mob settles it).</li>
         <li><strong>Breakaway arrow</strong> (amber): appears while an animal is bolting, pointing to the nearest one with its distance.</li>
       </ul>
       <p>Short messages appear at the top when something happens: "A weaner's broken out on your left!", "The weaner's pulled up and is standing off behind you. Let it settle", "Rolled the weaner back in".</p>
     </section>
 
-    <section id="demo">
-      <h2><span class="n">03</span>The guided demo</h2>
-      <p><strong>Watch the demo</strong> on the start screen plays a whole muster in the real game: the horse rides itself while Clancy explains each step in his own words, cut from his course videos. It takes about four minutes and stops short of the yards on purpose: the last step shows the goal from above and hands over to you. <strong>Next ›</strong> skips a step, <strong>Sound on/off</strong> mutes him, <strong>Exit</strong> (or <kbd>Esc</kbd>) stops it, and <strong>Ride it yourself</strong> at the end starts a muster for you.</p>
-      <ol class="flow">
-        <li><strong>A fresh mob</strong>Why we ring: training them to follow each other instead of busting out.</li>
-        <li><strong>Come in quietly</strong>Let every animal have a look at you; turn heads that poke out.</li>
-        <li><strong>Ring them</strong>Pick up each little bubble off the edge and carry it round.</li>
-        <li><strong>One blows out</strong>Don't chase it. One or two blowing out isn't a big deal.</li>
-        <li><strong>Let it settle</strong>It stands off on its own and thinks about it.</li>
-        <li><strong>Bring it back quietly</strong>Sneak round it once it's settled.</li>
-        <li><strong>Settled</strong>Ringing at a walk and slowing: they're telling you they're ready.</li>
-        <li><strong>Back off</strong>Taking the pressure off is their reward.</li>
-        <li><strong>Change their shape</strong>From the tail, weight on: they string out and walk on towards the gate. (Time-lapse.)</li>
-        <li><strong>Now walk them in</strong>A view from above shows you, the mob, the open gate and the yards: getting them in is your job.</li>
-      </ol>
-      <p class="src">The demo starts from one mob already blocked up. Once the staged blow-out is done the rest of the mob tests far less, and nothing new breaks on the walk-off, so it plays the same on any computer; the walk-off cuts to the tail as the time-lapse starts. Riding it yourself keeps the full behaviour. Clancy's clips are in <code>static/audio/demo/</code>.</p>
-    </section>
-
     <section id="coach">
-      <h2><span class="n">04</span>Coach mode</h2>
+      <h2><span class="n">02</span>Coach mode</h2>
       <p>While you ride, the coach watches what's happening and shows the most useful tip at the bottom of the screen, and Clancy says it. His lines are cut from his own course videos. Choose <strong>Off</strong>, <strong>Tips</strong> or <strong>Voice</strong> with the coach switch at the bottom-right, or the <kbd>O</kbd> <kbd>T</kbd> <kbd>V</kbd> keys while riding; it remembers your choice. The first time you ride, a two-step welcome explains the controls and this switch. Each tip has a pause before it can repeat. Urgent tips (a blow-out, a lead taking off, chasing) cut in; others wait until he's finished talking.</p>
       <div class="tablewrap"><table>
         <thead><tr><th>When</th><th>The coach says</th></tr></thead>
@@ -206,334 +175,14 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule);
           <tr><td>Near the gate</td><td>"…we want anything that goes wrong to go wrong back here, so we're not making the gateway a bad spot."</td></tr>
         </tbody>
       </table></div>
-      <div class="callout"><span class="t">Clancy's voice</span><p>Each tip plays <code>static/audio/coach/&lt;tip&gt;.m4a</code>: ring, tell, spill, bolt, roll, chasing, too-fast, stray, settled, drive, gate. They're cut from his course videos by <code>assets-src/clancy/cut_clips.py</code> using the transcripts' timestamps; to use a different line, change the quote there and rerun it. A clip Clancy records fresh can simply replace one.</p></div>
     </section>
 
-    <section id="debug">
-      <h2><span class="n">05</span>The /debug page</h2>
-      <p>A top-down view of the paddock (north at the top, yard above it) running exactly the same herd code as the game. You ride a blue dot with the same keys. Its purpose is to see and tune behaviour quickly.</p>
-      <h3>What you're looking at</h3>
-      <ul>
-        <li>Each animal is a small oriented rectangle with a head, sized by age (cows, weaners, calves).</li>
-        <li>The blue ring round the rider is the base flight-zone radius: roughly where quiet cattle start to react.</li>
-        <li>The faint 50 m grid gives scale.</li>
-      </ul>
-      <h3>Colour buttons</h3>
-      <ul>
-        <li><strong>coat</strong>: grey, red or dark, as in the game. Trotting animals get a red outline.</li>
-        <li><strong>state</strong>: green-grey grazing, yellow walking, red trotting.</li>
-        <li><strong>agitation</strong>: green when calm through to red when stirred up.</li>
-        <li><strong>zones</strong>: draws every animal's flight zone. Fresh cattle (bigger zones) in orange.</li>
-        <li><strong>follow</strong>: keeps the view centred on the rider.</li>
-      </ul>
-      <h3>Breakaway markers</h3>
-      <ul class="swatches">
-        <li><span class="sw" style="border-color:#ffc020"></span>Amber: the tell (head up, facing out)</li>
-        <li><span class="sw" style="border-color:#ff3020"></span>Red: spilling or bolting</li>
-        <li><span class="sw" style="border-color:#30d070"></span>Green: turned back, returning to the mob</li>
-      </ul>
-      <h3>Read-outs, top left</h3>
-      <ul>
-        <li><strong>fps / sim ms</strong>: frame rate and how long each simulation step takes.</li>
-        <li><strong>grazing · walking · trotting</strong>: how many animals are in each state.</li>
-        <li><strong>agitation mean / max</strong>: how stirred up the mob is.</li>
-        <li><strong>groups</strong>: separate clumps (animals within 12 m of each other count as one group), largest first. More groups means the mob has split.</li>
-        <li><strong>largest group length:width</strong>: above about 4 the mob is strung out.</li>
-        <li><strong>breakaways · turned · got away · defused</strong>: committed bolts, ones rolled back by getting ahead of them, ones that pulled up and stood off, and tells that settled because the rider eased off.</li>
-      </ul>
-      <h3>Keys and controls</h3>
-      <dl class="keys">
-        <dt><kbd>R</kbd> / new herd</dt><dd>A fresh randomly scattered mob.</dd>
-        <dt>restart</dt><dd>The same herd again from the start.</dd>
-        <dt><kbd>P</kbd></dt><dd>Pause.</dd>
-        <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>4</kbd></dt><dd>Run at normal, double or four times speed.</dd>
-        <dt><kbd>F</kbd> / <kbd>Z</kbd></dt><dd>Follow the rider / show flight zones.</dd>
-        <dt>Wheel</dt><dd>Zoom.</dd>
-      </dl>
-      <h3>Tuning sliders</h3>
-      <p>The <strong>Muster setup</strong> block at the top of the right-hand panel sets the mob size (20–250), the timber (none, scattered, heavy), the rocks (none, scattered, lots) and the yards (one, or a holding yard plus a final yard), the same choices as the game's start screen. The map draws each tree as its canopy (the area that hides the rider) and trunk. The corner shows the head count, tree count and yard layout.</p>
-      <p>Open it from <strong>Herd settings</strong> on the game's start screen; <strong>← Back to the game</strong> at the top of the right-hand panel returns. The sliders on the right change the herd live while it runs. Changes <strong>save automatically</strong> as you make them ("Settings saved" flashes up), in this browser: /debug reopens with them, and the game's musters use them too (Clancy's demo keeps the built-in values). They're only on this computer and browser; the Azure link and the client don't see them. To make them everyone's defaults, <strong>Copy changed values</strong> and paste them into <code>src/sim/config.ts</code> (or send them to whoever looks after the code). <strong>Defaults</strong> puts everything back. The mob size, timber and yards are one shared setting with the game's Muster setup: change them here or there and both use them (a muster already under way picks them up at <strong>Start again</strong>). All settings, including the ones without sliders, are listed in <a href="#settings">every setting</a>.</p>
+    <section id="models">
+      <h2><span class="n">03</span>3D models</h2>
+      <p>The cattle (in each gait, in slow motion), the horse, the motorbike, the gum tree, and the rocks, log and stump, each to turn round and look at.</p>
+      <p><a href="/cattle" target="_top"><strong>Open the 3D models ↗</strong></a></p>
     </section>
 
-    <section id="lab">
-      <h2><span class="n">06</span>The /cattle lab</h2>
-      <p>Six Brahmans side by side, left to right: idle, graze, walk, trot, canter, gallop, each animating on the spot at a realistic pace. Buttons slow them to ×0.5, ×0.25 or ×0.1 so the footfalls can be checked. Drag to orbit the camera. The walk comes from the model itself; the other gaits are generated in code on its skeleton, so this is where to check them.</p>
-      <ul>
-        <li><strong>Trot</strong>: two-beat, diagonal pairs of legs together.</li>
-        <li><strong>Canter</strong>: three-beat and rocking (hind, then diagonal pair, then the leading fore).</li>
-        <li><strong>Gallop</strong>: four-beat with a moment when all four feet are off the ground.</li>
-      </ul>
-      <p>In the game each animal's gait follows its speed: walk from 0.3 m/s, trot from 2, canter from 3.6, gallop from 5.2, blending smoothly between them.</p>
-    </section>
-
-    <section id="model">
-      <h2><span class="n">07</span>How the herd thinks</h2>
-      <p>Every animal decides for itself many times a second. Nothing steers the mob as a whole; mob behaviour comes out of 130 individual decisions. Each animal carries:</p>
-      <ul>
-        <li><strong>Position, heading and speed.</strong></li>
-        <li><strong>Drive</strong> (0–1): how much it wants to be moving. Rider pressure raises it, and it spreads from moving neighbours. It sets walking pace.</li>
-        <li><strong>Agitation</strong> (0–1): how stirred up it is. Close or fast pressure raises it, and it spreads to calmer neighbours and fades over about 15 seconds. It lifts speed towards trot and gallop and loosens the mob.</li>
-        <li><strong>Temperament</strong>: quiet through to fresh. Fresh cattle have bigger flight zones, stir faster and walk faster, so they end up in the lead.</li>
-        <li><strong>Age</strong>: cow, weaner or calf, plus break tendency, calmness and stamina (see <a href="#breaks">breakaways</a>).</li>
-      </ul>
-      <h3>Where it wants to go</h3>
-      <p>Each moment it blends these pulls into one direction:</p>
-      <ul>
-        <li><strong>Keep going</strong> the way it's facing.</li>
-        <li><strong>Personal space</strong>: step away from animals that are too close.</li>
-        <li><strong>Stay with the mob</strong>: a gentle pull towards neighbours. Kept weak so a moving mob can string out.</li>
-        <li><strong>Follow the leaders</strong>: copy the direction of moving animals, especially those in front, and steer towards animals inside a cone ahead. This is what makes a lead and a column.</li>
-        <li><strong>Heads before feet</strong>: a standing animal only joins in once about 30% of its neighbours are moving, and it turns to face its new direction before it walks. Push a settled mob from one corner and that wing peels off while the rest stands, as in the footage.</li>
-        <li><strong>Strays</strong> walk back to the nearest mob they can see; <strong>calves</strong> stay with their mothers.</li>
-        <li><strong>Fences</strong> push them away and they slide along; an <strong>open gate</strong> draws moving cattle through; cattle in the <strong>yard</strong> settle towards its middle.</li>
-      </ul>
-      <h3>Flight zone and point of balance</h3>
-      <p>When the rider is inside an animal's flight zone (14 m for a quiet beast, up to 28 m for a fresh one, larger when stirred up) it moves away, and where the rider is relative to its shoulder decides how:</p>
-      <ul>
-        <li><strong>Behind the shoulder</strong>: it walks on along its own heading, angled away from the rider's side. Riding the left wing pushes it right.</li>
-        <li><strong>Ahead of the shoulder</strong>: it stops and turns back. That's how a rider steadies or rolls the lead.</li>
-      </ul>
-      <h3>Too much pressure splits the mob</h3>
-      <p>Pressure that is close or fast (closing faster than 3 m/s) stirs cattle up much more than steady pressure from the edge of the flight zone. Stirred-up cattle care less about the mob, run faster and flee along their own escape angles, so the mob splits. Steady pressure from behind keeps agitation low and the mob together.</p>
-    </section>
-
-    <section id="breaks">
-      <h2><span class="n">08</span>Breakaways: Clancy's way</h2>
-      <p>Some cattle, mostly weaners, test the rider. Each animal has a <strong>break tendency</strong> that starts from its age (cows low, weaners high, calves in between) and its temperament, and changes with what happens to it.</p>
-      <ol class="flow">
-        <li><strong>Pressure on the edge</strong>An animal on the open edge of the mob, with the rider close. Animals in the middle almost never break.</li>
-        <li><strong>The tell</strong>It stops, head up, facing out, for 2–4.5 s. Ease off, or turn its head back in, and it settles.</li>
-        <li><strong>Spill or blow-out</strong>Most just spill: a little bubble walks or trots 10–30 m out and drifts back. Bold, stirred-up ones blow out at a gallop, often taking a mate.</li>
-        <li><strong>It stands off</strong>A lone weaner runs about 50 m, pulls up and stands off the mob.</li>
-        <li><strong>Let it settle</strong>With no mates out there it wants to come back. It drifts back on its own, or you sneak round and bring it back quietly.</li>
-      </ol>
-      <div class="callout"><span class="t">Clancy</span><p>"I never get too worried if anything blows out of the mob, especially weaners… They'll either want to come back on their own because they've got no friends with them, or you can sneak out around them once they settle down after a minute or two. But the worst thing you can do is just go and get on the blade of them and try and bring them back straight away. You'll just chase them away, so it's important to let them settle and think about it."</p></div>
-      <h3>What it learns</h3>
-      <ul>
-        <li><strong>Brought back quietly</strong> once it has settled: a lesson, its tendency drops to under half.</li>
-        <li><strong>A spill picked up by the rider</strong>: a small lesson (tendency down 15%).</li>
-        <li><strong>Chased from behind</strong>: it runs about two and a half times as far, comes away still stirred up, and is bolder next time.</li>
-        <li><strong>Left alone</strong>: it settles and is no worse next time.</li>
-      </ul>
-      <h3>When the mob is walking: roll the lead</h3>
-      <p>Once the mob is strung out and walking, a lead that takes off gets rolled: ride up the wing, get out in front of its shoulder and roll it back down the wing onto itself. In the sim, a rider within 25 m in front of a bolter's shoulder, on its line, turns it back to the mob, and that counts as a lesson too.</p>
-      <h3>Settling</h3>
-      <p>Every animal builds up <strong>calmness</strong> while it spends time quietly in the mob without heavy pressure. Calm cattle test far less, and settled cattle are less likely to follow a breaker. So the testers come out early, while the mob is fresh, and a well-handled mob gets quieter as the muster goes on.</p>
-      <div class="callout warn"><span class="t">Calves and cows</span><p>Calves only ever spill and stay near their mothers. Cows rarely test on their own and only sometimes go with a bolting mate.</p></div>
-    </section>
-
-    <section id="ringing">
-      <h2><span class="n">09</span>Ringing and settling</h2>
-      <p>Ringing is working round a fresh mob, picking up each bubble off the edge and carrying it round, so the cattle learn to follow each other and swirl into a ring before they're walked off. Clancy's sequence: block them up and let every animal have a look at you, turn the heads of anything poking out, then ring. "They'll tell us when they're right": when they ring at a walk and start to slow down, back off and let them settle. In the sim, a rider circling within about 30 m of a group's edge, at walking pace or faster, sets the cattle circulating round the group's centre in the same direction and pulls them in tighter. The swirl builds over a few seconds and carries on for a while after the rider stops.</p>
-      <p>The HUD's <strong>Mob</strong> line shows progress: <strong>fresh</strong> while fewer than 20% have settled, <strong>settling</strong> with a percentage, and <strong>settled</strong> above 70%. Once settled, back off to 15–20 m and let the lead string out towards the gate.</p>
-      <div class="callout"><span class="t">Why one rider can do it</span><p>In the footage, five to eight riders ring a mob together. With one player, the circling rider's pressure rotates round the mob over time, which is enough to start the mill; holding the side where cattle are leaking does the rest.</p></div>
-          <h3>Ringing trains the mob</h3>
-      <p>Each animal carries a <strong>training</strong> level (0 to 100%). Being rung builds it, and quiet time beside trained cattle passes it on to new ones. Trained cattle follow and hold together harder, are harder to stir up, test the rider far less (under steady pressure, a trained mob barely tests at all), let you a little closer, and when pushed on the edge they <strong>tuck and roll back in</strong> instead of splitting out. The corner shows "trained N%".</p>
-      <h3>Rolling a fast lead</h3>
-      <p>Fresh cattle walk faster, so they end up in the lead. When the mob is walking on (not being rung) and a rider gets out ahead of a fast lead animal's shoulder, it is rolled back down the wing: it steadies, walks slower for a while and drops back into the body of the mob, and each roll takes a little off its pace for good. Over a muster the softer cattle take over the front.</p>
-      <h3>Mothering</h3>
-      <p>A calf more than 25 m from its mother is mismothered: it bawls and gets stirred up, and the corner counts them. The cow walks back for it, but only while the rider isn't pushing her, so stopping to take the pressure off lets the mob mother up. The coach says so when two or more are lost.</p>
-      <h3>Wanting to go somewhere</h3>
-      <ul>
-        <li><strong>Walking mindset:</strong> a mob walking strung out together builds it, and keeps walking with less pressure. Standing loses it. Ringing doesn't build it.</li>
-        <li><strong>Water:</strong> the paddock has a dam. Cattle left alone for a while, or a mob walking on, are drawn to it; they drink at the edge and walk round it, never through.</li>
-        <li><strong>Shade:</strong> cattle left alone long enough drift into the timber and camp there, where they're hard to see.</li>
-        <li><strong>The yard draws them:</strong> once cattle are in the yard, the gate pulls the rest from further out.</li>
-      </ul>
-    </section>
-
-    <section id="evidence">
-      <h2><span class="n">10</span>What the footage showed</h2>
-      <p>About 1,600 still frames from 33 of Clancy's videos were reviewed, and his spoken commentary on over 40 course videos was transcribed. These were the main findings and where they went in the sim. Distances and times are estimates from video and are approximate.</p>
-      <div class="tablewrap"><table class="evidence">
-        <thead><tr><th>Observed</th><th>In the sim</th></tr></thead>
-        <tbody>
-          <tr><td>Normal pace is a walk, about 1–1.5 m/s; trotting means they're stirred up.</td><td><code>walkSpeed</code> 1.2; trot only with agitation.</td></tr>
-          <tr><td>A walking mob strings out behind faster, fresher leaders into a column.</td><td>Follow-the-leader cone, weak cohesion, fresh cattle walk faster.</td></tr>
-          <tr><td>A settled mob pushed from one corner peels off a wing while the core stands.</td><td>Start-up quorum: heads turn before feet move.</td></tr>
-          <tr><td>Fast, close pressure near the front blows the lead out at a gallop.</td><td>Closing speed above 3 m/s and "too close" sharply raise agitation.</td></tr>
-          <tr><td>Breakers are mostly weaners, singles or 2–4 together, from wing edges and lead corners, rarely the middle.</td><td>Age-based tendency, edge weighting, mates joining.</td></tr>
-          <tr><td>A 2–5 s head-up, facing-out stand before a break.</td><td>The tell, 2–4.5 s; easing off defuses it.</td></tr>
-          <tr><td>Most leaks are small spills of 5–15 head that come back within 3–10 s when a rider holds that side.</td><td>Spills (most breaks) and the spill hold.</td></tr>
-          <tr><td>Clancy: a weaner that blows out stands about 50 m off; don't chase it, let it settle, then sneak round it. Chasing just chases it away.</td><td>Blow-outs pull up at 55 m; chasing sends them 2.5 times as far and makes them bolder; a quiet fetch is a lesson.</td></tr>
-          <tr><td>Clancy: if the lead takes off on the walk, ride up the wing and roll it back on itself.</td><td>Head-off ahead of the shoulder within 25 m turns it back; the coach's "roll" tip.</td></tr>
-          <tr><td>Fresh weaner mobs leak 1.5–2 times a minute early, close to none after 2–5 minutes of steady work.</td><td>Calmness and settling time (100 s).</td></tr>
-          <tr><td>Ringing: riders in an arc 5–20 m off, mostly walking; the mob swirls within about a minute; riders then back off to 15–25 m.</td><td>Milling, and the coach's "ring them first" and "back off" tips.</td></tr>
-        </tbody>
-      </table></div>
-      <p class="src">Transcripts and the audio used for the voice clips are in <code>assets-src/clancy/</code> (a <code>.txt</code>, <code>.srt</code> and <code>.m4a</code> per video).</p>
-    </section>
-
-    <section id="settings">
-      <h2><span class="n">11</span>Every setting</h2>
-      <p>All 120 herd tuning values live in one file, <code>src/sim/config.ts</code>. Distances are metres, speeds metres per second, angles degrees, rates per second. The debug page's sliders change the most useful ones live.</p>
-      <h3 class="cfg-h">Mob make-up and start</h3><div class="tablewrap"><table class="cfg"><thead><tr><th>Setting</th><th class="num">Default</th><th>What it does</th></tr></thead><tbody>
-<tr><td><code>count</code></td><td class="num"><code>130</code></td><td>Number of cattle in the mob.</td></tr>
-<tr><td><code>calfFraction</code></td><td class="num"><code>0.15</code></td><td>Fraction of animals that are calves (follow their mother, smaller, a bit flightier).</td></tr>
-<tr><td><code>weanerFraction</code></td><td class="num"><code>0.25</code></td><td>Fraction of the adults that are weaners: young, independent, the usual breakaways.</td></tr>
-<tr><td><code>freshFraction</code></td><td class="num"><code>0.15</code></td><td>Fraction of "fresh" cattle: bigger flight zones, quicker to stir, walk faster so they end up in the lead.</td></tr>
-<tr><td><code>coatWeights</code></td><td class="num"><code>[0.6</code></td><td>Coat mix, weights for [grey/white, red/tan, dark].</td></tr>
-<tr><td><code>initialGroups</code></td><td class="num"><code>6</code></td><td>Number of scattered groups the mob starts in.</td></tr>
-<tr><td><code>strayFraction</code></td><td class="num"><code>0.05</code></td><td>Fraction of animals that start alone as stragglers.</td></tr>
-<tr><td><code>spawnMargin</code></td><td class="num"><code>25</code></td><td>Keep starting groups at least this far from fences.</td></tr>
-</tbody></table></div>
-<h3 class="cfg-h">Speeds and turning</h3><div class="tablewrap"><table class="cfg"><thead><tr><th>Setting</th><th class="num">Default</th><th>What it does</th></tr></thead><tbody>
-<tr><td><code>grazeSpeed</code></td><td class="num"><code>0.25</code></td><td>Speed of a grazing animal ambling between bites (m/s).</td></tr>
-<tr><td><code>walkSpeed</code></td><td class="num"><code>1.2</code></td><td>Normal walking pace (m/s). About 1.2 m/s matches the footage.</td></tr>
-<tr><td><code>trotThreshold</code></td><td class="num"><code>2.0</code></td><td>Speed above which an animal counts as trotting.</td></tr>
-<tr><td><code>runSpeed</code></td><td class="num"><code>6</code></td><td>Flat-out gallop speed for a panicked or bolting animal (m/s).</td></tr>
-<tr><td><code>paceSpread</code></td><td class="num"><code>0.25</code></td><td>Per-animal pace multiplier spread (+/- half this). Faster walkers drift to the lead.</td></tr>
-<tr><td><code>freshPaceBonus</code></td><td class="num"><code>0.2</code></td><td>Extra pace for a fully fresh animal.</td></tr>
-<tr><td><code>speedResponse</code></td><td class="num"><code>1.5</code></td><td>How quickly speed tracks its target (1/s).</td></tr>
-<tr><td><code>turnRateStanding</code></td><td class="num"><code>120</code></td><td>Turn rate when standing (deg/s); falls towards turnRateMoving at run speed.</td></tr>
-<tr><td><code>turnRateMoving</code></td><td class="num"><code>45</code></td><td>Turn rate at speed (deg/s); standing animals turn faster.</td></tr>
-<tr><td><code>turnInPlaceAngle</code></td><td class="num"><code>75</code></td><td>Heading error (deg) at which an animal stops moving forward and just turns.</td></tr>
-<tr><td><code>grazeThreshold</code></td><td class="num"><code>0.35</code></td><td>Below this speed for grazeDelay seconds an animal drops its head and grazes.</td></tr>
-<tr><td><code>grazeDelay</code></td><td class="num"><code>4</code></td><td>Seconds standing still before an animal drops its head to graze.</td></tr>
-</tbody></table></div>
-<h3 class="cfg-h">Drive: wanting to move</h3><div class="tablewrap"><table class="cfg"><thead><tr><th>Setting</th><th class="num">Default</th><th>What it does</th></tr></thead><tbody>
-<tr><td><code>drivePressureGain</code></td><td class="num"><code>1.2</code></td><td>Drive gained per second at full rider pressure.</td></tr>
-<tr><td><code>driveDecay</code></td><td class="num"><code>0.07</code></td><td>Drive lost per second (fraction of current). Sets how long a mob keeps walking after pressure stops.</td></tr>
-<tr><td><code>freshDriveHold</code></td><td class="num"><code>0.5</code></td><td>Fresh cattle hold their drive longer: decay * (1 - this * temperament).</td></tr>
-<tr><td><code>driveContagion</code></td><td class="num"><code>0.9</code></td><td>How fast drive spreads from moving neighbours (1/s).</td></tr>
-<tr><td><code>startQuorum</code></td><td class="num"><code>0.3</code></td><td>A standing animal only picks up drive from neighbours once this fraction of them is moving.</td></tr>
-<tr><td><code>bumpDriveGain</code></td><td class="num"><code>1.5</code></td><td>Drive gained per second when a moving animal walks into this one from behind.</td></tr>
-<tr><td><code>driveWalkThreshold</code></td><td class="num"><code>0.12</code></td><td>Drive below this: graze/stand.</td></tr>
-<tr><td><code>driveFullWalk</code></td><td class="num"><code>0.4</code></td><td>Drive at which an animal reaches its full walking pace.</td></tr>
-</tbody></table></div>
-<h3 class="cfg-h">Steering and flocking</h3><div class="tablewrap"><table class="cfg"><thead><tr><th>Setting</th><th class="num">Default</th><th>What it does</th></tr></thead><tbody>
-<tr><td><code>inertiaWeight</code></td><td class="num"><code>1</code></td><td>How much an animal keeps going the way it's already heading.</td></tr>
-<tr><td><code>neighbourRadius</code></td><td class="num"><code>9</code></td><td>How far an animal pays attention to other cattle (m).</td></tr>
-<tr><td><code>separationRadius</code></td><td class="num"><code>2.2</code></td><td>Personal space; closer than this and it steps away (m).</td></tr>
-<tr><td><code>separationWeight</code></td><td class="num"><code>2</code></td><td>How strongly cattle keep their personal space.</td></tr>
-<tr><td><code>cohesionWeight</code></td><td class="num"><code>0.06</code></td><td>Pull towards the middle of its neighbours. Kept low so the mob can string out.</td></tr>
-<tr><td><code>cohesionMax</code></td><td class="num"><code>0.5</code></td><td>Cap on the cohesion term.</td></tr>
-<tr><td><code>alignmentWeight</code></td><td class="num"><code>0.8</code></td><td>How much it matches the direction its moving neighbours are heading.</td></tr>
-<tr><td><code>followFrontBias</code></td><td class="num"><code>1.5</code></td><td>Extra alignment weight for neighbours in front: followers copy the animals ahead.</td></tr>
-<tr><td><code>followConeAngle</code></td><td class="num"><code>45</code></td><td>Half-angle (deg) of the cone in front of an animal it follows.</td></tr>
-<tr><td><code>followWeight</code></td><td class="num"><code>0.9</code></td><td>Steer towards moving animals inside the follow cone (makes leads and columns).</td></tr>
-<tr><td><code>isolatedNeighbourCount</code></td><td class="num"><code>2</code></td><td>Isolated animals (fewer than this many neighbours) look further out for the mob and walk to it.</td></tr>
-<tr><td><code>rejoinRadius</code></td><td class="num"><code>70</code></td><td>How far a stray will look to find the mob and walk back to it (m).</td></tr>
-<tr><td><code>rejoinWeight</code></td><td class="num"><code>1</code></td><td>How strongly a stray heads back to the mob it can see.</td></tr>
-<tr><td><code>calfFollowWeight</code></td><td class="num"><code>1.2</code></td><td>How strongly a calf stays with its mother.</td></tr>
-<tr><td><code>wanderWeight</code></td><td class="num"><code>0.6</code></td><td>Strength of the slow random drift while grazing.</td></tr>
-</tbody></table></div>
-<h3 class="cfg-h">Flight zone and point of balance</h3><div class="tablewrap"><table class="cfg"><thead><tr><th>Setting</th><th class="num">Default</th><th>What it does</th></tr></thead><tbody>
-<tr><td><code>flightRadius</code></td><td class="num"><code>14</code></td><td>Flight zone of a quiet animal (m). Inside it, the animal moves away from the rider.</td></tr>
-<tr><td><code>flightFreshScale</code></td><td class="num"><code>1</code></td><td>Flight radius multiplier added for a fully fresh animal: radius * (1 + this * temperament).</td></tr>
-<tr><td><code>flightAgitationScale</code></td><td class="num"><code>0.6</code></td><td>Flight radius multiplier added at full agitation.</td></tr>
-<tr><td><code>balanceAngle</code></td><td class="num"><code>95</code></td><td>Angle from the animal's nose to its point of balance (the shoulder).</td></tr>
-<tr><td><code>driveForwardBias</code></td><td class="num"><code>0.6</code></td><td>Rider behind the point of balance: how much the animal keeps to its own heading (1) vs moving straight away (0).</td></tr>
-<tr><td><code>pressureWeight</code></td><td class="num"><code>3</code></td><td>How strongly rider pressure steers an animal compared with everything else.</td></tr>
-<tr><td><code>pressureSpeedGain</code></td><td class="num"><code>1</code></td><td>Close pressure lifts speed: up to walk * (1 + this) at the rider's feet.</td></tr>
-</tbody></table></div>
-<h3 class="cfg-h">Agitation: what splits a mob</h3><div class="tablewrap"><table class="cfg"><thead><tr><th>Setting</th><th class="num">Default</th><th>What it does</th></tr></thead><tbody>
-<tr><td><code>agitationGain</code></td><td class="num"><code>0.04</code></td><td>Agitation per second at full pressure from a slow rider.</td></tr>
-<tr><td><code>calmApproachSpeed</code></td><td class="num"><code>3</code></td><td>Rider closing speed (m/s) above which pressure counts as "too fast".</td></tr>
-<tr><td><code>agitationSpeedFactor</code></td><td class="num"><code>1.5</code></td><td>Extra agitation multiplier per m/s of closing speed above calmApproachSpeed.</td></tr>
-<tr><td><code>criticalDistanceFraction</code></td><td class="num"><code>0.4</code></td><td>Inside this fraction of the flight radius, pressure counts as "too close".</td></tr>
-<tr><td><code>agitationCloseFactor</code></td><td class="num"><code>5</code></td><td>Extra stirring-up when the rider is inside the 'too close' distance.</td></tr>
-<tr><td><code>agitationDecay</code></td><td class="num"><code>0.06</code></td><td>Agitation lost per second (fraction of current). 0.06 means a stirred lead runs for ~15 s.</td></tr>
-<tr><td><code>agitationContagion</code></td><td class="num"><code>0.3</code></td><td>How fast agitation spreads to calmer neighbours (1/s).</td></tr>
-<tr><td><code>agitationRunStart</code></td><td class="num"><code>0.2</code></td><td>Agitation at which an animal starts lifting from walk towards run.</td></tr>
-<tr><td><code>scatterThreshold</code></td><td class="num"><code>0.55</code></td><td>Above this agitation, animals break from the mob along their own escape angle.</td></tr>
-<tr><td><code>scatterAngle</code></td><td class="num"><code>70</code></td><td>Max per-animal escape angle offset (deg) when scattering.</td></tr>
-<tr><td><code>agitationCohesionLoss</code></td><td class="num"><code>0.85</code></td><td>How much cohesion, follow and alignment fade at full agitation (0..1).</td></tr>
-</tbody></table></div>
-<h3 class="cfg-h">Breakaways</h3><div class="tablewrap"><table class="cfg"><thead><tr><th>Setting</th><th class="num">Default</th><th>What it does</th></tr></thead><tbody>
-<tr><td><code>breakTendencyCow</code></td><td class="num"><code>0.05</code></td><td>Starting tendency to test the rider, by age; scaled per animal by temperament and chance.</td></tr>
-<tr><td><code>breakTendencyWeaner</code></td><td class="num"><code>0.6</code></td><td>Starting break tendency for weaners (the usual testers).</td></tr>
-<tr><td><code>breakTendencyCalf</code></td><td class="num"><code>0.15</code></td><td>Starting break tendency for calves (they mostly spill, near their mothers).</td></tr>
-<tr><td><code>breakRate</code></td><td class="num"><code>0.12</code></td><td>Breaks per second for a full-tendency animal on the open edge under full pressure. 0 disables breakaways.</td></tr>
-<tr><td><code>breakReactScale</code></td><td class="num"><code>1.4</code></td><td>Rider distance that can trigger a break, as a multiple of the flight radius.</td></tr>
-<tr><td><code>breakSettleTime</code></td><td class="num"><code>100</code></td><td>Seconds of quiet time in the mob that cut the break chance by ~63%.</td></tr>
-<tr><td><code>breakAlertMin</code></td><td class="num"><code>2</code></td><td>The tell (head up, facing out) lasts this long before it bolts; easing off in this window defuses it.</td></tr>
-<tr><td><code>breakAlertMax</code></td><td class="num"><code>4.5</code></td><td>Longest the tell lasts before it goes (s).</td></tr>
-<tr><td><code>breakHardChance</code></td><td class="num"><code>0.35</code></td><td>Chance a break is a committed bolt rather than a spill (scaled up by tendency and agitation; calves only spill).</td></tr>
-<tr><td><code>breakSpillDistance</code></td><td class="num"><code>22</code></td><td>How far a spill typically goes before drifting back (m), and how close a rider on that side must be to hold it.</td></tr>
-<tr><td><code>breakSpillHold</code></td><td class="num"><code>25</code></td><td>A rider this close on the side a spill is heading for turns it back early (m).</td></tr>
-<tr><td><code>breakJoinRadius</code></td><td class="num"><code>6</code></td><td>Mates within this distance may bolt with it.</td></tr>
-<tr><td><code>breakJoinChance</code></td><td class="num"><code>0.5</code></td><td>Chance a nearby mate goes with a breakaway.</td></tr>
-<tr><td><code>breakSpeed</code></td><td class="num"><code>1</code></td><td>Gallop speed as a fraction of runSpeed, and how fast it tires (stamina per second) and recovers.</td></tr>
-<tr><td><code>breakStaminaDrain</code></td><td class="num"><code>0.05</code></td><td>How fast a bolter tires (stamina per second; 0.05 ≈ 20 s of gallop).</td></tr>
-<tr><td><code>breakStaminaRecover</code></td><td class="num"><code>0.02</code></td><td>How fast stamina comes back when not bolting.</td></tr>
-<tr><td><code>breakHeadOffDistance</code></td><td class="num"><code>25</code></td><td>Heading off: rider within this distance (scaled by rider pressure), ahead of the shoulder (cos of angle from the nose).</td></tr>
-<tr><td><code>breakHeadOffAhead</code></td><td class="num"><code>0.25</code></td><td>How far in front of its shoulder the rider must be to count as heading it (cosine of the angle from its nose).</td></tr>
-<tr><td><code>breakEscapeDistance</code></td><td class="num"><code>55</code></td><td>A bolter runs this far (m) or this long (s) before pulling up to stand off the mob as a stray.</td></tr>
-<tr><td><code>breakMaxTime</code></td><td class="num"><code>15</code></td><td>A bolt runs at most this long before it pulls up and stands off the mob (s).</td></tr>
-<tr><td><code>breakChaseFactor</code></td><td class="num"><code>2.5</code></td><td>A bolter chased from behind runs this many times further (and comes away bolder).</td></tr>
-<tr><td><code>breakTurnLearn</code></td><td class="num"><code>0.45</code></td><td>Tendency multiplier after a lesson (headed off, or fetched back quietly), and tendency added after being chased away.</td></tr>
-<tr><td><code>breakEscapeLearn</code></td><td class="num"><code>0.2</code></td><td>Tendency added when a bolter is chased away: chasing taught it that running works.</td></tr>
-<tr><td><code>breakReturnSearch</code></td><td class="num"><code>70</code></td><td>How far a turned animal looks for the mob to rejoin.</td></tr>
-<tr><td><code>breakSteerWeight</code></td><td class="num"><code>5</code></td><td>Strength of a breakaway's own line against everything else steering it (fences still win).</td></tr>
-</tbody></table></div>
-<h3 class="cfg-h">Milling (ringing)</h3><div class="tablewrap"><table class="cfg"><thead><tr><th>Setting</th><th class="num">Default</th><th>What it does</th></tr></thead><tbody>
-<tr><td><code>millWeight</code></td><td class="num"><code>1.6</code></td><td>Strength of circulating around the group's centre when a rider circles it. 0 disables.</td></tr>
-<tr><td><code>millSearch</code></td><td class="num"><code>40</code></td><td>How far an animal looks for the rest of its group when milling, m.</td></tr>
-<tr><td><code>millRiderRange</code></td><td class="num"><code>30</code></td><td>A rider within this distance of the group's edge, circling at least millMinOrbit m/s, sets it milling.</td></tr>
-<tr><td><code>millMinOrbit</code></td><td class="num"><code>0.6</code></td><td>Slowest the rider can circle and still set the mob milling (m/s).</td></tr>
-<tr><td><code>millRise</code></td><td class="num"><code>0.5</code></td><td>How fast milling builds and fades (1/s). Fading slowly means the ring carries on after the rider stops.</td></tr>
-<tr><td><code>millDecay</code></td><td class="num"><code>0.12</code></td><td>How fast milling fades once the rider stops circling (1/s).</td></tr>
-</tbody></table></div>
-<h3 class="cfg-h">Fences, gate and yard</h3><div class="tablewrap"><table class="cfg"><thead><tr><th>Setting</th><th class="num">Default</th><th>What it does</th></tr></thead><tbody>
-<tr><td><code>fenceAvoidDistance</code></td><td class="num"><code>6</code></td><td>Cattle start turning away from a fence this far out (m).</td></tr>
-<tr><td><code>fenceAvoidWeight</code></td><td class="num"><code>3</code></td><td>How strongly they avoid fences.</td></tr>
-<tr><td><code>bodyRadius</code></td><td class="num"><code>0.7</code></td><td>Body radius for collisions with fences and each other (m).</td></tr>
-<tr><td><code>gateAttractRadius</code></td><td class="num"><code>30</code></td><td>Within this distance of an open gate, moving cattle are drawn through it (m).</td></tr>
-<tr><td><code>gateFunnelWeight</code></td><td class="num"><code>2.5</code></td><td>How strongly the gate draws them in.</td></tr>
-<tr><td><code>gateFenceTrace</code></td><td class="num"><code>10</code></td><td>Cattle within this distance of the gate's fence line slide along it towards the opening (m).</td></tr>
-</tbody></table></div>
-<h3 class="cfg-h">timber</h3><div class="tablewrap"><table class="cfg"><thead><tr><th>Setting</th><th class="num">Default</th><th>What it does</th></tr></thead><tbody>
-<tr><td><code>timberHidePressure</code></td><td class="num"><code>0.3</code></td><td>A rider hidden behind a tree's canopy puts only this share of their pressure on an animal.</td></tr>
-<tr><td><code>treeAvoidDistance</code></td><td class="num"><code>3</code></td><td>Cattle start steering round a tree trunk this far out from it, m.</td></tr>
-</tbody></table></div>
-<h3 class="cfg-h">training: ringing teaches a mob to follow</h3><div class="tablewrap"><table class="cfg"><thead><tr><th>Setting</th><th class="num">Default</th><th>What it does</th></tr></thead><tbody>
-<tr><td><code>trainRate</code></td><td class="num"><code>0.025</code></td><td>How fast an animal learns while it's being rung (per second at a full ring).</td></tr>
-<tr><td><code>trainSpread</code></td><td class="num"><code>0.01</code></td><td>How fast quiet, trained cattle pass it on to untrained ones around them (per second).</td></tr>
-<tr><td><code>trainedFollowBoost</code></td><td class="num"><code>0.8</code></td><td>Fully trained cattle follow and hold together this much harder (1 = twice as hard).</td></tr>
-<tr><td><code>trainedCalm</code></td><td class="num"><code>0.7</code></td><td>Fully trained cattle: this much less flighty, less easily stirred, and less likely to test.</td></tr>
-<tr><td><code>trainedRollIn</code></td><td class="num"><code>1.2</code></td><td>Trained cattle pushed on the edge turn back into the mob ("tuck and roll in") this strongly.</td></tr>
-</tbody></table></div>
-<h3 class="cfg-h">rolling the lead</h3><div class="tablewrap"><table class="cfg"><thead><tr><th>Setting</th><th class="num">Default</th><th>What it does</th></tr></thead><tbody>
-<tr><td><code>leadRollDistance</code></td><td class="num"><code>22</code></td><td>A rider within this far, ahead of a lead animal's shoulder, rolls it back down the wing, m.</td></tr>
-<tr><td><code>leadResetTime</code></td><td class="num"><code>45</code></td><td>Seconds a rolled lead animal stays steadied (walks slower and drops back into the mob).</td></tr>
-<tr><td><code>leadResetSlow</code></td><td class="num"><code>0.25</code></td><td>How much slower a rolled lead animal walks while steadied (0.25 = 25% slower).</td></tr>
-<tr><td><code>leadPaceLearn</code></td><td class="num"><code>0.04</code></td><td>Each roll takes this share off an animal's natural pace for good, so softer cattle end up leading.</td></tr>
-</tbody></table></div>
-<h3 class="cfg-h">mothering</h3><div class="tablewrap"><table class="cfg"><thead><tr><th>Setting</th><th class="num">Default</th><th>What it does</th></tr></thead><tbody>
-<tr><td><code>mismotherDistance</code></td><td class="num"><code>25</code></td><td>A calf this far from its mother is mismothered, m.</td></tr>
-<tr><td><code>motherReturnWeight</code></td><td class="num"><code>1.4</code></td><td>A mismothered cow walks back for her calf this strongly when the rider isn't pushing.</td></tr>
-<tr><td><code>mismotherAgitation</code></td><td class="num"><code>0.04</code></td><td>A mismothered calf's agitation rise per second (bawling, running about).</td></tr>
-</tbody></table></div>
-<h3 class="cfg-h">walking mindset and attractions</h3><div class="tablewrap"><table class="cfg"><thead><tr><th>Setting</th><th class="num">Default</th><th>What it does</th></tr></thead><tbody>
-<tr><td><code>momentumGain</code></td><td class="num"><code>0.03</code></td><td>How fast a walking, strung mob builds a walking mindset (per second).</td></tr>
-<tr><td><code>momentumHold</code></td><td class="num"><code>0.8</code></td><td>At full walking mindset, drive fades this much more slowly (0.8 = five times slower).</td></tr>
-<tr><td><code>shadeDelay</code></td><td class="num"><code>90</code></td><td>Seconds left alone before idle cattle drift to shade in the timber.</td></tr>
-<tr><td><code>shadeWeight</code></td><td class="num"><code>0.5</code></td><td>Pull of nearby timber on idle cattle.</td></tr>
-<tr><td><code>waterWeight</code></td><td class="num"><code>0.45</code></td><td>Pull of a dam on cattle within waterRange.</td></tr>
-<tr><td><code>waterRange</code></td><td class="num"><code>140</code></td><td>Cattle within this distance of a dam can be drawn to it, m.</td></tr>
-<tr><td><code>yardDrawBoost</code></td><td class="num"><code>1</code></td><td>Cattle already in the yard draw others through the gate: extra gate pull at 20+ yarded.</td></tr>
-<tr><td><code>yardSettleWeight</code></td><td class="num"><code>0.5</code></td><td>Animals in the yard drift away from the gate towards the yard centre.</td></tr>
-</tbody></table></div>
-
-    </section>
-
-    <section id="credits">
-      <h2><span class="n">12</span>Credits</h2>
-      <ul>
-        <li><strong>Coaching, method and voice:</strong> Clancy.</li>
-        <li><strong>Brahman cattle model:</strong> kunyong_Chen on Sketchfab, licensed CC BY 4.0.</li>
-        <li><strong>Trail bike model:</strong> "Honda NXR Bros 2003" by andersonfo on Sketchfab, licensed CC BY 4.0.</li>
-        <li><strong>Horse model:</strong> WildMesh 3D on Sketchfab, licensed CC BY-NC 4.0 (non-commercial; used for this demo only and to be replaced before release).</li>
-        <li><strong>Gum tree:</strong> "Highly Detailed Gum Tree 3D Models" (CGTrader, royalty-free).</li>
-        <li><strong>Ground textures, sky panoramas <strong>the boulders</strong> ("Namaqualand Boulder 02, 04, 05"), <strong>the fallen log and stump</strong> ("Dead Tree Trunk 02", "Tree Stump 01"), all simplified: Poly Haven (CC0).</li>
-        <li><strong>Motorbike engine sound:</strong> "motorbike CRM 250 cc onboard ride pullaway" by martian on Freesound (CC0), a Honda CRM250 trail bike.</li>
-      </ul>
-    </section>
-
-    <footer>
-      Mustering demo · herd simulation and coaching notes.
-    </footer>
   </main>
 </div>
 

@@ -1,10 +1,13 @@
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import basicSsl from "@vitejs/plugin-basic-ssl";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  // `npm run dev:vr` serves over https with a self-signed certificate: the Quest browser only allows VR
+  // on https (or localhost), so this is how the headset tries a local build before it's pushed.
+  plugins: [react(), tailwindcss(), ...(process.env.VR_HTTPS ? [basicSsl()] : [])],
   resolve: {
     alias: { "@": fileURLToPath(new URL(".", import.meta.url)) },
   },
@@ -19,6 +22,9 @@ export default defineConfig({
     port: 3000,
     // Listen on the LAN so the Quest browser can reach the dev server.
     host: true,
+    // Over https Vite uses HTTP/2, which crashes this Node version (22.10) under load; any proxy entry
+    // makes it use HTTP/1.1 instead. Nothing is served at this path.
+    ...(process.env.VR_HTTPS ? { proxy: { "/__http1": "http://127.0.0.1:9" } } : {}),
   },
   test: {
     include: ["src/**/*.test.ts"],

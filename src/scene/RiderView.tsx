@@ -1,7 +1,8 @@
 import { useFrame, useThree } from "@react-three/fiber";
+import { useXR } from "@react-three/xr";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { lookBy, recentreLook, type Session } from "@/src/game/session";
+import { lookBy, recentreLook, setEyeHeight, type Session } from "@/src/game/session";
 import { RIDERS } from "@/src/riders";
 import { gaitFor } from "@/src/riders/horse";
 import { loadBike, type BikeModel } from "./bikeModel";
@@ -56,6 +57,8 @@ export function RiderView({
   const [bike, setBike] = useState<BikeModel | null>(null);
 
   const kind = session.riderKind;
+  // In VR the headset owns the camera (see VRRig); this only places the horse or bike.
+  const inVR = useXR((s) => s.session != null);
 
   useEffect(() => {
     let live = true;
@@ -139,8 +142,49 @@ export function RiderView({
     };
   }, [gl, lookEnabled, session]);
 
+  function placeFore(r: Session["riderState"]) {
+    const g = foreRef.current;
+    if (!g) return;
+    g.position.set(r.x, 0, r.z);
+    g.rotation.set(0, r.heading, 0);
+  }
+
+  function animateFore(time: number, dt: number) {
+    const r = session.riderState;
+    if (useModel) {
+      // Blend idle -> walk with speed, and play the walk faster as the horse speeds up.
+      const sp = Math.abs(r.speed);
+      const w = Math.min(1, sp / 0.6);
+      horse.walk?.setEffectiveWeight(w);
+      horse.idle?.setEffectiveWeight(1 - w);
+      horse.walk?.setEffectiveTimeScale(Math.min(2.8, Math.max(0.5, sp / 1.7)));
+      horse.mixer.update(Math.min(dt, 0.1));
+    } else if (kind === "horse" && neckRef.current) {
+      // Procedural fallback: head nod with gait, on the model only.
+      const gait = gaitFor(r.speed);
+      const rate =
+        gait === "walk" ? 4 : gait === "trot" ? 9 : gait === "stand" ? 0 : 7;
+      const amp =
+        gait === "walk"
+          ? 0.025
+          : gait === "trot"
+            ? 0.015
+            : gait === "stand"
+              ? 0
+              : 0.04;
+      neckRef.current.rotation.x = Math.sin(time * rate) * amp;
+      neckRef.current.position.y = Math.sin(time * rate) * amp * 0.5;
+    }
+  }
+
   useFrame((state, dt) => {
     const r = session.riderState;
+    setEyeHeight(session, eye);
+    if (inVR) {
+      placeFore(r);
+      animateFore(state.clock.elapsedTime, dt);
+      return;
+    }
     if (lookEnabled) recentreLook(session, Math.min(dt, 0.1));
     camera.position.set(r.x, eye, r.z);
     // Camera looks down -z; the rider faces (sin h, cos h), so add PI.
@@ -173,36 +217,8 @@ export function RiderView({
       briefStart.current = null;
     }
 
-    const g = foreRef.current!;
-    g.position.set(r.x, 0, r.z);
-    g.rotation.set(0, r.heading, 0);
-
-    if (useModel) {
-      // Blend idle -> walk with speed, and play the walk faster as the horse speeds up.
-      const sp = Math.abs(r.speed);
-      const w = Math.min(1, sp / 0.6);
-      horse.walk?.setEffectiveWeight(w);
-      horse.idle?.setEffectiveWeight(1 - w);
-      horse.walk?.setEffectiveTimeScale(Math.min(2.8, Math.max(0.5, sp / 1.7)));
-      horse.mixer.update(Math.min(dt, 0.1));
-    } else if (kind === "horse" && neckRef.current) {
-      // Procedural fallback: head nod with gait, on the model only.
-      const gait = gaitFor(r.speed);
-      const rate =
-        gait === "walk" ? 4 : gait === "trot" ? 9 : gait === "stand" ? 0 : 7;
-      const amp =
-        gait === "walk"
-          ? 0.025
-          : gait === "trot"
-            ? 0.015
-            : gait === "stand"
-              ? 0
-              : 0.04;
-      neckRef.current.rotation.x =
-        Math.sin(state.clock.elapsedTime * rate) * amp;
-      neckRef.current.position.y =
-        Math.sin(state.clock.elapsedTime * rate) * amp * 0.5;
-    }
+    placeFore(r);
+    animateFore(state.clock.elapsedTime, dt);
   });
 
   return (

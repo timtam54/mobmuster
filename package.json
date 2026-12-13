@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "vite",
+    "dev:vr": "VR_HTTPS=1 vite",
     "build": "tsc && vite build",
     "lint": "eslint .",
     "test": "vitest run",
@@ -29,6 +30,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.187.0",
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
     "@vitejs/plugin-react": "^4.7.0",
     "eslint": "^10",
     "eslint-plugin-react-hooks": "^7.1.1",

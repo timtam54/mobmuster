@@ -1,0 +1,253 @@
+<title>Herd Settings Help</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single readable column with a sticky contents rail on wide screens; field-notebook tone, saltbush greys with a red-dirt accent. */
+:root {
+  --bg: #eef0ec;
+  --surface: #f8f9f6;
+  --fg: #1c221f;
+  --muted: #5a645e;
+  --rule: #cfd5cf;
+  --accent: #9a4524;      /* red dirt */
+  --accent-soft: #f1dfd5;
+  --leaf: #46705d;        /* gum leaf */
+  --leaf-soft: #dce8e1;
+  --warn: #8a6a12;
+  --warn-soft: #f3ead0;
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141816; --surface: #1b201d; --fg: #e3e7e2; --muted: #9aa59e; --rule: #2e3631;
+    --accent: #e08a62; --accent-soft: #3a2419; --leaf: #8cc0a6; --leaf-soft: #1f3129;
+    --warn: #e2c06a; --warn-soft: #36301a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141816; --surface: #1b201d; --fg: #e3e7e2; --muted: #9aa59e; --rule: #2e3631;
+  --accent: #e08a62; --accent-soft: #3a2419; --leaf: #8cc0a6; --leaf-soft: #1f3129;
+  --warn: #e2c06a; --warn-soft: #36301a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; }
+.page { max-width: 1120px; margin: 0 auto; padding-inline: 20px; padding-block: 36px 80px; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; }
+@media (max-width: 860px) { .page { grid-template-columns: minmax(0, 1fr); gap: 24px; } nav.toc { position: static !important; } }
+nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; font-size: 14px; }
+nav.toc .label { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; counter-reset: toc; }
+nav.toc li { counter-increment: toc; }
+nav.toc a { color: var(--fg); text-decoration: none; display: flex; gap: 8px; padding: 2px 0; }
+nav.toc a::before { content: counter(toc); color: var(--accent); font-family: var(--font-mono); font-size: 12px; width: 18px; padding-top: 2px; }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--accent); }
+main { min-width: 0; }
+header.top { border-bottom: 2px solid var(--fg); padding-bottom: 20px; margin-bottom: 8px; }
+.kicker { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .12em; color: var(--accent); font-weight: 600; font-size: 15px; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(38px, 6vw, 58px); line-height: 1; margin: 6px 0 12px; text-wrap: balance; letter-spacing: .005em; }
+.lede { max-width: 64ch; color: var(--muted); font-size: 17px; margin: 0; }
+section { padding-top: 36px; }
+h2 { font-family: var(--font-display); font-weight: 700; font-size: 32px; line-height: 1.1; margin: 0 0 12px; text-wrap: balance; display: flex; align-items: baseline; gap: 12px; }
+h2 .n { font-family: var(--font-mono); font-size: 14px; color: var(--accent); font-weight: 500; }
+h3 { font-family: var(--font-display); font-weight: 600; font-size: 22px; margin: 26px 0 8px; }
+p, li { max-width: 68ch; }
+a { color: var(--leaf); }
+code { font-family: var(--font-mono); font-size: .88em; background: var(--surface); border: 1px solid var(--rule); padding: 0 4px; border-radius: 3px; }
+kbd { font-family: var(--font-mono); font-size: .85em; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 6px; background: var(--surface); }
+.routes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 16px 0; }
+.route { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; min-width: 0; }
+.route .path { font-family: var(--font-mono); color: var(--accent); font-size: 15px; }
+.route .who { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-top: 2px; }
+.route p { margin: 6px 0 0; font-size: 14px; }
+dl.keys { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 12px 0; }
+dl.keys dt { font-weight: 600; }
+dl.keys dd { margin: 0; color: var(--fg); }
+.callout { border-left: 3px solid var(--leaf); background: var(--leaf-soft); padding: 12px 16px; border-radius: 0 6px 6px 0; margin: 16px 0; max-width: 72ch; }
+.callout.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+.callout p { margin: 0; }
+.callout .t { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .08em; font-size: 13px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 2px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 10px 20px; margin: 10px 0; padding: 0; list-style: none; }
+.swatches li { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.sw { width: 18px; height: 12px; border-radius: 2px; border: 2px solid; display: inline-block; flex: none; }
+.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 16px 0; padding: 0; list-style: none; counter-reset: st; }
+.flow li { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px; font-size: 14px; counter-increment: st; min-width: 0; }
+.flow li strong { display: block; font-family: var(--font-display); font-size: 18px; font-weight: 600; }
+.flow li strong::before { content: counter(st) " "; color: var(--accent); font-family: var(--font-mono); font-size: 13px; }
+.tablewrap { overflow-x: auto; margin: 8px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--rule); }
+th { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .06em; font-size: 13px; color: var(--muted); font-weight: 600; background: var(--bg); }
+tr:last-child td { border-bottom: none; }
+td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.cfg td:first-child { white-space: nowrap; }
+table.cfg code, table.evidence code { background: none; border: none; padding: 0; }
+.cfg-h { margin-top: 22px; }
+.src { font-size: 13px; color: var(--muted); }
+footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+
+<div class="page">
+  <nav class="toc" aria-label="Contents">
+    <div class="label">Contents</div>
+    <ol>
+      <li><a href="#setup">Muster setup</a></li>
+      <li><a href="#debug">Reading this page</a></li>
+      <li><a href="#model">How the herd thinks</a></li>
+      <li><a href="#breaks">Breakaways: Clancy's way</a></li>
+      <li><a href="#ringing">Ringing and settling</a></li>
+      <li><a href="#settings">Every setting</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <header class="top">
+      <div class="kicker">Mustering demo · herd settings</div>
+      <h1>Herd Settings Help</h1>
+      <p class="lede">What this page shows, the muster choices, how the simulated mob decides where to go, and what every tuning value does.</p>
+    </header>
+
+    <section id="setup">
+            <h2><span class="n">01</span>Muster setup</h2>
+      <p><strong>Muster setup</strong> (top of the right-hand panel, and on the game's start screen) sets the options that make a muster easier or harder. The choice is remembered.</p>
+      <ul>
+        <li><strong>Exercise:</strong> <em>Paddock muster</em> (gather the mob in the paddock and walk them into the yards) or <em>Yard work</em> (start in the holding yard with the cattle, the paddock gate shut behind you, and put them through the narrow gate into the next yard, like the feedlot and backyard clips: work them to the back, walk up the wing to start the flow, keep it a funnel so they trickle past you). Yard work starts you on foot.</li>
+        <li><strong>Mob size:</strong> 20 to 250 head (250 is about the most a standalone VR headset can draw smoothly). More cattle are harder to hold together and slower through a gate.</li>
+        <li><strong>Timber:</strong> none, scattered clumps or heavy patches. Cattle steer round the trees, split round patches, and a rider behind a tree is mostly out of their sight (only 30% of the pressure gets through), so it's easy to lose them.</li>
+        <li><strong>Rocks:</strong> none, scattered or lots of boulders, in three shapes. Timber also brings fallen logs and stumps near the trees, solid like the rocks. Cattle steer round them. <strong>Crashes:</strong> ride into a tree or rock and only your speed straight into it counts: under about 11 km/h it's a bump (you stop); from 11 km/h it's a crash (you're down for 3 seconds, nearby cattle are stirred up, and it costs a star); from about 29 km/h it's a bad crash and the muster is over. Glancing off the side is just a scrape.</li>
+        <li><strong>Yards:</strong> one, or two: a holding yard first, then a narrow 4 m gate into the final yard, where they can bank up. Only cattle in the final yard count as yarded.</li>
+      </ul>
+    </section>
+
+    <section id="debug">
+      <h2><span class="n">02</span>Reading this page</h2>
+      <p>A top-down view of the paddock (north at the top, yard above it) running exactly the same herd code as the game. You ride a blue dot with the same keys. Its purpose is to see and tune behaviour quickly.</p>
+      <h3>What you're looking at</h3>
+      <ul>
+        <li>Each animal is a small oriented rectangle with a head, sized by age (cows, weaners, calves).</li>
+        <li>The blue ring round the rider is the base flight-zone radius: roughly where quiet cattle start to react.</li>
+        <li>The faint 50 m grid gives scale.</li>
+      </ul>
+      <h3>Colour buttons</h3>
+      <ul>
+        <li><strong>coat</strong>: grey, red or dark, as in the game. Trotting animals get a red outline.</li>
+        <li><strong>state</strong>: green-grey grazing, yellow walking, red trotting.</li>
+        <li><strong>agitation</strong>: green when calm through to red when stirred up.</li>
+        <li><strong>zones</strong>: draws every animal's flight zone. Fresh cattle (bigger zones) in orange.</li>
+        <li><strong>follow</strong>: keeps the view centred on the rider.</li>
+      </ul>
+      <h3>Breakaway markers</h3>
+      <ul class="swatches">
+        <li><span class="sw" style="border-color:#ffc020"></span>Amber: the tell (head up, facing out)</li>
+        <li><span class="sw" style="border-color:#ff3020"></span>Red: spilling or bolting</li>
+        <li><span class="sw" style="border-color:#30d070"></span>Green: turned back, returning to the mob</li>
+      </ul>
+      <h3>Read-outs, top left</h3>
+      <ul>
+        <li><strong>fps / sim ms</strong>: frame rate and how long each simulation step takes.</li>
+        <li><strong>grazing · walking · trotting</strong>: how many animals are in each state.</li>
+        <li><strong>agitation mean / max</strong>: how stirred up the mob is.</li>
+        <li><strong>groups</strong>: separate clumps (animals within 12 m of each other count as one group), largest first. More groups means the mob has split.</li>
+        <li><strong>largest group length:width</strong>: above about 4 the mob is strung out.</li>
+        <li><strong>breakaways · turned · got away · defused</strong>: committed bolts, ones rolled back by getting ahead of them, ones that pulled up and stood off, and tells that settled because the rider eased off.</li>
+      </ul>
+      <h3>Keys and controls</h3>
+      <dl class="keys">
+        <dt><kbd>R</kbd> / new herd</dt><dd>A fresh randomly scattered mob.</dd>
+        <dt>restart</dt><dd>The same herd again from the start.</dd>
+        <dt><kbd>P</kbd></dt><dd>Pause.</dd>
+        <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>4</kbd></dt><dd>Run at normal, double or four times speed.</dd>
+        <dt><kbd>F</kbd> / <kbd>Z</kbd></dt><dd>Follow the rider / show flight zones.</dd>
+        <dt>Wheel</dt><dd>Zoom.</dd>
+      </dl>
+      <h3>Tuning sliders</h3>
+      <p>The <strong>Muster setup</strong> block at the top of the right-hand panel sets the mob size (20–250), the timber (none, scattered, heavy), the rocks (none, scattered, lots) and the yards (one, or a holding yard plus a final yard), the same choices as the game's start screen. The map draws each tree as its canopy (the area that hides the rider) and trunk. The corner shows the head count, tree count and yard layout.</p>
+      <p>Open it from <strong>Herd settings</strong> on the game's start screen; <strong>← Back to the game</strong> at the top of the right-hand panel returns. The sliders on the right change the herd live while it runs. Changes <strong>save automatically</strong> as you make them ("Settings saved" flashes up), in this browser: /debug reopens with them, and the game's musters use them too (Clancy's demo keeps the built-in values). They're only on this computer and browser; the Azure link and the client don't see them. To make them everyone's defaults, <strong>Copy changed values</strong> and paste them into <code>src/sim/config.ts</code> (or send them to whoever looks after the code). <strong>Defaults</strong> puts everything back. The mob size, timber and yards are one shared setting with the game's Muster setup: change them here or there and both use them (a muster already under way picks them up at <strong>Start again</strong>). All settings, including the ones without sliders, are listed under <a href="#settings">every setting</a> below.</p>
+    </section>
+
+    <section id="model">
+      <h2><span class="n">03</span>How the herd thinks</h2>
+      <p>Every animal decides for itself many times a second. Nothing steers the mob as a whole; mob behaviour comes out of 130 individual decisions. Each animal carries:</p>
+      <ul>
+        <li><strong>Position, heading and speed.</strong></li>
+        <li><strong>Drive</strong> (0–1): how much it wants to be moving. Rider pressure raises it, and it spreads from moving neighbours. It sets walking pace.</li>
+        <li><strong>Agitation</strong> (0–1): how stirred up it is. Close or fast pressure raises it, and it spreads to calmer neighbours and fades over about 15 seconds. It lifts speed towards trot and gallop and loosens the mob.</li>
+        <li><strong>Temperament</strong>: quiet through to fresh. Fresh cattle have bigger flight zones, stir faster and walk faster, so they end up in the lead.</li>
+        <li><strong>Age</strong>: cow, weaner or calf, plus break tendency, calmness and stamina (see <a href="#breaks">breakaways</a>).</li>
+      </ul>
+      <h3>Where it wants to go</h3>
+      <p>Each moment it blends these pulls into one direction:</p>
+      <ul>
+        <li><strong>Keep going</strong> the way it's facing.</li>
+        <li><strong>Personal space</strong>: step away from animals that are too close.</li>
+        <li><strong>Stay with the mob</strong>: a gentle pull towards neighbours. Kept weak so a moving mob can string out.</li>
+        <li><strong>Follow the leaders</strong>: copy the direction of moving animals, especially those in front, and steer towards animals inside a cone ahead. This is what makes a lead and a column.</li>
+        <li><strong>Heads before feet</strong>: a standing animal only joins in once about 30% of its neighbours are moving, and it turns to face its new direction before it walks. Push a settled mob from one corner and that wing peels off while the rest stands, as in the footage.</li>
+        <li><strong>Strays</strong> walk back to the nearest mob they can see; <strong>calves</strong> stay with their mothers.</li>
+        <li><strong>Fences</strong> push them away and they slide along; an <strong>open gate</strong> draws moving cattle through; cattle in the <strong>yard</strong> settle towards its middle.</li>
+      </ul>
+      <h3>Flight zone and point of balance</h3>
+      <p>When the rider is inside an animal's flight zone (14 m for a quiet beast, up to 28 m for a fresh one, larger when stirred up) it moves away, and where the rider is relative to its shoulder decides how:</p>
+      <ul>
+        <li><strong>Behind the shoulder</strong>: it walks on along its own heading, angled away from the rider's side. Riding the left wing pushes it right.</li>
+        <li><strong>Ahead of the shoulder</strong>: it stops and turns back. That's how a rider steadies or rolls the lead.</li>
+      </ul>
+      <h3>Too much pressure splits the mob</h3>
+      <p>Pressure that is close or fast (closing faster than 3 m/s) stirs cattle up much more than steady pressure from the edge of the flight zone. Stirred-up cattle care less about the mob, run faster and flee along their own escape angles, so the mob splits. Steady pressure from behind keeps agitation low and the mob together.</p>
+    </section>
+
+    <section id="breaks">
+      <h2><span class="n">04</span>Breakaways: Clancy's way</h2>
+      <p>Some cattle, mostly weaners, test the rider. Each animal has a <strong>break tendency</strong> that starts from its age (cows low, weaners high, calves in between) and its temperament, and changes with what happens to it.</p>
+      <ol class="flow">
+        <li><strong>Pressure on the edge</strong>An animal on the open edge of the mob, with the rider close. Animals in the middle almost never break.</li>
+        <li><strong>The tell</strong>It stops, head up, facing out, for 2–4.5 s. Ease off, or turn its head back in, and it settles.</li>
+        <li><strong>Spill or blow-out</strong>Most just spill: a little bubble walks or trots 10–30 m out and drifts back. Bold, stirred-up ones blow out at a gallop, often taking a mate.</li>
+        <li><strong>It stands off</strong>A lone weaner runs about 50 m, pulls up and stands off the mob.</li>
+        <li><strong>Let it settle</strong>With no mates out there it wants to come back. It drifts back on its own, or you sneak round and bring it back quietly.</li>
+      </ol>
+      <div class="callout"><span class="t">Clancy</span><p>"I never get too worried if anything blows out of the mob, especially weaners… They'll either want to come back on their own because they've got no friends with them, or you can sneak out around them once they settle down after a minute or two. But the worst thing you can do is just go and get on the blade of them and try and bring them back straight away. You'll just chase them away, so it's important to let them settle and think about it."</p></div>
+      <h3>What it learns</h3>
+      <ul>
+        <li><strong>Brought back quietly</strong> once it has settled: a lesson, its tendency drops to under half.</li>
+        <li><strong>A spill picked up by the rider</strong>: a small lesson (tendency down 15%).</li>
+        <li><strong>Chased from behind</strong>: it runs about two and a half times as far, comes away still stirred up, and is bolder next time.</li>
+        <li><strong>Left alone</strong>: it settles and is no worse next time.</li>
+      </ul>
+      <h3>When the mob is walking: roll the lead</h3>
+      <p>Once the mob is strung out and walking, a lead that takes off gets rolled: ride up the wing, get out in front of its shoulder and roll it back down the wing onto itself. In the sim, a rider within 25 m in front of a bolter's shoulder, on its line, turns it back to the mob, and that counts as a lesson too.</p>
+      <h3>Settling</h3>
+      <p>Every animal builds up <strong>calmness</strong> while it spends time quietly in the mob without heavy pressure. Calm cattle test far less, and settled cattle are less likely to follow a breaker. So the testers come out early, while the mob is fresh, and a well-handled mob gets quieter as the muster goes on.</p>
+      <div class="callout warn"><span class="t">Calves and cows</span><p>Calves only ever spill and stay near their mothers. Cows rarely test on their own and only sometimes go with a bolting mate.</p></div>
+    </section>
+
+    <section id="ringing">
+      <h2><span class="n">05</span>Ringing and settling</h2>
+      <p>Ringing is working round a fresh mob, picking up each bubble off the edge and carrying it round, so the cattle learn to follow each other and swirl into a ring before they're walked off. Clancy's sequence: block them up and let every animal have a look at you, turn the heads of anything poking out, then ring. "They'll tell us when they're right": when they ring at a walk and start to slow down, back off and let them settle. In the sim, a rider circling within about 30 m of a group's edge, at walking pace or faster, sets the cattle circulating round the group's centre in the same direction and pulls them in tighter. The swirl builds over a few seconds and carries on for a while after the rider stops.</p>
+      <p>The HUD's <strong>Mob</strong> line shows progress: <strong>fresh</strong> while fewer than 20% have settled, <strong>settling</strong> with a percentage, and <strong>settled</strong> above 70%. Once settled, back off to 15–20 m and let the lead string out towards the gate.</p>
+      <div class="callout"><span class="t">Why one rider can do it</span><p>In the footage, five to eight riders ring a mob together. With one player, the circling rider's pressure rotates round the mob over time, which is enough to start the mill; holding the side where cattle are leaking does the rest.</p></div>
+          <h3>Ringing trains the mob</h3>
+      <p>Each animal carries a <strong>training</strong> level (0 to 100%). Being rung builds it, and quiet time beside trained cattle passes it on to new ones. Trained cattle follow and hold together harder, are harder to stir up, test the rider far less (under steady pressure, a trained mob barely tests at all), let you a little closer, and when pushed on the edge they <strong>tuck and roll back in</strong> instead of splitting out. The corner shows "trained N%".</p>
+      <h3>Rolling a fast lead</h3>
+      <p>Fresh cattle walk faster, so they end up in the lead. When the mob is walking on (not being rung) and a rider gets out ahead of a fast lead animal's shoulder, it is rolled back down the wing: it steadies, walks slower for a while and drops back into the body of the mob, and each roll takes a little off its pace for good. Over a muster the softer cattle take over the front.</p>
+      <h3>Mothering</h3>
+      <p>A calf more than 25 m from its mother is mismothered: it bawls and gets stirred up, and the corner counts them. The cow walks back for it, but only while the rider isn't pushing her, so stopping to take the pressure off lets the mob mother up. The coach says so when two or more are lost.</p>
+      <h3>Wanting to go somewhere</h3>
+      <ul>
+        <li><strong>Walking mindset:</strong> a mob walking strung out together builds it, and keeps walking with less pressure. Standing loses it. Ringing doesn't build it.</li>
+        <li><strong>Water:</strong> the paddock has a dam. Cattle left alone for a while, or a mob walking on, are drawn to it; they drink at the edge and walk round it, never through.</li>
+        <li><strong>Shade:</strong> cattle left alone long enough drift into the timber and camp there, where they're hard to see.</li>
+        <li><strong>The yard draws them:</strong> once cattle are in the yard, the gate pulls the rest from further out.</li>
+      </ul>
+    </section>
+
+    <section id="settings">
+      <h2><span class="n">06</span>Every setting</h2>
+      <p>All {{COUNT}} herd tuning values live in one file, <code>src/sim/config.ts</code>. Distances are metres, speeds metres per second, angles degrees, rates per second. The debug page's sliders change the most useful ones live.</p>
+      {{CFG}}
+    </section>
+
+  </main>
+</div>

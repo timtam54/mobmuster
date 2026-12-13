@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+</head>
+<body>
+<title>What the Footage Showed</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single readable column with a sticky contents rail on wide screens; field-notebook tone, saltbush greys with a red-dirt accent. */
+:root {
+  --bg: #eef0ec;
+  --surface: #f8f9f6;
+  --fg: #1c221f;
+  --muted: #5a645e;
+  --rule: #cfd5cf;
+  --accent: #9a4524;      /* red dirt */
+  --accent-soft: #f1dfd5;
+  --leaf: #46705d;        /* gum leaf */
+  --leaf-soft: #dce8e1;
+  --warn: #8a6a12;
+  --warn-soft: #f3ead0;
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141816; --surface: #1b201d; --fg: #e3e7e2; --muted: #9aa59e; --rule: #2e3631;
+    --accent: #e08a62; --accent-soft: #3a2419; --leaf: #8cc0a6; --leaf-soft: #1f3129;
+    --warn: #e2c06a; --warn-soft: #36301a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141816; --surface: #1b201d; --fg: #e3e7e2; --muted: #9aa59e; --rule: #2e3631;
+  --accent: #e08a62; --accent-soft: #3a2419; --leaf: #8cc0a6; --leaf-soft: #1f3129;
+  --warn: #e2c06a; --warn-soft: #36301a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; }
+.page { max-width: 1120px; margin: 0 auto; padding-inline: 20px; padding-block: 36px 80px; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; }
+@media (max-width: 860px) { .page { grid-template-columns: minmax(0, 1fr); gap: 24px; } nav.toc { position: static !important; } }
+nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; font-size: 14px; }
+nav.toc .label { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; counter-reset: toc; }
+nav.toc li { counter-increment: toc; }
+nav.toc a { color: var(--fg); text-decoration: none; display: flex; gap: 8px; padding: 2px 0; }
+nav.toc a::before { content: counter(toc); color: var(--accent); font-family: var(--font-mono); font-size: 12px; width: 18px; padding-top: 2px; }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--accent); }
+main { min-width: 0; }
+header.top { border-bottom: 2px solid var(--fg); padding-bottom: 20px; margin-bottom: 8px; }
+.kicker { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .12em; color: var(--accent); font-weight: 600; font-size: 15px; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(38px, 6vw, 58px); line-height: 1; margin: 6px 0 12px; text-wrap: balance; letter-spacing: .005em; }
+.lede { max-width: 64ch; color: var(--muted); font-size: 17px; margin: 0; }
+section { padding-top: 36px; }
+h2 { font-family: var(--font-display); font-weight: 700; font-size: 32px; line-height: 1.1; margin: 0 0 12px; text-wrap: balance; display: flex; align-items: baseline; gap: 12px; }
+h2 .n { font-family: var(--font-mono); font-size: 14px; color: var(--accent); font-weight: 500; }
+h3 { font-family: var(--font-display); font-weight: 600; font-size: 22px; margin: 26px 0 8px; }
+p, li { max-width: 68ch; }
+a { color: var(--leaf); }
+code { font-family: var(--font-mono); font-size: .88em; background: var(--surface); border: 1px solid var(--rule); padding: 0 4px; border-radius: 3px; }
+kbd { font-family: var(--font-mono); font-size: .85em; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 6px; background: var(--surface); }
+.routes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 16px 0; }
+.route { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; min-width: 0; }
+.route .path { font-family: var(--font-mono); color: var(--accent); font-size: 15px; }
+.route .who { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-top: 2px; }
+.route p { margin: 6px 0 0; font-size: 14px; }
+dl.keys { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 12px 0; }
+dl.keys dt { font-weight: 600; }
+dl.keys dd { margin: 0; color: var(--fg); }
+.callout { border-left: 3px solid var(--leaf); background: var(--leaf-soft); padding: 12px 16px; border-radius: 0 6px 6px 0; margin: 16px 0; max-width: 72ch; }
+.callout.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+.callout p { margin: 0; }
+.callout .t { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .08em; font-size: 13px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 2px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 10px 20px; margin: 10px 0; padding: 0; list-style: none; }
+.swatches li { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.sw { width: 18px; height: 12px; border-radius: 2px; border: 2px solid; display: inline-block; flex: none; }
+.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 16px 0; padding: 0; list-style: none; counter-reset: st; }
+.flow li { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px; font-size: 14px; counter-increment: st; min-width: 0; }
+.flow li strong { display: block; font-family: var(--font-display); font-size: 18px; font-weight: 600; }
+.flow li strong::before { content: counter(st) " "; color: var(--accent); font-family: var(--font-mono); font-size: 13px; }
+.tablewrap { overflow-x: auto; margin: 8px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--rule); }
+th { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .06em; font-size: 13px; color: var(--muted); font-weight: 600; background: var(--bg); }
+tr:last-child td { border-bottom: none; }
+td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.cfg td:first-child { white-space: nowrap; }
+table.cfg code, table.evidence code { background: none; border: none; padding: 0; }
+.cfg-h { margin-top: 22px; }
+.src { font-size: 13px; color: var(--muted); }
+footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+
+<div class="page">
+  <nav class="toc" aria-label="Contents">
+    <div class="label">Contents</div>
+    <ol>
+      <li><a href="#evidence">What the footage showed</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <header class="top">
+      <div class="kicker">Mustering demo · modelling cattle from videos</div>
+      <h1>What the Footage Showed</h1>
+      <p class="lede">What reviewing Clancy's videos and commentary found, and where each finding went in the game's cattle.</p>
+    </header>
+
+    <section id="evidence">
+      <h2><span class="n">01</span>What the footage showed</h2>
+      <p>About 1,600 still frames from 33 of Clancy's videos were reviewed, and his spoken commentary on over 40 course videos was transcribed. These were the main findings and where they went in the sim. Distances and times are estimates from video and are approximate.</p>
+      <div class="tablewrap"><table class="evidence">
+        <thead><tr><th>Observed</th><th>In the sim</th></tr></thead>
+        <tbody>
+          <tr><td>Normal pace is a walk, about 1–1.5 m/s; trotting means they're stirred up.</td><td><code>walkSpeed</code> 1.2; trot only with agitation.</td></tr>
+          <tr><td>A walking mob strings out behind faster, fresher leaders into a column.</td><td>Follow-the-leader cone, weak cohesion, fresh cattle walk faster.</td></tr>
+          <tr><td>A settled mob pushed from one corner peels off a wing while the core stands.</td><td>Start-up quorum: heads turn before feet move.</td></tr>
+          <tr><td>Fast, close pressure near the front blows the lead out at a gallop.</td><td>Closing speed above 3 m/s and "too close" sharply raise agitation.</td></tr>
+          <tr><td>Breakers are mostly weaners, singles or 2–4 together, from wing edges and lead corners, rarely the middle.</td><td>Age-based tendency, edge weighting, mates joining.</td></tr>
+          <tr><td>A 2–5 s head-up, facing-out stand before a break.</td><td>The tell, 2–4.5 s; easing off defuses it.</td></tr>
+          <tr><td>Most leaks are small spills of 5–15 head that come back within 3–10 s when a rider holds that side.</td><td>Spills (most breaks) and the spill hold.</td></tr>
+          <tr><td>Clancy: a weaner that blows out stands about 50 m off; don't chase it, let it settle, then sneak round it. Chasing just chases it away.</td><td>Blow-outs pull up at 55 m; chasing sends them 2.5 times as far and makes them bolder; a quiet fetch is a lesson.</td></tr>
+          <tr><td>Clancy: if the lead takes off on the walk, ride up the wing and roll it back on itself.</td><td>Head-off ahead of the shoulder within 25 m turns it back; the coach's "roll" tip.</td></tr>
+          <tr><td>Fresh weaner mobs leak 1.5–2 times a minute early, close to none after 2–5 minutes of steady work.</td><td>Calmness and settling time (100 s).</td></tr>
+          <tr><td>Ringing: riders in an arc 5–20 m off, mostly walking; the mob swirls within about a minute; riders then back off to 15–25 m.</td><td>Milling, and the coach's "ring them first" and "back off" tips.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+  </main>
+</div>
+
+</body>
+</html>

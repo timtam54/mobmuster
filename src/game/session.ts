@@ -61,6 +61,13 @@ export interface Session {
   downFor: number;
   /** Total time simulated, seconds. */
   elapsed: number;
+  /**
+   * VR on foot, walking round the room: where your body is relative to the game's rider position
+   * (world m). The cattle feel you where you actually stand.
+   */
+  bodyOffset?: { x: number; z: number };
+  /** The rider's eye height as drawn (set by the scene once the horse or bike model has loaded), m. */
+  eyeHeight?: number;
   /** Fraction of a sim step left over, for render interpolation if needed. */
   accumulator: number;
   /** Sim speed multiplier (the guided demo time-lapses long stretches). */
@@ -142,7 +149,12 @@ export function advanceSession(s: Session, frameDt: number): void {
     if (moved.x === px && moved.z === pz && (r.x !== px || r.z !== pz)) r.speed = 0;
     r.x = moved.x;
     r.z = moved.z;
-    stepHerd(s.herd, [toPressureSource(r, s.rider)], SIM_STEP);
+    const src = toPressureSource(r, s.rider);
+    if (s.bodyOffset) {
+      src.x += s.bodyOffset.x;
+      src.z += s.bodyOffset.z;
+    }
+    stepHerd(s.herd, [src], SIM_STEP);
     s.elapsed += SIM_STEP;
     s.accumulator -= SIM_STEP;
   }
@@ -178,6 +190,16 @@ export function recentreLook(s: Session, dt: number): void {
   const k = 1 - Math.exp(-LOOK_RECENTRE_RATE * dt);
   l.yaw -= l.yaw * k;
   l.pitch += (LOOK_PITCH - l.pitch) * k;
+}
+
+/** VR on foot: where the player's body is relative to the rider position (null when not walking). */
+export function setBodyOffset(s: Session, off: { x: number; z: number } | null): void {
+  s.bodyOffset = off ?? undefined;
+}
+
+/** Record the rider's eye height as drawn (the VR headset is placed there). */
+export function setEyeHeight(s: Session, eye: number): void {
+  s.eyeHeight = eye;
 }
 
 export function setRiderControls(s: Session, steer: number, throttle: number, brake: number, run = false): void {
