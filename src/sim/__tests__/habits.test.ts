@@ -129,3 +129,33 @@ describe("wanting to go somewhere", () => {
     expect(walkFor(HERD_CONFIG.momentumGain)).toBeGreaterThan(walkFor(0));
   }, 30000);
 });
+
+describe("Clancy's observations", () => {
+  it("once they're being moved, the whole mob counts as worked, not just the cattle near the rider", () => {
+    // A camped mob (left alone a long while). The rider only reaches the near end (15 m here), like
+    // working the tail of a big mob: the far end must stop wanting water and shade too.
+    const leftAlone = (handledSpread: number) => {
+      const herd = placedHerd(blockOf(49, 0, 0, 2.4), { workedDistance: 15, handledSpread });
+      herd.idle.fill(300);
+      run(herd, 20, () => [{ x: -22, z: 0, vx: 0.5, vz: 0, pressure: 1 }]);
+      return Math.max(...herd.idle);
+    };
+    // Well under the 45 s before cattle head for water, right across the mob.
+    expect(leftAlone(HERD_CONFIG.handledSpread)).toBeLessThan(HERD_CONFIG.shadeDelay * 0.5);
+    // Without it, the far end still counts as left alone.
+    expect(leftAlone(1e6)).toBeGreaterThan(300);
+  }, 60000);
+
+  it("mobs within about 80 m draw together into one; further apart they don't", () => {
+    const gap = (apart: number) => {
+      const herd = placedHerd([...blockOf(16, -apart / 2, 0, 2.4), ...blockOf(16, apart / 2, 0, 2.4)]);
+      run(herd, 150);
+      let a = 0, b = 0;
+      for (let i = 0; i < 16; i++) a += herd.x[i];
+      for (let i = 16; i < 32; i++) b += herd.x[i];
+      return (b - a) / 16;
+    };
+    expect(gap(60)).toBeLessThan(25);
+    expect(gap(120)).toBeGreaterThan(100);
+  }, 60000);
+});

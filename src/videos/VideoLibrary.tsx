@@ -48,6 +48,29 @@ interface Video {
   topic: string;
 }
 
+/**
+ * Things Clancy has told us from experience that aren't in a particular video. Each is modelled in
+ * the game and has a habit switch on the herd settings page, which links here (/videos?obs=<id>).
+ */
+const OBSERVATIONS: { id: string; title: string; said: string; game: string; habit: string }[] = [
+  {
+    id: "leave-water-shade",
+    title: "Once they're moving, they leave the trees and the water",
+    said:
+      "They might start in the timber or at the water, but once you start moving them they come out and walk away from it. They don't keep going back into the trees, or ring round the water.",
+    game:
+      "Being worked spreads through the whole mob, not just the cattle near you, and a mob walking on keeps walking. So a mob you're moving walks past water and shade. Only cattle that have been left alone drift back to them.",
+    habit: "Leave water and shade once moving",
+  },
+  {
+    id: "mobs-merge",
+    title: "Mobs within about 80 m draw into one",
+    said: "When cattle get within 80 m of one another, the mobs tend to merge: they draw together into one mob.",
+    game: "Cattle left alone walk towards another mob within 80 m, so mobs near each other join up into one.",
+    habit: "Mobs merge within 80 m",
+  },
+];
+
 /** Topics, matched on the title, in the order they're listed. */
 const TOPICS: [string, RegExp][] = [
   ["Ringing and settling", /ring|settl|connected|bounc|fresh mob|breaking in|break in/i],
@@ -91,6 +114,9 @@ export default function VideoLibrary() {
   const [notes, setNotes] = useState<Map<string, NoteSummary>>(new Map());
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Video | null>(null);
+  // One of Clancy's observations (no video), when chosen or linked to with ?obs=<id>.
+  const [obs, setObs] = useState<string | null>(() => new URLSearchParams(window.location.search).get("obs"));
+  const observation = OBSERVATIONS.find((o) => o.id === obs) ?? null;
   const [note, setNote] = useState<Note | null | "none">(null);
   const [filter, setFilter] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -108,6 +134,8 @@ export default function VideoLibrary() {
         // One entry per video file (the same video is in several courses).
         const byFile = new Map<string, Video>();
         const fileOfRec = new Map<number, string>();
+        // Linked straight to a video (e.g. from a habit on the herd settings page): /videos?v=<VidRec id>.
+        const wanted = Number(new URLSearchParams(window.location.search).get("v"));
         for (const r of [...recs].sort((a, b) => a.id - b.id)) {
           // Skip empty and test records.
           if (!r.url || /^\s*test\b/i.test(r.title ?? "")) continue;
@@ -131,6 +159,12 @@ export default function VideoLibrary() {
         setVideos([...byFile.values()]);
         setNotes(noteByFile);
         setError(null);
+        // The same video can be in several courses: open it whichever record the link names.
+        const linked = wanted ? byFile.get(fileOfRec.get(wanted) ?? "") : undefined;
+        if (linked) {
+          setNote(null);
+          setSelected(linked);
+        }
       })
       .catch((e: Error) => live && setError(e.message));
     return () => {
@@ -152,6 +186,7 @@ export default function VideoLibrary() {
   }, [selected]);
 
   const choose = (v: Video) => {
+    setObs(null);
     setNote(null);
     setSelected(v);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -199,7 +234,23 @@ export default function VideoLibrary() {
       <div className="mx-auto flex max-w-7xl flex-col gap-6 p-4 lg:flex-row">
         {/* The chosen video and its notes */}
         <main className="lg:w-[58%]">
-          {!selected ? (
+          {observation ? (
+            <div className="rounded-xl bg-black/25 p-6 text-sm leading-6 text-stone-300">
+              <div className="text-xs font-semibold uppercase tracking-wider text-amber-400">Clancy's observation · no video</div>
+              <h2 className="mt-1 text-xl font-semibold text-stone-100">{observation.title}</h2>
+              <h3 className="mt-4 text-xs font-semibold uppercase tracking-wider text-amber-400">Clancy says</h3>
+              <p className="mt-1 text-stone-200">{observation.said}</p>
+              <h3 className="mt-4 text-xs font-semibold uppercase tracking-wider text-amber-400">The game matches it with</h3>
+              <p className="mt-1">{observation.game}</p>
+              <p className="mt-3 text-stone-400">
+                Switch it on or off under Habits on the{" "}
+                <a href="/debug" className="font-semibold text-amber-300 hover:underline">
+                  herd settings page
+                </a>
+                : "{observation.habit}".
+              </p>
+            </div>
+          ) : !selected ? (
             <div className="rounded-xl bg-black/25 p-6 text-sm leading-6 text-stone-300">
               <h2 className="text-base font-semibold text-stone-100">Pick a video</h2>
               <p className="mt-2">
@@ -377,6 +428,29 @@ export default function VideoLibrary() {
             </div>
           )}
           {!videos && !error && <p className="mt-4 text-sm text-stone-400">Loading the videos…</p>}
+          <section className="mt-5">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-amber-400">
+              Clancy's observations <span className="text-stone-500">(no video)</span>
+            </h2>
+            <ul className="mt-2 space-y-1">
+              {OBSERVATIONS.map((o) => (
+                <li key={o.id}>
+                  <button
+                    onClick={() => {
+                      setSelected(null);
+                      setObs(o.id);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className={`w-full rounded-lg px-2 py-1.5 text-left text-sm text-stone-100 hover:bg-black/30 ${
+                      obs === o.id ? "bg-black/40 ring-1 ring-amber-500" : ""
+                    }`}
+                  >
+                    {o.title}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
           {grouped.map((g) => (
             <section key={g.topic} className="mt-5">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-amber-400">

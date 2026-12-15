@@ -243,16 +243,18 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule);
       <p>A calf more than 25 m from its mother is mismothered: it bawls and gets stirred up, and the corner counts them. The cow walks back for it, but only while the rider isn't pushing her, so stopping to take the pressure off lets the mob mother up. The coach says so when two or more are lost.</p>
       <h3>Wanting to go somewhere</h3>
       <ul>
-        <li><strong>Walking mindset:</strong> a mob walking strung out together builds it, and keeps walking with less pressure. Standing loses it. Ringing doesn't build it.</li>
-        <li><strong>Water:</strong> the paddock has a dam. Cattle left alone for a while, or a mob walking on, are drawn to it; they drink at the edge and walk round it, never through.</li>
+        <li><strong>Walking mindset:</strong> a mob walked on strung out builds it while you're working them, and keeps walking with less pressure. Left alone it fades.</li>
+        <li><strong>Water:</strong> the paddock has a dam. Cattle left alone for a while drift to it, drink at the edge and stop there.</li>
         <li><strong>Shade:</strong> cattle left alone long enough drift into the timber and camp there, where they're hard to see.</li>
+        <li><strong>Once they're moving, they leave the trees and the water</strong> (Clancy): being worked spreads through the whole mob, not just the cattle near you, and a mob walking on walks past water and shade. Only cattle left alone drift back.</li>
+        <li><strong>Mobs within about 80 m draw into one</strong> (Clancy): cattle left alone walk towards another mob that close, so nearby mobs join up.</li>
         <li><strong>The yard draws them:</strong> once cattle are in the yard, the gate pulls the rest from further out.</li>
       </ul>
     </section>
 
     <section id="settings">
       <h2><span class="n">06</span>Every setting</h2>
-      <p>All 122 herd tuning values live in one file, <code>src/sim/config.ts</code>. Distances are metres, speeds metres per second, angles degrees, rates per second. The debug page's sliders change the most useful ones live.</p>
+      <p>All 125 herd tuning values live in one file, <code>src/sim/config.ts</code>. Distances are metres, speeds metres per second, angles degrees, rates per second. The debug page's sliders change the most useful ones live.</p>
       <h3 class="cfg-h">Mob make-up and start</h3><div class="tablewrap"><table class="cfg"><thead><tr><th>Setting</th><th class="num">Default</th><th>What it does</th></tr></thead><tbody>
 <tr><td><code>count</code></td><td class="num"><code>130</code></td><td>Number of cattle in the mob.</td></tr>
 <tr><td><code>calfFraction</code></td><td class="num"><code>0.15</code></td><td>Fraction of animals that are calves (follow their mother, smaller, a bit flightier).</td></tr>
@@ -396,6 +398,9 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule);
 <tr><td><code>momentumHold</code></td><td class="num"><code>0.8</code></td><td>At full walking mindset, drive fades this much more slowly (0.8 = five times slower).</td></tr>
 <tr><td><code>workedDistance</code></td><td class="num"><code>70</code></td><td>A rider closer than this, m, means the mob is being worked: no drifting off to water or shade.</td></tr>
 <tr><td><code>arriveDistance</code></td><td class="num"><code>10</code></td><td>Within this of the dam's edge or a tree's canopy, m, they've arrived and stop walking to it.</td></tr>
+<tr><td><code>handledSpread</code></td><td class="num"><code>1</code></td><td>Being worked spreads through a mob: an animal counts as worked if its neighbour was, this many seconds per animal away. So the whole of a moving mob leaves water and shade behind, not just the cattle near the rider (Clancy: once they're moving, they come out of the trees and off the water).</td></tr>
+<tr><td><code>mergeDistance</code></td><td class="num"><code>80</code></td><td>Mobs closer than this (m) draw together into one (Clancy).</td></tr>
+<tr><td><code>mergeWeight</code></td><td class="num"><code>0.6</code></td><td>How strongly cattle left alone walk towards another mob within mergeDistance.</td></tr>
 <tr><td><code>shadeDelay</code></td><td class="num"><code>90</code></td><td>Seconds left alone before idle cattle drift to shade in the timber.</td></tr>
 <tr><td><code>shadeWeight</code></td><td class="num"><code>0.5</code></td><td>Pull of nearby timber on idle cattle.</td></tr>
 <tr><td><code>waterWeight</code></td><td class="num"><code>0.45</code></td><td>Pull of a dam on cattle within waterRange.</td></tr>

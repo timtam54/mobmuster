@@ -230,6 +230,16 @@ export interface HerdConfig {
   workedDistance: number;
   /** Within this of the dam's edge or a tree's canopy, m, they've arrived and stop walking to it. */
   arriveDistance: number;
+  /**
+   * Being worked spreads through a mob: an animal counts as worked if its neighbour was, this many
+   * seconds per animal away. So the whole of a moving mob leaves water and shade behind, not just the
+   * cattle near the rider (Clancy: once they're moving, they come out of the trees and off the water).
+   */
+  handledSpread: number;
+  /** Mobs closer than this (m) draw together into one (Clancy). */
+  mergeDistance: number;
+  /** How strongly cattle left alone walk towards another mob within mergeDistance. */
+  mergeWeight: number;
   /** Seconds left alone before idle cattle drift to shade in the timber. */
   shadeDelay: number;
   /** Pull of nearby timber on idle cattle. */
@@ -369,6 +379,9 @@ export const HERD_CONFIG: HerdConfig = {
   momentumHold: 0.8,
   workedDistance: 70,
   arriveDistance: 10,
+  handledSpread: 1,
+  mergeDistance: 80,
+  mergeWeight: 0.6,
   shadeDelay: 90,
   shadeWeight: 0.5,
   waterWeight: 0.45,

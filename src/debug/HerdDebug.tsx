@@ -63,19 +63,27 @@ const TUNABLES: [keyof HerdConfig, number, number, number][] = [
 
 /**
  * Each behaviour as a switch: off sets its settings to these values, on puts back the defaults.
- * Handy for finding which habit is causing something odd.
+ * Handy for finding which habit is causing something odd. Its name opens the Clancy video that
+ * shows it (VidRec id, on the Modelling Cattle from Videos page).
  */
-const HABITS: { label: string; hint: string; off: Partial<HerdConfig> }[] = [
-  { label: "Ringing", hint: "circling the mob sets it milling", off: { millWeight: 0 } },
-  { label: "Ringing trains them", hint: "rung cattle tuck in and test less", off: { trainRate: 0, trainSpread: 0 } },
-  { label: "Rolling the lead", hint: "a fast lead turned back comes away slower", off: { leadRollDistance: 0 } },
-  { label: "Mothering", hint: "cows go back for lost calves", off: { motherReturnWeight: 0, mismotherAgitation: 0 } },
-  { label: "Walking mindset", hint: "a mob walked on keeps walking", off: { momentumGain: 0 } },
-  { label: "Drift to water", hint: "left alone, they head for the dam", off: { waterWeight: 0 } },
-  { label: "Drift to shade", hint: "left alone, they camp under trees", off: { shadeWeight: 0 } },
-  { label: "Hiding in timber", hint: "a rider behind a tree is out of sight", off: { timberHidePressure: 1 } },
-  { label: "Pull to the yard", hint: "cattle already in draw the rest", off: { yardDrawBoost: 0 } },
-  { label: "Breakaways", hint: "cattle break out of the mob", off: { breakRate: 0 } },
+const HABITS: { label: string; hint: string; video?: number; obs?: string; off: Partial<HerdConfig> }[] = [
+  { label: "Ringing", hint: "circling the mob sets it milling", video: 41, off: { millWeight: 0 } },
+  { label: "Ringing trains them", hint: "rung cattle tuck in and test less", video: 75, off: { trainRate: 0, trainSpread: 0 } },
+  { label: "Rolling the lead", hint: "a fast lead turned back comes away slower", video: 43, off: { leadRollDistance: 0 } },
+  { label: "Mothering", hint: "cows go back for lost calves", video: 107, off: { motherReturnWeight: 0, mismotherAgitation: 0 } },
+  { label: "Walking mindset", hint: "a mob walked on keeps walking", video: 125, off: { momentumGain: 0 } },
+  { label: "Drift to water", hint: "left alone, they head for the dam", video: 119, off: { waterWeight: 0 } },
+  { label: "Drift to shade", hint: "left alone, they camp under trees", video: 49, off: { shadeWeight: 0 } },
+  { label: "Hiding in timber", hint: "a rider behind a tree is out of sight", video: 50, off: { timberHidePressure: 1 } },
+  { label: "Pull to the yard", hint: "cattle already in draw the rest", video: 48, off: { yardDrawBoost: 0 } },
+  { label: "Breakaways", hint: "cattle break out of the mob", video: 115, off: { breakRate: 0 } },
+  {
+    label: "Leave water and shade once moving",
+    hint: "a mob being moved walks past them",
+    obs: "leave-water-shade",
+    off: { handledSpread: 1e6 },
+  },
+  { label: "Mobs merge within 80 m", hint: "nearby mobs draw into one", obs: "mobs-merge", off: { mergeWeight: 0 } },
 ];
 
 /** The muster layout being tuned: mob size, timber and yards (same choices as the game's Muster setup). */
@@ -467,26 +475,33 @@ export default function HerdDebug() {
             const keys = Object.keys(hb.off) as (keyof HerdConfig)[];
             const on = keys.some((k) => cfg[k] !== hb.off[k]);
             return (
-              <button
-                key={hb.label}
-                type="button"
-                role="switch"
-                aria-checked={on}
-                title={hb.hint}
-                onClick={() => {
-                  for (const k of keys) (configRef.current[k] as number) = (on ? hb.off[k] : HERD_CONFIG[k]) as number;
-                  forceRender((n) => n + 1);
-                }}
-                className="flex w-full items-center justify-between rounded bg-stone-800 px-2 py-1 text-left hover:bg-stone-700"
-              >
-                <span>
-                  {hb.label}
+              <div key={hb.label} className="flex items-stretch overflow-hidden rounded bg-stone-800">
+                <a
+                  href={hb.video ? `/videos?v=${hb.video}` : `/videos?obs=${hb.obs}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={hb.video ? `Watch Clancy's video on this: ${hb.hint}` : `Clancy's observation (no video): ${hb.hint}`}
+                  className="flex-1 px-2 py-1 text-left hover:bg-stone-700"
+                >
+                  {hb.label} <span className="text-amber-400">▶</span>
                   <span className="block text-[10px] text-stone-500">{hb.hint}</span>
-                </span>
-                <span className={`ml-2 rounded px-1.5 py-0.5 text-[10px] font-semibold ${on ? "bg-amber-500 text-stone-900" : "bg-stone-600 text-stone-300"}`}>
-                  {on ? "ON" : "OFF"}
-                </span>
-              </button>
+                </a>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={on}
+                  aria-label={`${hb.label}: ${on ? "on" : "off"}`}
+                  onClick={() => {
+                    for (const k of keys) (configRef.current[k] as number) = (on ? hb.off[k] : HERD_CONFIG[k]) as number;
+                    forceRender((n) => n + 1);
+                  }}
+                  className="px-2 hover:bg-stone-700"
+                >
+                  <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${on ? "bg-amber-500 text-stone-900" : "bg-stone-600 text-stone-300"}`}>
+                    {on ? "ON" : "OFF"}
+                  </span>
+                </button>
+              </div>
             );
           })}
         </div>

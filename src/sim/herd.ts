@@ -118,6 +118,11 @@ export interface Herd {
   millCx: Float32Array;
   millCz: Float32Array;
   millR: Float32Array;
+  /** Direction and strength of the pull to another mob within mergeDistance (refreshed twice a second). */
+  mergeX: Float32Array;
+  mergeZ: Float32Array;
+  /** Step counter, to stagger the occasional checks across the herd. */
+  stepCount: number;
   /** How far round the group a rider has gone (signed radians); a ring needs more than half a lap. */
   millSweep: Float32Array;
   /** How much the rider has turned lately (signed radians, fading): circling turns, riding past doesn't. */
@@ -181,6 +186,9 @@ export function createHerd(config: HerdConfig, world: World, seed = 1): Herd {
     millCz: f32(),
     millR: f32(),
     millSweep: f32(),
+    mergeX: f32(),
+    mergeZ: f32(),
+    stepCount: 0,
     riderTurn: 0,
     riderHeading: NaN,
     wantCalf: new Int16Array(n).fill(-1),
@@ -382,7 +390,8 @@ function stepOnce(
       driveSum = 0,
       agSum = 0,
       bump = 0,
-      trSum = 0;
+      trSum = 0,
+      nbrIdle = Infinity;
     let pushX = 0,
       pushZ = 0;
     const minGap = c.bodyRadius * 2;
@@ -403,6 +412,7 @@ function stepOnce(
       }
       cohX += dx;
       cohZ += dz;
+      if (herd.idle[j] < nbrIdle) nbrIdle = herd.idle[j];
       agSum += agitation[j];
       trSum += herd.trained[j];
       const sj = speed[j];
@@ -632,6 +642,7 @@ function stepOnce(
       dt,
       pMax,
       worked,
+      nbrIdle,
       inThisYard,
       selfMoving,
       ag,
@@ -935,6 +946,7 @@ function stepOnce(
   }
 
   herd.time += dt;
+  herd.stepCount++;
 }
 
 /**
@@ -1011,9 +1023,11 @@ function updateMilling(
       const swept = Math.abs(herd.millSweep[i]);
       // The rider turns the same way they're going round (riding past, they don't turn at all).
       // (Heading angles run the opposite way round to the orbit's sign, hence the minus.)
-      const turning = -herd.riderTurn * herd.millSweep[i] > 0 ? Math.abs(herd.riderTurn) : 0;
+      const turning =
+        -herd.riderTurn * herd.millSweep[i] > 0 ? Math.abs(herd.riderTurn) : 0;
       const lap =
-        Math.min(1, Math.max(0, (swept - 0.4) / 0.5)) * Math.min(1, Math.max(0, (turning - 0.25) / 0.35));
+        Math.min(1, Math.max(0, (swept - 0.4) / 0.5)) *
+        Math.min(1, Math.max(0, (turning - 0.25) / 0.35));
       if (best > 0 && lap > 0) {
         target = best * lap;
         sign = Math.sign(herd.millSweep[i]);
@@ -1047,6 +1061,8 @@ function wantsAndHabits(
   pMax: number,
   /** A rider is within workedDistance: the mob is being worked, so no wandering off to water or shade. */
   worked: boolean,
+  /** The lowest left-alone time among its neighbours: being worked spreads through the mob. */
+  nbrIdle: number,
   inThisYard: boolean,
   selfMoving: boolean,
   ag: number,
@@ -1084,9 +1100,16 @@ function wantsAndHabits(
   // --- left alone: drift to water, then to shade in the timber ---
   // Only cattle nobody is working: a mob being handled goes where it's put, straight off the pressure.
   if (pMax > 0 || worked) herd.idle[i] = 0;
-  else herd.idle[i] += dt;
+  else herd.idle[i] = Math.min(herd.idle[i] + dt, nbrIdle + c.handledSpread);
   let arrived = false;
-  if (pMax === 0 && !worked && herd.brk.override[i] !== 1 && !inThisYard) {
+  // A mob walking on (with its walking mindset up) walks past water and shade too.
+  if (
+    pMax === 0 &&
+    !worked &&
+    herd.momentum[i] < 0.3 &&
+    herd.brk.override[i] !== 1 &&
+    !inThisYard
+  ) {
     const idleFor = herd.idle[i];
     let goX = 0,
       goZ = 0,
@@ -1130,6 +1153,55 @@ function wantsAndHabits(
       Dz += (goZ / goD) * pull;
       dr = Math.max(dr, c.driveWalkThreshold + 0.05);
     }
+  }
+
+  // --- mobs within mergeDistance draw together into one (cattle left alone, not camped) ---
+  if (
+    c.mergeWeight > 0 &&
+    pMax === 0 &&
+    !worked &&
+    !arrived &&
+    !inThisYard &&
+    herd.brk.override[i] !== 1
+  ) {
+    // Looking round 80 m is costly, so each animal does it every 10th step (twice a second), staggered.
+    if ((herd.stepCount + i) % 10 === 0) {
+      herd.mergeX[i] = 0;
+      herd.mergeZ[i] = 0;
+      const far = herd.farNeighbours;
+      const m = herd.grid.query(xi, zi, c.mergeDistance, far, i);
+      // Cattle well beyond its own bunch (more than 2.5 neighbour radii away) are another mob.
+      const own = c.neighbourRadius * 2.5;
+      let ox = 0,
+        oz = 0,
+        on = 0;
+      for (let k = 0; k < m; k++) {
+        const j = far[k];
+        const dx = x[j] - xi;
+        const dz = z[j] - zi;
+        if (dx * dx + dz * dz > own * own) {
+          ox += dx;
+          oz += dz;
+          on++;
+        }
+      }
+      if (on >= 3) {
+        ox /= on;
+        oz /= on;
+        const d = Math.hypot(ox, oz) || 1;
+        const k = c.mergeWeight * Math.min(1, d / c.mergeDistance + 0.3);
+        herd.mergeX[i] = (ox / d) * k;
+        herd.mergeZ[i] = (oz / d) * k;
+      }
+    }
+    if (herd.mergeX[i] !== 0 || herd.mergeZ[i] !== 0) {
+      Dx += herd.mergeX[i];
+      Dz += herd.mergeZ[i];
+      dr = Math.max(dr, c.driveWalkThreshold + 0.05);
+    }
+  } else {
+    herd.mergeX[i] = 0;
+    herd.mergeZ[i] = 0;
   }
 
   // --- walking mindset: walking strung with the mob while it's being worked builds it ---
