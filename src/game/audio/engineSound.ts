@@ -6,9 +6,9 @@
  * Two long stretches of that recording, each looping seamlessly: the engine
  * idling, and riding along (with its own revs and gear changes). Standing off
  * the throttle you hear the idle; as you get going it fades into the riding
- * sound, nudged up and down in pitch a little with speed and throttle. Short
- * loops pitched a long way sound fake, so the recording is changed as little
- * as possible.
+ * sound, which climbs in pitch with speed. Accelerating (on the throttle and
+ * gaining speed) makes it louder and revs it higher, and it drops back as you
+ * roll off, so you hear the bike working (Clancy).
  */
 
 const BED_VERSION = "bed1";
@@ -25,6 +25,8 @@ export function bedUrl(file: string): string {
 
 /** Road speed at which the riding sound is at its normal pitch, m/s (~30 km/h). */
 const CRUISE = 8.5;
+/** Volume cruising along; up to 70% more while accelerating hard. */
+const CRUISE_GAIN = 0.6;
 
 export class EngineSound {
   private ctx: AudioContext | null = null;
@@ -32,6 +34,9 @@ export class EngineSound {
   private idle: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
   private ride: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
   private load = 0;
+  /** How hard it's accelerating (0..1, smoothed): louder and revving higher while picking up speed. */
+  private push = 0;
+  private lastSpeed = 0;
   private on = false;
 
   /** Create the audio graph and load the sound. Call from a click (browsers only start audio from one). */
@@ -82,7 +87,7 @@ export class EngineSound {
     this.on = on;
     const t = this.ctx.currentTime;
     this.master.gain.cancelScheduledValues(t);
-    this.master.gain.setTargetAtTime(on ? 0.9 : 0, t, on ? 0.2 : 0.08);
+    this.master.gain.setTargetAtTime(on ? CRUISE_GAIN : 0, t, on ? 0.2 : 0.08);
   }
 
   /** Update from the bike every frame: throttle 0..1, road speed m/s, frame time s. */
@@ -94,13 +99,21 @@ export class EngineSound {
     // Picks up quickly, settles back to idle more slowly.
     this.load += (target - this.load) * (1 - Math.exp(-(target > this.load ? 4 : 1.5) * dt));
     const l = this.load;
+    // Accelerating: on the throttle and actually gaining speed. Rises quickly, falls away as it eases off.
+    const gaining = Math.max(0, (v - this.lastSpeed) / Math.max(dt, 1e-3));
+    this.lastSpeed = v;
+    const pushTarget = Math.min(1, throttle * 0.6 + Math.min(1, gaining / 3) * 0.6);
+    this.push += (pushTarget - this.push) * (1 - Math.exp(-(pushTarget > this.push ? 6 : 2.5) * dt));
+    const p = this.push;
     const t = this.ctx.currentTime;
     // Equal-power fade from idle into riding.
     this.idle.gain.gain.setTargetAtTime(Math.cos((l * Math.PI) / 2), t, 0.05);
     this.ride.gain.gain.setTargetAtTime(Math.sin((l * Math.PI) / 2), t, 0.05);
-    // Small pitch changes only: idle revs up a touch on the throttle; riding follows speed.
-    this.idle.src.playbackRate.setTargetAtTime(1 + throttle * 0.15, t, 0.08);
-    this.ride.src.playbackRate.setTargetAtTime(0.82 + Math.min(1.3, v / CRUISE) * 0.18 + throttle * 0.06, t, 0.1);
+    // Louder while accelerating, quieter cruising or rolling off.
+    if (this.on && this.master) this.master.gain.setTargetAtTime(CRUISE_GAIN * (1 + 0.7 * p), t, 0.08);
+    // Revs: idle blips on the throttle; riding climbs with speed and jumps when accelerating.
+    this.idle.src.playbackRate.setTargetAtTime(1 + throttle * 0.3, t, 0.06);
+    this.ride.src.playbackRate.setTargetAtTime(0.82 + Math.min(1.3, v / CRUISE) * 0.28 + p * 0.22, t, 0.08);
   }
 }
 
