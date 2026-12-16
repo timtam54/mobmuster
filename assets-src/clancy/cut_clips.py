@@ -68,7 +68,7 @@ CLIPS = [
     ("coach/lead-pull", "thin_your_lead", "to start thinning down that lead", "create a bit of pull for our tail to follow"),
     ("coach/feed",      "feeding_along_strung", "all you got to do is just tuck those old ones", "five ten then twenty"),
     ("coach/tail",      "wake_up_tail", "make sure I connect them up pretty quickly", "for those guys to follow"),
-    ("coach/lean",      "leaning_on_wing", "You just don't hit them as hard", "you will have a big effect"),
+    ("coach/lean",      "leaning_on_wing", "You just don't hit them as hard", "start to creep in and lean on them"),
 ]
 
 if __name__ == "__main__":

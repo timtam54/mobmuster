@@ -6,6 +6,8 @@ export interface MobGroup {
   cz: number;
   /** Length along the group's long axis divided by width across it (1 = round). */
   elongation: number;
+  /** The animals in it. */
+  members: number[];
 }
 
 export interface HerdMetrics {
@@ -103,7 +105,7 @@ export function findGroups(herd: Herd, linkDistance: number): MobGroup[] {
     }
     gx /= list.length;
     gz /= list.length;
-    groups.push({ size: list.length, cx: gx, cz: gz, elongation: elongation(herd, list, gx, gz) });
+    groups.push({ size: list.length, cx: gx, cz: gz, elongation: elongation(herd, list, gx, gz), members: list });
   }
   groups.sort((a, b) => b.size - a.size);
   return groups;

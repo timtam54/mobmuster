@@ -1,4 +1,4 @@
-import { findGroups } from "@/src/sim/metrics";
+import { findGroups, type MobGroup } from "@/src/sim/metrics";
 import { AGE_NAMES, BREAK_ALERT, BREAK_BOLT, BREAK_NONE } from "@/src/sim/breakaway";
 import type { Session } from "./session";
 import { mismotheredCount } from "@/src/sim/herd";
@@ -30,7 +30,14 @@ export type CoachTipId =
   | "drive"
   | "gate"
   | "mother"
-  | "merge";
+  | "merge"
+  // Walking them on (strung out, towards the gate)
+  | "strung"
+  | "thin-lead"
+  | "lead-pull"
+  | "feed"
+  | "tail"
+  | "lean";
 
 export interface CoachTip {
   id: CoachTipId;
@@ -75,13 +82,28 @@ const COOLDOWN: Record<CoachTipId, number> = {
   gate: 60,
   mother: 60,
   merge: 120,
+  strung: 150,
+  "thin-lead": 45,
+  "lead-pull": 60,
+  feed: 40,
+  tail: 45,
+  lean: 45,
 };
 /** Seconds between any two tips (urgent ones can cut in sooner). */
 const GAP = 12;
 const URGENT_GAP = 6;
 
 /** Tips Clancy has a recorded line for (static/audio/coach/<id>.m4a). The rest show as text even in voice mode. */
-export const VOICED = new Set<CoachTipId>(["ring", "tell", "spill", "bolt", "roll", "chasing", "too-fast", "stray", "settled", "drive", "gate"]);
+export const VOICED = new Set<CoachTipId>([
+  "ring", "tell", "spill", "bolt", "roll", "chasing", "too-fast", "stray", "settled", "drive", "gate",
+  "strung", "thin-lead", "lead-pull", "feed", "tail", "lean",
+]);
+
+/** Which stage of the muster the coach is talking about: ringing a fresh mob, walking them on, or the gate. */
+export type CoachPhase = "ring" | "walk" | "gate";
+/** Tips for ringing a fresh mob: not said once they're walking on (unless one actually breaks). */
+const RING_ONLY = new Set<CoachTipId>(["ring", "tell", "spill", "settled", "drive"]);
+const WALK_ONLY = new Set<CoachTipId>(["strung", "thin-lead", "lead-pull", "feed", "tail", "lean"]);
 
 export class Coach {
   private lastShown = new Map<CoachTipId, number>();
@@ -235,8 +257,109 @@ export class Coach {
     if (gd < 60 && nearCount > 10) {
       out.push({ id: "gate", text: "At the gate: hold the wings so they can't spill past, and don't crowd the tail. Let them draw through." });
     }
-    return out;
+    // --- which stage: ringing a fresh mob, walking them on, or at the gate ---
+    const phase = coachPhase(s);
+    if (phase === "walk") out.push(...walkingTips(s));
+    // Ringing tips stop once they're walking on; walking tips only while they are.
+    return out.filter((t) => (phase === "walk" || phase === "gate" ? !RING_ONLY.has(t.id) : !WALK_ONLY.has(t.id)));
   }
+}
+
+/** The mob the rider is working: the biggest group within 80 m of them (10 head or more). */
+function workingMob(s: Session): MobGroup | null {
+  const r = s.riderState;
+  let best: MobGroup | null = null;
+  for (const g of findGroups(s.herd, 12)) {
+    if (g.size < 10) continue;
+    const near = g.members.some((i) => Math.hypot(s.herd.x[i] - r.x, s.herd.z[i] - r.z) < 80);
+    if (near && (!best || g.size > best.size)) best = g;
+  }
+  return best;
+}
+
+/** Ringing a fresh mob, walking them on (settling or settled, and moving), or at the gate. */
+export function coachPhase(s: Session): CoachPhase {
+  const r = s.riderState;
+  if (Math.hypot(s.world.gate.x - r.x, s.world.gate.z - r.z) < 60) return "gate";
+  const g = workingMob(s);
+  if (!g || mobMood(s).label === "fresh") return "ring";
+  let sp = 0;
+  for (const i of g.members) sp += s.herd.speed[i];
+  return sp / g.size > 0.6 ? "walk" : "ring";
+}
+
+/**
+ * Walking them on: how the mob near the rider is travelling. Looks along its direction of travel
+ * at the lead (front fifth), the tail (back), cattle that have pulled up to feed, and the rider
+ * pushing too hard on a wing. Clancy's lines are from his walking videos.
+ */
+function walkingTips(s: Session): CoachTip[] {
+  const g = workingMob(s);
+  if (!g) return [];
+  const h = s.herd;
+  const r = s.riderState;
+  const out: CoachTip[] = [];
+  // Direction of travel: the members' average velocity.
+  let vx = 0;
+  let vz = 0;
+  for (const i of g.members) {
+    vx += Math.sin(h.heading[i]) * h.speed[i];
+    vz += Math.cos(h.heading[i]) * h.speed[i];
+  }
+  const vm = Math.hypot(vx, vz) || 1;
+  const dx = vx / vm;
+  const dz = vz / vm;
+  const along = (i: number) => (h.x[i] - g.cx) * dx + (h.z[i] - g.cz) * dz;
+  const across = (i: number) => (h.x[i] - g.cx) * dz - (h.z[i] - g.cz) * dx;
+  const sorted = [...g.members].sort((a, b) => along(b) - along(a));
+  const lead = sorted.slice(0, Math.max(3, Math.round(g.size * 0.2)));
+  const tail = sorted.slice(-Math.max(3, Math.round(g.size * 0.2)));
+  const spread = (list: number[]) => Math.max(...list.map(across)) - Math.min(...list.map(across));
+  const meanSpeed = (list: number[]) => list.reduce((t, i) => t + h.speed[i], 0) / list.length;
+
+  // Pushing too hard on the wing: close in and stirring them up.
+  let close = 0;
+  let ag = 0;
+  for (const i of g.members) {
+    if (Math.hypot(h.x[i] - r.x, h.z[i] - r.z) < 15) {
+      close++;
+      ag += h.agitation[i];
+    }
+  }
+  if (close >= 3 && ag / close > 0.3 && Math.abs(r.speed) > 2.5) {
+    out.push({ id: "lean", text: "Easy on the wing. Don't hit them, just creep in and lean on them." });
+  }
+  // A few pulled up to feed while the rest walk on.
+  const feeding = g.members.filter((i) => h.speed[i] < 0.25).length;
+  if (feeding >= 3) {
+    out.push({
+      id: "feed",
+      text: `${feeding} have pulled up for a feed. Tuck them back in early, before two or three turns into twenty.`,
+    });
+  }
+  // The tail dropping off: the back of the mob strung well behind the rest.
+  const tailGap = along(tail[0]) - along(tail[tail.length - 1]);
+  if (tailGap > Math.max(20, g.size * 0.4) && meanSpeed(tail) < meanSpeed(lead) * 0.7) {
+    out.push({ id: "tail", text: "The tail's dropping off. Connect it up quickly so they don't run out of cattle to follow." });
+  }
+  // A fat lead: too wide to roll back if it gets fast.
+  if (spread(lead) > Math.max(12, Math.sqrt(g.size) * 1.6)) {
+    out.push({
+      id: "thin-lead",
+      text: "The lead's getting fat. Keep that wing skinny, or you won't be able to roll the lead if it gets fast.",
+    });
+  } else if (meanSpeed(lead) < meanSpeed(tail) * 0.8) {
+    // A lead that's hanging back: thinned down, it draws the mob along.
+    out.push({ id: "lead-pull", text: "Thin that lead down so it draws the mob along: it gives the tail something to follow." });
+  }
+  // Going well: strung out and walking.
+  if (out.length === 0 && g.elongation > 2.5) {
+    out.push({
+      id: "strung",
+      text: "That's it: strung out and walking, in their walking mindset. Now just tuck anything that bubbles out.",
+    });
+  }
+  return out;
 }
 
 /** Is the mob on the move (walking off), rather than being ringed or held? */

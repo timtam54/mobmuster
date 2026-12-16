@@ -3,7 +3,7 @@ import { RIDERS, type RiderKind } from "@/src/riders";
 import { gaitFor } from "@/src/riders/horse";
 import { MusterScene } from "@/src/scene/MusterScene";
 import { AGE_NAMES, BREAK_BOLT, type BreakEvent } from "@/src/sim/breakaway";
-import { Coach, CoachVoice, mobMood, side, VOICED, type MobMood } from "./coach";
+import { Coach, CoachVoice, coachPhase, mobMood, side, VOICED, type CoachPhase, type MobMood } from "./coach";
 import { DemoRunner, type DemoView } from "./demo/DemoRunner";
 import { DEMO_HERD, DEMO_SEED, DEMO_STEPS } from "./demo/demoScript";
 import { GuidePopup } from "./GuidePopup";
@@ -39,6 +39,8 @@ interface Hud {
   /** Nearest animal currently bolting, relative to the horse's heading. */
   bolter: { angle: number; dist: number } | null;
   mood: MobMood;
+  /** The stage the coach is talking about. */
+  phase: CoachPhase;
   /** 0..1: how far ringing has trained the mob. */
   trained: number;
   mismothered: number;
@@ -333,6 +335,7 @@ export default function MusterApp() {
         lost: brk.stats.escaped,
         bolter: nearestBolter(session),
         mood: mobMood(session),
+        phase: coachPhase(session),
         trained: meanTrained(session.herd),
         mismothered: mismotheredCount(session.herd),
       });
@@ -565,6 +568,10 @@ export default function MusterApp() {
               {hud.mood.label === "settling"
                 ? ` ${Math.round(hud.mood.settledFraction * 100)}%`
                 : ""}
+            </span>
+            <span className="text-stone-400" title="The stage the coach is talking about">
+              {" "}
+              · {hud.phase === "walk" ? "walking on" : hud.phase === "gate" ? "at the gate" : "ringing"}
             </span>
             {hud.trained >= 0.05 && (
               <span className="text-stone-400" title="How far ringing has taught them to follow and tuck in">
