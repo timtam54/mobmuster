@@ -12,7 +12,8 @@ import { SetupPanel } from "./SetupPanel";
 import { DEFAULT_SETUP, loadSetup, normaliseSetup, saveSetup, SETUP_KEY, type MusterSetup } from "./setup";
 import { loadTuning } from "./tuning";
 import { goalCount, goalReached, musterResult, type MusterResult } from "./goal";
-import { chooseUser, currentUser, forgetUser, listUsers } from "./profile";
+import { currentUser, forgetUser, pickerSkipped, skipPicker } from "./profile";
+import { WhoPicker } from "./WhoPicker";
 import { handsLabel, loadVRControl, saveVRControl, useInVR, useVRSupported, xrStore, type VRControl } from "./vr";
 import type { VRButtons, VRPanel } from "@/src/scene/VRRig";
 import { meanTrained, mismotheredCount } from "@/src/sim/herd";
@@ -106,17 +107,8 @@ export default function MusterApp() {
    */
   // --- Who's riding: each person's settings follow them between devices (see profile.ts) ---
   const [user] = useState(currentUser);
-  const [people, setPeople] = useState<string[] | null>(null);
-  useEffect(() => {
-    if (user) return;
-    let live = true;
-    listUsers().then((names) => live && setPeople(names));
-    return () => {
-      live = false;
-    };
-  }, [user]);
-  const [pickerDismissed, setPickerDismissed] = useState(false);
-  const showPicker = !user && !pickerDismissed && people !== null && people.length > 0;
+  const [skipped, setSkipped] = useState(pickerSkipped);
+  const showPicker = !user && !skipped;
 
   // --- VR (Quest browser): ride with the headset on; the panel and buttons stand in for the screens ---
   const vrSupported = useVRSupported();
@@ -747,29 +739,12 @@ export default function MusterApp() {
       )}
 
       {showPicker && !running && !demo && (
-        <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/70">
-          <div className="w-[min(92vw,520px)] text-center">
-            <h1 className="text-2xl font-semibold">Who's riding?</h1>
-            <p className="mt-1 text-sm text-stone-400">Your herd settings and choices follow you to any device.</p>
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {people!.map((name) => (
-                <button
-                  key={name}
-                  onClick={() => void chooseUser(name)}
-                  className="flex flex-col items-center gap-2 rounded-xl p-3 hover:bg-white/10"
-                >
-                  <span className="flex h-20 w-20 items-center justify-center rounded-xl bg-amber-500 text-3xl font-bold text-black">
-                    {name[0]}
-                  </span>
-                  <span className="font-semibold">{name}</span>
-                </button>
-              ))}
-            </div>
-            <button onClick={() => setPickerDismissed(true)} className="mt-6 text-sm text-stone-400 hover:text-stone-200">
-              Skip (keep settings on this device only)
-            </button>
-          </div>
-        </div>
+        <WhoPicker
+          onSkip={() => {
+            skipPicker();
+            setSkipped(true);
+          }}
+        />
       )}
 
       {!running && !onboard && !briefing && !result && (

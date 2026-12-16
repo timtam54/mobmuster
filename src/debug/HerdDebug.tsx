@@ -9,7 +9,8 @@ import { createWorld, hasObstacles, moveWithFences, pushOutOfObstacles, type Roc
 import { loadTuning, saveTuning } from "@/src/game/tuning";
 import { loadSetup, MOB_SIZE_MAX, saveSetup } from "@/src/game/setup";
 import { GuidePopup } from "@/src/game/GuidePopup";
-import { currentUser } from "@/src/game/profile";
+import { currentUser, forgetUser, pickerSkipped, skipPicker } from "@/src/game/profile";
+import { WhoPicker } from "@/src/game/WhoPicker";
 
 type ColourMode = "coat" | "state" | "agitation";
 
@@ -142,6 +143,8 @@ export default function HerdDebug() {
   const [, forceRender] = useState(0);
   const [copied, setCopied] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [user] = useState(currentUser);
+  const [pickerOff, setPickerOff] = useState(pickerSkipped);
 
   const updateOpts = useCallback((patch: Partial<typeof opts>) => {
     optsRef.current = { ...optsRef.current, ...patch };
@@ -350,6 +353,20 @@ export default function HerdDebug() {
         <a href="/" className="mb-3 block rounded bg-amber-500 px-2 py-1.5 text-center font-bold text-black hover:bg-amber-400">
           ← Back to the game
         </a>
+        <div className="mb-3 text-center text-stone-400">
+          {user ? (
+            <>
+              Settings for <span className="font-semibold text-stone-100">{user}</span> ·{" "}
+              <button type="button" onClick={forgetUser} className="text-amber-400 hover:text-amber-300">
+                switch
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => setPickerOff(false)} className="text-amber-400 hover:text-amber-300">
+              Who are you? Pick your name to save these settings
+            </button>
+          )}
+        </div>
         <button
           type="button"
           onClick={() => setHelpOpen(true)}
@@ -528,7 +545,7 @@ export default function HerdDebug() {
           </label>
         ))}
         <div className="mt-2 rounded bg-stone-800 px-2 py-1.5 text-stone-400">
-          ✓ Saves automatically{currentUser() ? ` for ${currentUser()}` : ""} · {changed.length ? `${changed.length} changed from defaults` : "all defaults"}
+          ✓ Saves automatically{user ? ` for ${user}` : ""} · {changed.length ? `${changed.length} changed from defaults` : "all defaults"}
         </div>
         {saveFailed && <p className="mt-1 text-red-400">Couldn't save: this browser is blocking storage (private window?).</p>}
         <button className="mt-2 w-full rounded bg-stone-700 px-2 py-1" onClick={copyConfig} disabled={!changed.length}>
@@ -543,6 +560,14 @@ export default function HerdDebug() {
           What does all this mean?
         </button>
       </aside>
+      {!user && !pickerOff && (
+        <WhoPicker
+          onSkip={() => {
+            skipPicker();
+            setPickerOff(true);
+          }}
+        />
+      )}
       {helpOpen && <GuidePopup page="/herd-guide.html" title="Herd settings help" onClose={() => setHelpOpen(false)} />}
     </div>
   );

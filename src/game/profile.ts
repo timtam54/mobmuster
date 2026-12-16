@@ -6,6 +6,9 @@
  */
 const API = "https://jobsafeproapi.azurewebsites.net/api/musteruser";
 const USER_KEY = "muster-user";
+const SKIP_KEY = "muster-user-skip";
+/** The people to pick from when the server can't be reached (the server's list is used when it can). */
+export const PEOPLE = ["Clancy", "Johno", "Pete", "Tim"];
 /** The settings that follow a person (localStorage keys). */
 const SYNCED = ["muster-tuning", "muster-setup", "muster-coach-mode", "muster-vr-control", "muster-vr-panel"];
 
@@ -61,6 +64,12 @@ async function save(name: string, settings: string, keepalive = false): Promise<
  */
 export async function chooseUser(name: string): Promise<void> {
   try {
+    // Remembered on this device even if the server can't be reached; settings sync once it can.
+    localStorage.setItem(USER_KEY, name);
+  } catch {
+    // Storage blocked: nothing will be remembered.
+  }
+  try {
     const r = await fetch(`${API}/${encodeURIComponent(name)}`);
     const u = r.ok ? ((await r.json()) as { settings?: string | null }) : null;
     if (u?.settings) {
@@ -69,20 +78,37 @@ export async function chooseUser(name: string): Promise<void> {
         if (k in saved) localStorage.setItem(k, saved[k]);
         else localStorage.removeItem(k);
       }
-    } else {
+    } else if (r.ok) {
       await save(name, snapshot());
     }
-    localStorage.setItem(USER_KEY, name);
   } catch {
     // Server or storage unavailable: carry on with this browser's settings.
   }
   window.location.reload();
 }
 
+/** "Skip" on the picker: don't ask again until the browser is next opened. */
+export function pickerSkipped(): boolean {
+  try {
+    return sessionStorage.getItem(SKIP_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function skipPicker(): void {
+  try {
+    sessionStorage.setItem(SKIP_KEY, "1");
+  } catch {
+    // Asked again next page; fine.
+  }
+}
+
 /** Stop using a person's saved settings on this browser (back to the picker). */
 export function forgetUser(): void {
   try {
     localStorage.removeItem(USER_KEY);
+    sessionStorage.removeItem(SKIP_KEY);
   } catch {
     // Nothing to forget.
   }
