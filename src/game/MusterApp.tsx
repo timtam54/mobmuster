@@ -876,6 +876,11 @@ export default function MusterApp() {
           </div>
         </div>
       )}
+      {!running && !onboard && !briefing && !result && (
+        <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 text-[10px] text-stone-400/70">
+          Version {__BUILD_TIME__}
+        </div>
+      )}
       {/* Only on the start screen, never over the ride. */}
       <InstallPrompt visible={!running && !demo && !guideOpen} />
 

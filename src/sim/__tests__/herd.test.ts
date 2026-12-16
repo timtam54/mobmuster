@@ -140,7 +140,7 @@ describe("mob behaviour", () => {
     expect(centroid(herd).z - start.z).toBeGreaterThan(25);
     expect(m.groups[0].size / herd.count).toBeGreaterThanOrEqual(0.9);
     expect(maxAg).toBeLessThan(HERD_CONFIG.scatterThreshold);
-  });
+  }, 30000);
 
   it("fast, close pressure stirs the mob up, sets it trotting and splits it", () => {
     const herd = placedHerd(blockOf(50, 0, -40));

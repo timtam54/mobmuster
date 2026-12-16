@@ -5,6 +5,18 @@ import basicSsl from "@vitejs/plugin-basic-ssl";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  // When this version was built (shown small on the start screen, to check a device has the latest).
+  define: {
+    __BUILD_TIME__: JSON.stringify(
+      new Date().toLocaleString("en-AU", {
+        timeZone: "Australia/Brisbane",
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    ),
+  },
   // `npm run dev:vr` serves over https with a self-signed certificate: the Quest browser only allows VR
   // on https (or localhost), so this is how the headset tries a local build before it's pushed.
   plugins: [react(), tailwindcss(), ...(process.env.VR_HTTPS ? [basicSsl()] : [])],
