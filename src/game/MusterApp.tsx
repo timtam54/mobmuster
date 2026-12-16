@@ -3,7 +3,7 @@ import { RIDERS, type RiderKind } from "@/src/riders";
 import { gaitFor } from "@/src/riders/horse";
 import { MusterScene } from "@/src/scene/MusterScene";
 import { AGE_NAMES, BREAK_BOLT, type BreakEvent } from "@/src/sim/breakaway";
-import { Coach, CoachVoice, mobMood, side, type MobMood } from "./coach";
+import { Coach, CoachVoice, mobMood, side, VOICED, type MobMood } from "./coach";
 import { DemoRunner, type DemoView } from "./demo/DemoRunner";
 import { DEMO_HERD, DEMO_SEED, DEMO_STEPS } from "./demo/demoScript";
 import { GuidePopup } from "./GuidePopup";
@@ -12,6 +12,7 @@ import { SetupPanel } from "./SetupPanel";
 import { DEFAULT_SETUP, loadSetup, normaliseSetup, saveSetup, SETUP_KEY, type MusterSetup } from "./setup";
 import { loadTuning } from "./tuning";
 import { goalCount, goalReached, musterResult, type MusterResult } from "./goal";
+import { chooseUser, currentUser, forgetUser, listUsers } from "./profile";
 import { handsLabel, loadVRControl, saveVRControl, useInVR, useVRSupported, xrStore, type VRControl } from "./vr";
 import type { VRButtons, VRPanel } from "@/src/scene/VRRig";
 import { meanTrained, mismotheredCount } from "@/src/sim/herd";
@@ -72,7 +73,7 @@ export default function MusterApp() {
   const [gateView, setGateView] = useState(false);
   const [result, setResult] = useState<MusterResult | null>(null);
   const [coachVoice] = useState(() => new CoachVoice());
-  const [tip, setTip] = useState<{ text: string; until: number } | null>(null);
+  const [tip, setTip] = useState<{ text: string; until: number; voiced: boolean } | null>(null);
   const [demo, setDemo] = useState<DemoRunner | null>(null);
   const [demoView, setDemoView] = useState<DemoView | null>(null);
   const [demoMuted, setDemoMuted] = useState(false);
@@ -101,6 +102,20 @@ export default function MusterApp() {
    * The Ride button. A fresh muster opens with the briefing (fly-over and the
    * job); the first ride in this browser then shows the two welcome cards.
    */
+  // --- Who's riding: each person's settings follow them between devices (see profile.ts) ---
+  const [user] = useState(currentUser);
+  const [people, setPeople] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (user) return;
+    let live = true;
+    listUsers().then((names) => live && setPeople(names));
+    return () => {
+      live = false;
+    };
+  }, [user]);
+  const [pickerDismissed, setPickerDismissed] = useState(false);
+  const showPicker = !user && !pickerDismissed && people !== null && people.length > 0;
+
   // --- VR (Quest browser): ride with the headset on; the panel and buttons stand in for the screens ---
   const vrSupported = useVRSupported();
   const inVR = useInVR();
@@ -365,7 +380,7 @@ export default function MusterApp() {
       if (mode !== "off" && session.elapsed > 0 && !session.driver) {
         const t = coach.update(session, 0.2);
         if (t) {
-          setTip({ text: t.text, until: performance.now() + 7000 });
+          setTip({ text: t.text, until: performance.now() + 7000, voiced: VOICED.has(t.id) });
           coachVoice.play(t.id);
         }
       }
@@ -391,6 +406,8 @@ export default function MusterApp() {
   }, [session, coachVoice]);
 
   const ridingFor = session.elapsed;
+  // Text tips in VR, or a tip Clancy has no recorded line for (shown even in voice mode).
+  const vrCoachText = vrCoach === "tips" || (vrCoach === "voice" && tip !== null && !tip.voiced);
   const latest = messages.length ? messages[messages.length - 1] : null;
   const vrPanel: VRPanel | null = !inVR
     ? null
@@ -413,11 +430,11 @@ export default function MusterApp() {
               "B: ride on  ·  Y: recentre  ·  X: leave VR",
             ],
           }
-        : vrInfo || ridingFor < 8 || (vrCoach === "tips" && tip) || vrCoachJustSwitched
+        : vrInfo || ridingFor < 8 || (vrCoachText && tip) || vrCoachJustSwitched
           ? {
               lines: [
                 ...(vrCoachJustSwitched ? [`Coach: ${VR_COACH_LABEL[vrCoach]}`] : []),
-                ...(vrCoach === "tips" && tip ? [tip.text] : []),
+                ...(vrCoachText && tip ? [tip.text] : []),
                 ...(hud && (vrInfo || ridingFor < 8)
                   ? [`Yarded ${hud.yarded}/${hud.total}  ·  Gate ${Math.round(hud.gateDist)} m ${gateWord(hud.gateAngle)}`]
                   : []),
@@ -722,9 +739,43 @@ export default function MusterApp() {
         />
       )}
 
+      {showPicker && !running && !demo && (
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/70">
+          <div className="w-[min(92vw,520px)] text-center">
+            <h1 className="text-2xl font-semibold">Who's riding?</h1>
+            <p className="mt-1 text-sm text-stone-400">Your herd settings and choices follow you to any device.</p>
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {people!.map((name) => (
+                <button
+                  key={name}
+                  onClick={() => void chooseUser(name)}
+                  className="flex flex-col items-center gap-2 rounded-xl p-3 hover:bg-white/10"
+                >
+                  <span className="flex h-20 w-20 items-center justify-center rounded-xl bg-amber-500 text-3xl font-bold text-black">
+                    {name[0]}
+                  </span>
+                  <span className="font-semibold">{name}</span>
+                </button>
+              ))}
+            </div>
+            <button onClick={() => setPickerDismissed(true)} className="mt-6 text-sm text-stone-400 hover:text-stone-200">
+              Skip (keep settings on this device only)
+            </button>
+          </div>
+        </div>
+      )}
+
       {!running && !onboard && !briefing && !result && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/35">
           <div className="w-[min(92vw,420px)] rounded-2xl bg-[#25231e]/90 p-6 text-center shadow-2xl">
+            {user && (
+              <p className="-mt-2 mb-2 text-xs text-stone-400">
+                Riding as <span className="font-semibold text-stone-200">{user}</span> ·{" "}
+                <button onClick={forgetUser} className="text-amber-400 hover:text-amber-300">
+                  switch
+                </button>
+              </p>
+            )}
             <h1 className="text-2xl font-semibold">Mustering Demo</h1>
             <p className="mt-2 text-sm leading-6 text-stone-300">
               Ride out to the mob, settle them, and walk them quietly through the gate into the yard.

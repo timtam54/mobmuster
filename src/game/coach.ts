@@ -1,3 +1,4 @@
+import { findGroups } from "@/src/sim/metrics";
 import { AGE_NAMES, BREAK_ALERT, BREAK_BOLT, BREAK_NONE } from "@/src/sim/breakaway";
 import type { Session } from "./session";
 import { mismotheredCount } from "@/src/sim/herd";
@@ -28,7 +29,8 @@ export type CoachTipId =
   | "settled"
   | "drive"
   | "gate"
-  | "mother";
+  | "mother"
+  | "merge";
 
 export interface CoachTip {
   id: CoachTipId;
@@ -55,23 +57,36 @@ export function mobMood(s: Session): MobMood {
   return { label: f > 0.7 ? "settled" : f > 0.2 ? "settling" : "fresh", settledFraction: f };
 }
 
+/**
+ * Seconds before a tip can be said again. Each repeat then waits twice as long as the last
+ * (up to 8x), so the coach doesn't nag about the same thing.
+ */
 const COOLDOWN: Record<CoachTipId, number> = {
-  ring: 25,
-  tell: 8,
-  spill: 10,
-  bolt: 6,
-  roll: 8,
-  chasing: 8,
-  "too-fast": 15,
-  stray: 20,
-  settled: 30,
-  drive: 40,
-  gate: 30,
-  mother: 30,
+  ring: 60,
+  tell: 30,
+  spill: 30,
+  bolt: 25,
+  roll: 30,
+  chasing: 20,
+  "too-fast": 45,
+  stray: 60,
+  settled: 90,
+  drive: 90,
+  gate: 60,
+  mother: 60,
+  merge: 120,
 };
+/** Seconds between any two tips (urgent ones can cut in sooner). */
+const GAP = 12;
+const URGENT_GAP = 6;
+
+/** Tips Clancy has a recorded line for (static/audio/coach/<id>.m4a). The rest show as text even in voice mode. */
+export const VOICED = new Set<CoachTipId>(["ring", "tell", "spill", "bolt", "roll", "chasing", "too-fast", "stray", "settled", "drive", "gate"]);
 
 export class Coach {
   private lastShown = new Map<CoachTipId, number>();
+  private timesShown = new Map<CoachTipId, number>();
+  private lastAny = -Infinity;
   private chasingFor = 0;
 
   /** Call a few times a second; returns a tip to show now, or null. */
@@ -79,9 +94,13 @@ export class Coach {
     const now = s.elapsed;
     const candidates = this.candidates(s, dt);
     for (const tip of candidates) {
+      if (now - this.lastAny < (URGENT.has(tip.id) ? URGENT_GAP : GAP)) continue;
       const last = this.lastShown.get(tip.id) ?? -Infinity;
-      if (now - last >= COOLDOWN[tip.id]) {
+      const times = this.timesShown.get(tip.id) ?? 0;
+      if (now - last >= COOLDOWN[tip.id] * 2 ** Math.min(3, Math.max(0, times - 1))) {
         this.lastShown.set(tip.id, now);
+        this.timesShown.set(tip.id, times + 1);
+        this.lastAny = now;
         return tip;
       }
     }
@@ -198,6 +217,21 @@ export class Coach {
         text: `Change their shape: put your weight on the front, take a cut forward, and they'll string out and march. The gate's ${side(s, s.world.gate.x, s.world.gate.z)}.`,
       });
     }
+    // Another mob close by: Clancy says mobs within about 80 m draw together into one.
+    if (nearCount > 5) {
+      const groups = findGroups(h, 12).filter((g) => g.size >= 5);
+      const mine = groups.reduce<(typeof groups)[number] | null>(
+        (best, g) => (!best || Math.hypot(g.cx - r.x, g.cz - r.z) < Math.hypot(best.cx - r.x, best.cz - r.z) ? g : best),
+        null,
+      );
+      const other = mine && groups.find((g) => g !== mine && Math.hypot(g.cx - mine.cx, g.cz - mine.cz) < 100);
+      if (other) {
+        out.push({
+          id: "merge",
+          text: `Another mob's close, ${side(s, other.cx, other.cz)}. Mobs within about 80 m draw together into one: let them join up, then ring the lot.`,
+        });
+      }
+    }
     if (gd < 60 && nearCount > 10) {
       out.push({ id: "gate", text: "At the gate: hold the wings so they can't spill past, and don't crowd the tail. Let them draw through." });
     }
@@ -261,7 +295,7 @@ export class CoachVoice {
   /** Speak a tip. Urgent tips interrupt; others are skipped while he's still talking. */
   play(id: CoachTipId) {
     const el = this.el;
-    if (!el || !this.enabled) return;
+    if (!el || !this.enabled || !VOICED.has(id)) return;
     const talking = !el.paused && !el.ended && !el.src.startsWith("data:");
     if (talking && !URGENT.has(id)) return;
     el.src = `/audio/coach/${id}.m4a`;

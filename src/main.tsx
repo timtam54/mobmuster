@@ -6,6 +6,7 @@ import MusterApp from "./game/MusterApp";
 import VideoLibrary from "./videos/VideoLibrary";
 import { HAS_WEBGL } from "./game/device";
 import { NoWebGL } from "./game/NoWebGL";
+import { startProfileSync } from "./game/profile";
 import "./index.css";
 
 // No router needed: the game, plus developer pages (herd tuning, cattle gaits, and in dev the bike sound lab).
@@ -27,6 +28,9 @@ const App =
           : path === "/sound" && SoundLab
             ? SoundLab
             : MusterApp;
+
+// Save the chosen person's settings to the server as they change, on every page.
+startProfileSync();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

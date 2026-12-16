@@ -5,7 +5,7 @@ transcript segment containing the first words to the end of the segment containi
 """
 import re, subprocess, sys
 CL = "/Users/timhams/Documents/mustering-demo/assets-src/clancy"
-CUT = "/private/tmp/claude-501/-Users-timhams-Documents-mustering-demo/b146720c-4cb6-40b2-bdcf-53628bb509f8/scratchpad/cut"
+CUT = f"{CL}/cut.sh"  # macOS avconvert (no ffmpeg needed)
 
 def ts(t):
     h, m, s = t.replace(",", ".").split(":")
@@ -62,10 +62,19 @@ CLIPS = [
     ("coach/roll",     "rolling_fast_lead", "ride up that wing", "settle Out again"),
     ("coach/too-fast", "settling_breaking_in_cattle_mustering_163", "the mobs always going to tell us", "to get in there close"),
     ("coach/gate",     "step1_rolling_face", "once you've got onto the back of the pen", "making the gateway a bad spot"),
+    # Walking them on (strung out, towards the gate)
+    ("coach/strung",    "why_strung_out", "They're in that walking mindset", "walk out to feed"),
+    ("coach/thin-lead", "keeping_thin_lead", "we've got to keep our wing skinny enough", "spearing them out"),
+    ("coach/lead-pull", "thin_your_lead", "to start thinning down that lead", "create a bit of pull for our tail to follow"),
+    ("coach/feed",      "feeding_along_strung", "all you got to do is just tuck those old ones", "five ten then twenty"),
+    ("coach/tail",      "wake_up_tail", "make sure I connect them up pretty quickly", "for those guys to follow"),
+    ("coach/lean",      "leaning_on_wing", "You just don't hit them as hard", "you will have a big effect"),
 ]
 
 if __name__ == "__main__":
+    only = sys.argv[1:]  # optionally just these outputs, e.g. coach/feed
     for out, slug, first, last in CLIPS:
+        if only and out not in only: continue
         try:
             a, b, text = find(slug, first, last)
         except ValueError as e:

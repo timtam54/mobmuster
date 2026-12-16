@@ -9,6 +9,7 @@ import { createWorld, hasObstacles, moveWithFences, pushOutOfObstacles, type Roc
 import { loadTuning, saveTuning } from "@/src/game/tuning";
 import { loadSetup, MOB_SIZE_MAX, saveSetup } from "@/src/game/setup";
 import { GuidePopup } from "@/src/game/GuidePopup";
+import { currentUser } from "@/src/game/profile";
 
 type ColourMode = "coat" | "state" | "agitation";
 
@@ -527,7 +528,7 @@ export default function HerdDebug() {
           </label>
         ))}
         <div className="mt-2 rounded bg-stone-800 px-2 py-1.5 text-stone-400">
-          ✓ Saves automatically · {changed.length ? `${changed.length} changed from defaults` : "all defaults"}
+          ✓ Saves automatically{currentUser() ? ` for ${currentUser()}` : ""} · {changed.length ? `${changed.length} changed from defaults` : "all defaults"}
         </div>
         {saveFailed && <p className="mt-1 text-red-400">Couldn't save: this browser is blocking storage (private window?).</p>}
         <button className="mt-2 w-full rounded bg-stone-700 px-2 py-1" onClick={copyConfig} disabled={!changed.length}>
