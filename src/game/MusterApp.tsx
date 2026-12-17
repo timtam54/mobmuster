@@ -14,6 +14,11 @@ import { loadTuning } from "./tuning";
 import { goalCount, goalReached, musterResult, type MusterResult } from "./goal";
 import { currentUser, forgetUser, pickerSkipped, skipPicker } from "./profile";
 import { WhoPicker } from "./WhoPicker";
+import { ReplayRecorder, type Replay } from "./replay";
+import { loadProgress, recordResult } from "./progress";
+import { scenarioFor } from "./scenarios";
+import { unlockSoundscape } from "./audio/PaddockSound";
+import { ReplayView } from "./ReplayView";
 import { handsLabel, loadVRControl, saveVRControl, useInVR, useVRSupported, xrStore, type VRControl } from "./vr";
 import type { VRButtons, VRPanel } from "@/src/scene/VRRig";
 import { meanTrained, mismotheredCount } from "@/src/sim/herd";
@@ -85,6 +90,9 @@ export default function MusterApp() {
   const shellRef = useRef<HTMLDivElement>(null);
   const seenEvents = useRef(0);
   const seenCrashes = useRef(0);
+  /** Records the muster for watching it back afterwards (ReplayView). */
+  const recorder = useRef<ReplayRecorder | null>(null);
+  const [replay, setReplay] = useState<Replay | null>(null);
   const [flash, setFlash] = useState(0);
 
   useKeyboardControls(session.controls, running && !demo && !gateView);
@@ -92,9 +100,10 @@ export default function MusterApp() {
   /** Actually start riding. Called from a click, so audio and the mouse lock are allowed. */
   const beginRide = useCallback(() => {
     setRunning(true);
-    // Unlock audio from this click so Clancy's tips and the engine can play (Safari / Quest).
+    // Unlock audio from this click so Clancy's tips, the engine and the paddock can play (Safari / Quest).
     coachVoice.unlock();
     engineSound.unlock();
+    unlockSoundscape();
     if (IS_TOUCH) return; // No mouse to lock: touch controls handle looking.
     const canvas = shellRef.current?.querySelector("canvas");
     // Pointer lock can be refused (e.g. some embedded browsers); riding still works without mouse look.
@@ -121,6 +130,7 @@ export default function MusterApp() {
     setRunning(true);
     coachVoice.unlock();
     engineSound.unlock();
+    unlockSoundscape();
     xrStore.enterVR().catch((e: unknown) => {
       console.warn("Couldn't start VR.", e);
       setRunning(false);
@@ -313,8 +323,11 @@ export default function MusterApp() {
     seenEvents.current = 0;
     let msgId = 0;
     const coach = new Coach();
+    const rec = new ReplayRecorder(session);
+    recorder.current = rec;
     const id = setInterval(() => {
       const r = session.riderState;
+      if (!session.driver && session.elapsed > 0 && !session.finished) rec.update();
       const brk = session.herd.brk;
       setHud({
         yarded: sessionYarded(session),
@@ -337,7 +350,7 @@ export default function MusterApp() {
         session.finished = true;
         if (document.pointerLockElement) document.exitPointerLock();
         setRunning(false);
-        setResult(musterResult(session));
+        setResult(finishMuster(session));
       }
 
       // Crashes into trees or rocks: a flash and a message; a bad one ends the muster.
@@ -366,7 +379,7 @@ export default function MusterApp() {
           setTimeout(() => {
             if (document.pointerLockElement) document.exitPointerLock();
             setRunning(false);
-            setResult(musterResult(session));
+            setResult(finishMuster(session));
           }, 1200);
         }
       }
@@ -473,6 +486,9 @@ export default function MusterApp() {
         vrPanel={vrPanel}
         vrButtons={vrButtons}
         vrControl={vrControl}
+        // The lighter look in the headset (no sun shadows, less grass and dust); the usual one elsewhere.
+        quality={inVR ? "vr" : undefined}
+        timeOfDay={session.setup.timeOfDay === "morning" ? "morning" : undefined}
       />
 
       {/* Red flash when you crash. */}
@@ -500,10 +516,19 @@ export default function MusterApp() {
       )}
 
       <div className="pointer-events-none absolute left-4 top-4 rounded-lg bg-black/45 px-4 py-3 text-sm leading-6 backdrop-blur-sm">
-        <div className="text-lg font-semibold">
-          Yarded {hud?.yarded ?? 0} / {hud?.total ?? session.herd.count}
-          <span className="ml-2 text-xs font-normal text-stone-400">goal {goalCount(session)}</span>
-        </div>
+        {scenarioFor(session.setup.exercise) && (
+          <div className="text-xs font-semibold uppercase tracking-wider text-amber-400">
+            {scenarioFor(session.setup.exercise)!.label}
+          </div>
+        )}
+        {scenarioFor(session.setup.exercise)?.yarding === false ? (
+          <div className="max-w-[16rem] text-sm text-stone-300">{scenarioFor(session.setup.exercise)!.hint}</div>
+        ) : (
+          <div className="text-lg font-semibold">
+            Yarded {hud?.yarded ?? 0} / {hud?.total ?? session.herd.count}
+            <span className="ml-2 text-xs font-normal text-stone-400">goal {goalCount(session)}</span>
+          </div>
+        )}
         <div className="tabular-nums">
           {formatTime(hud?.elapsed ?? 0)} · {hud?.kmh.toFixed(0) ?? 0} km/h
           {hud?.gait ? ` · ${hud.gait}` : ""}
@@ -726,6 +751,7 @@ export default function MusterApp() {
       {result && (
         <Result
           result={result}
+          onReplay={() => recorder.current && setReplay(recorder.current.replay())}
           onAgain={() => switchRider(session.riderKind)}
           onKeepRiding={() => {
             setResult(null);
@@ -736,6 +762,10 @@ export default function MusterApp() {
             startDemo();
           }}
         />
+      )}
+
+      {replay && (
+        <ReplayView replay={replay} world={session.world} flightRadius={session.config.flightRadius} onClose={() => setReplay(null)} />
       )}
 
       {showPicker && !running && !demo && (
@@ -794,6 +824,7 @@ export default function MusterApp() {
             >
               {session.elapsed > 0 ? "Keep riding" : "Ride"}
             </button>
+            <BestSoFar exercise={setup.exercise} />
             {vrSupported && (
               <button
                 onClick={enterVR}
@@ -888,6 +919,28 @@ export default function MusterApp() {
 
 /** Where the gate is from the saddle, so you can find the yard without a map. */
 /** Direction and distance to the next gate: the one out of whichever paddock or yard the rider is in. */
+/** Your best on this exercise so far, and how many you've done (with a profile, on any device). */
+function BestSoFar({ exercise }: { exercise: string }) {
+  // Read fresh each time the start screen draws (a muster may have just been added).
+  const p = loadProgress()[exercise];
+  if (!p || p.runs === 0) return null;
+  const last = p.recent.slice(-5).map((r) => r.stars);
+  return (
+    <p className="mt-2 text-xs text-stone-400">
+      Your best: <span className="tracking-wider text-amber-400">{"★".repeat(p.best)}</span>
+      <span className="tracking-wider text-stone-600">{"★".repeat(3 - p.best)}</span> · {p.runs} muster{p.runs === 1 ? "" : "s"}
+      {last.length > 1 && <> · last {last.length}: {last.join(" ")}</>}
+    </p>
+  );
+}
+
+/** Score a finished muster and add it to the rider's progress for this exercise. */
+function finishMuster(s: Session): MusterResult {
+  const res = musterResult(s);
+  recordResult(s.setup.exercise, res.stars, res.seconds);
+  return res;
+}
+
 /** The first-seconds VR hint for how you're riding. */
 function handsHint(control: VRControl, kind: string): string {
   if (control === "stick") return "Left stick: forward go on, back check, sideways rein";
@@ -1028,8 +1081,15 @@ function Briefing({ session, onGo }: { session: Session; onGo: () => void }) {
       </p>
       <p className="mt-2 text-sm leading-6 text-stone-300">
         Lost your bearings while riding? {IS_TOUCH ? "Tap Gate in the top-left" : "Press G"} for a view from above of
-        you, the gate and the mobs. Done when <b>{goalCount(session)}</b> are yarded. You're scored on how quietly you do it: blow-outs happen, but
-        don't chase them.
+        you, the gate and the mobs.{" "}
+        {scenarioFor(session.setup.exercise)?.yarding === false ? (
+          <>{scenarioFor(session.setup.exercise)!.hint}.</>
+        ) : (
+          <>
+            Done when <b>{goalCount(session)}</b> are yarded.
+          </>
+        )}{" "}
+        You're scored on how quietly you do it: blow-outs happen, but don't chase them.
       </p>
       <button
         onClick={onGo}
@@ -1044,17 +1104,19 @@ function Briefing({ session, onGo }: { session: Session; onGo: () => void }) {
 /** End of the muster: how it went, in Clancy's terms. */
 function Result({
   result,
+  onReplay,
   onAgain,
   onKeepRiding,
   onDemo,
 }: {
   result: MusterResult;
+  onReplay: () => void;
   onAgain: () => void;
   onKeepRiding: () => void;
   onDemo: () => void;
 }) {
   const rows: [string, string][] = [
-    ["Yarded", `${result.yarded} / ${result.total}`],
+    ...(result.yarding ? ([["Yarded", `${result.yarded} / ${result.total}`]] as [string, string][]) : []),
     ["Time", formatTime(result.seconds)],
     ["Blew out", String(result.blownOut)],
     ["Brought back", String(result.broughtBack)],
@@ -1066,13 +1128,26 @@ function Result({
     <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/45 p-4">
       <div className="w-[min(92vw,440px)] rounded-2xl bg-[#25231e]/95 p-6 text-center text-stone-100 shadow-2xl">
         <div className={`text-xs font-semibold uppercase tracking-wider ${over ? "text-red-400" : "text-amber-400"}`}>
-          {over ? "Muster over" : "Muster complete"}
+          {over ? "Muster over" : result.exercise ? `${result.exercise}: done` : "Muster complete"}
         </div>
         <div className="mt-2 text-3xl tracking-widest text-amber-400" aria-label={`${result.stars} out of 3 stars`}>
           {"★".repeat(result.stars)}
           <span className="text-stone-600">{"★".repeat(3 - result.stars)}</span>
         </div>
         <p className="mt-3 text-[15px] leading-6 text-stone-200">{result.verdict}</p>
+        {result.costs.length > 0 && (
+          <div className="mt-4 rounded-xl bg-black/30 p-3 text-left text-sm">
+            <div className="text-xs font-semibold uppercase tracking-wider text-amber-400">What cost you stars</div>
+            <ul className="mt-1 space-y-0.5">
+              {result.costs.map((c) => (
+                <li key={c.label}>
+                  <span className="font-semibold">{c.label}:</span> <span className="text-stone-300">{c.detail}</span>
+                </li>
+              ))}
+            </ul>
+            {result.tip && <p className="mt-2 border-t border-white/10 pt-2 text-stone-200">Clancy: {result.tip}</p>}
+          </div>
+        )}
         <dl className="mx-auto mt-4 grid max-w-xs grid-cols-2 gap-x-6 gap-y-1 text-left text-sm">
           {rows.map(([k, v]) => (
             <div key={k} className="contents">
@@ -1082,13 +1157,19 @@ function Result({
           ))}
         </dl>
         <button
+          onClick={onReplay}
+          className="mt-6 w-full rounded-full border-2 border-amber-500 py-2 font-semibold text-amber-300 hover:bg-amber-500/10"
+        >
+          ▶ Watch it back from above
+        </button>
+        <button
           onClick={onAgain}
-          className="mt-6 w-full rounded-full bg-amber-500 py-2.5 font-semibold text-black hover:bg-amber-400"
+          className="mt-2 w-full rounded-full bg-amber-500 py-2.5 font-semibold text-black hover:bg-amber-400"
         >
           Muster again
         </button>
         <div className="mt-2 flex gap-2">
-          {!over && (
+          {!over && result.yarding && (
             <button onClick={onKeepRiding} className="flex-1 rounded-full bg-stone-700 py-2 text-sm font-semibold hover:bg-stone-600">
               Yard the rest
             </button>

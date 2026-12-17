@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SCENARIOS, scenarioFor } from "./scenarios";
 import { MOB_SIZE_MAX, MOB_SIZE_MIN, type MusterSetup } from "./setup";
 
 const TIMBER_LABEL = { none: "no timber", scattered: "scattered timber", heavy: "heavy timber" } as const;
@@ -10,9 +11,12 @@ export function SetupPanel({ setup, onChange }: { setup: MusterSetup; onChange: 
   // The slider moves freely; the muster is only rebuilt when it's let go.
   const [mob, setMob] = useState(setup.mobSize);
   const yardWork = setup.exercise === "yards";
-  const summary = yardWork
-    ? `Yard work · ${setup.mobSize} head · two yards`
-    : `${setup.mobSize} head · ${TIMBER_LABEL[setup.timber]}${ROCKS_LABEL[setup.rocks]} · ${setup.yards === 2 ? "two yards" : "one yard"}`;
+  const scenario = scenarioFor(setup.exercise);
+  const summary = scenario
+    ? `${scenario.label} · ${setup.mobSize} head`
+    : yardWork
+      ? `Yard work · ${setup.mobSize} head · two yards`
+      : `${setup.mobSize} head · ${TIMBER_LABEL[setup.timber]}${ROCKS_LABEL[setup.rocks]} · ${setup.yards === 2 ? "two yards" : "one yard"}`;
 
   return (
     <div className="mt-4 rounded-xl bg-black/25 text-left text-sm">
@@ -39,6 +43,25 @@ export function SetupPanel({ setup, onChange }: { setup: MusterSetup; onChange: 
               onPick={(v) => onChange({ ...setup, exercise: v })}
             />
           </Row>
+          <Row label="Or practise one skill">
+            <div className="grid grid-cols-2 gap-1" role="radiogroup">
+              {SCENARIOS.map((sc) => (
+                <button
+                  key={sc.id}
+                  role="radio"
+                  aria-checked={setup.exercise === sc.id}
+                  title={sc.hint}
+                  onClick={() => setup.exercise !== sc.id && onChange({ ...setup, exercise: sc.id })}
+                  className={`rounded-full px-2 py-1 text-xs font-semibold ${
+                    setup.exercise === sc.id ? "bg-amber-500 text-black" : "bg-stone-700 text-stone-200 hover:bg-stone-600"
+                  }`}
+                >
+                  {sc.label}
+                </button>
+              ))}
+            </div>
+            {scenario && <p className="mt-1 text-xs text-stone-400">{scenario.hint}</p>}
+          </Row>
           <Row label={`Mob size: ${mob} head`}>
             <input
               type="range"
@@ -57,7 +80,17 @@ export function SetupPanel({ setup, onChange }: { setup: MusterSetup; onChange: 
               <span>{MOB_SIZE_MAX}: harder</span>
             </div>
           </Row>
-          {!yardWork && (
+          <Row label="Time of day">
+            <Choice
+              value={setup.timeOfDay ?? "midday"}
+              options={[
+                ["midday", "Midday", "High sun"],
+                ["morning", "Morning", "Low warm sun and long shadows"],
+              ]}
+              onPick={(v) => onChange({ ...setup, timeOfDay: v })}
+            />
+          </Row>
+          {!yardWork && !scenario && (
             <>
               <Row label="Timber">
                 <Choice

@@ -43,6 +43,9 @@ export function GuidePopup({
           <a href={`${page}${section ? `#${section}` : ""}`} target="_blank" rel="noreferrer" className="text-xs text-stone-400 hover:text-stone-200">
             Open in a new tab
           </a>
+          <a href="/walkthrough?play=1" target="_top" className="text-xs font-semibold text-amber-400 hover:text-amber-300">
+            ▶ Play the walkthrough
+          </a>
           {onReplayWelcome && (
             <button onClick={onReplayWelcome} className="text-xs text-amber-400 hover:text-amber-300">
               Show the welcome again

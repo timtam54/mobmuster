@@ -1,67 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createBike } from "@/src/riders/bike";
 import { createRiderState, toPressureSource, type RiderControls } from "@/src/riders/types";
 import { cloneConfig, HERD_CONFIG, type HerdConfig } from "@/src/sim/config";
-import { BREAK_ALERT, BREAK_BOLT, BREAK_RETURN } from "@/src/sim/breakaway";
-import { createHerd, stepHerd, TROTTING, GRAZING, type Herd } from "@/src/sim/herd";
-import { measureHerd, type HerdMetrics } from "@/src/sim/metrics";
+import { createHerd, stepHerd, type Herd } from "@/src/sim/herd";
+import { measureHerd, type HerdMetrics, type MobGroup } from "@/src/sim/metrics";
 import { createWorld, hasObstacles, moveWithFences, pushOutOfObstacles, type Rocks, type Timber, type World } from "@/src/sim/world";
 import { loadTuning, saveTuning } from "@/src/game/tuning";
 import { loadSetup, MOB_SIZE_MAX, saveSetup } from "@/src/game/setup";
 import { GuidePopup } from "@/src/game/GuidePopup";
 import { currentUser, forgetUser, pickerSkipped, skipPicker } from "@/src/game/profile";
 import { WhoPicker } from "@/src/game/WhoPicker";
-
-type ColourMode = "coat" | "state" | "agitation";
-
-const COAT_COLOURS = ["#d8d2c4", "#a5552e", "#3a2f29"];
-const STATE_COLOURS = ["#7a8a5a", "#e0c040", "#e04a2a"];
-
-/** Sliders shown in the tuning panel: [key, min, max, step]. */
-const TUNABLES: [keyof HerdConfig, number, number, number][] = [
-  ["flightRadius", 4, 40, 1],
-  ["balanceAngle", 45, 135, 5],
-  ["driveForwardBias", 0, 1, 0.05],
-  ["walkSpeed", 0.5, 2.5, 0.05],
-  ["runSpeed", 2, 10, 0.5],
-  ["drivePressureGain", 0, 4, 0.1],
-  ["driveDecay", 0, 0.5, 0.01],
-  ["driveContagion", 0, 3, 0.1],
-  ["startQuorum", 0, 1, 0.05],
-  ["agitationGain", 0, 0.3, 0.01],
-  ["agitationSpeedFactor", 0, 4, 0.1],
-  ["agitationCloseFactor", 0, 10, 0.5],
-  ["agitationDecay", 0, 0.3, 0.01],
-  ["agitationContagion", 0, 2, 0.05],
-  ["scatterThreshold", 0.1, 1, 0.05],
-  ["separationWeight", 0, 6, 0.1],
-  ["cohesionWeight", 0, 0.5, 0.01],
-  ["alignmentWeight", 0, 3, 0.05],
-  ["followWeight", 0, 3, 0.05],
-  ["followConeAngle", 10, 90, 5],
-  ["gateFunnelWeight", 0, 6, 0.1],
-  ["breakRate", 0, 1, 0.02],
-  ["breakSettleTime", 10, 400, 10],
-  ["breakJoinChance", 0, 1, 0.05],
-  ["breakHeadOffDistance", 5, 60, 1],
-  ["breakTurnLearn", 0, 1, 0.05],
-  ["breakEscapeLearn", 0, 1, 0.05],
-  ["trainRate", 0, 0.1, 0.005],
-  ["trainedFollowBoost", 0, 2, 0.1],
-  ["trainedCalm", 0, 1, 0.05],
-  ["trainedRollIn", 0, 3, 0.1],
-  ["leadRollDistance", 5, 50, 1],
-  ["leadPaceLearn", 0, 0.15, 0.01],
-  ["mismotherDistance", 10, 60, 1],
-  ["motherReturnWeight", 0, 4, 0.1],
-  ["momentumGain", 0, 0.1, 0.005],
-  ["momentumHold", 0, 1, 0.05],
-  ["workedDistance", 20, 200, 5],
-  ["arriveDistance", 2, 30, 1],
-  ["shadeDelay", 10, 300, 10],
-  ["waterWeight", 0, 2, 0.05],
-  ["yardDrawBoost", 0, 3, 0.1],
-];
+import { drawMap, type ColourMode } from "./map";
+import { PRESETS, type Preset } from "./presets";
+import { changedKeys, formatValue, GROUPS, HIGHLIGHT_CAPTIONS, SETTINGS, type Highlight, type Setting } from "./settings";
+import { applySimple, describeSimple, readSimple, SIMPLE_SLIDERS, type SimpleSlider } from "./simple";
 
 /**
  * Each behaviour as a switch: off sets its settings to these values, on puts back the defaults.
@@ -88,6 +40,45 @@ const HABITS: { label: string; hint: string; video?: number; obs?: string; off: 
   { label: "Mobs merge within 80 m", hint: "nearby mobs draw into one", obs: "mobs-merge", off: { mergeWeight: 0 } },
 ];
 
+/** Simple (a few plain sliders) or Advanced (every slider), remembered in this browser. */
+type Mode = "simple" | "advanced";
+const MODE_KEY = "muster-debug-mode";
+const OPEN_KEY = "muster-debug-open";
+
+function loadMode(): Mode {
+  try {
+    return localStorage.getItem(MODE_KEY) === "advanced" ? "advanced" : "simple";
+  } catch {
+    return "simple";
+  }
+}
+
+/** Which Advanced groups are open (the first one, to start with). */
+function loadOpenGroups(): string[] {
+  try {
+    const raw = localStorage.getItem(OPEN_KEY);
+    return raw ? (JSON.parse(raw) as string[]) : [GROUPS[0].id];
+  } catch {
+    return [GROUPS[0].id];
+  }
+}
+
+function remember(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Storage blocked (private window): it just won't be remembered.
+  }
+}
+
+/** A human name for a changed setting: its slider's name, or the habit it belongs to. */
+function changeLabel(key: keyof HerdConfig): string {
+  const st = SETTINGS.get(key);
+  if (st) return st.label;
+  const hb = HABITS.find((h) => key in h.off);
+  return hb ? `${hb.label} (habit)` : key;
+}
+
 /** The muster layout being tuned: mob size, timber and yards (same choices as the game's Muster setup). */
 interface Layout {
   mobSize: number;
@@ -107,6 +98,21 @@ function buildWorld(l: Layout, seed: number): World {
   });
 }
 
+function loadLayout(): Layout {
+  const s = loadSetup();
+  return { mobSize: Math.min(s.mobSize, MOB_SIZE_MAX), timber: s.timber, rocks: s.rocks, yards: s.yards };
+}
+
+const INITIAL_OPTS = {
+  paused: false,
+  timeScale: 1,
+  colour: "coat" as ColourMode,
+  zones: false,
+  follow: false,
+  // What the hovered slider controls, drawn on the map.
+  highlight: null as Highlight | null,
+};
+
 interface Hud {
   metrics: HerdMetrics;
   time: number;
@@ -118,33 +124,33 @@ interface Hud {
 
 export default function HerdDebug() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  // Starts from the tuning saved in this browser, if any.
-  const configRef = useRef<HerdConfig>(cloneConfig(loadTuning()));
+  // Starts from the tuning saved in this browser, if any. The sim reads configRef (changed in
+  // place, live); cfg is a copy of it for drawing the panel.
+  const [cfg, setCfg] = useState<HerdConfig>(() => cloneConfig(loadTuning()));
+  const configRef = useRef<HerdConfig>(cfg);
   const [savedJson, setSavedJson] = useState(() => JSON.stringify(loadTuning()));
   const [saveFailed, setSaveFailed] = useState(false);
   const [toast, setToast] = useState(0);
   const herdRef = useRef<Herd | null>(null);
   const seedRef = useRef(1);
   const resetRef = useRef<() => void>(() => {});
+  // The mobs found at the last read-out, for drawing merge halos and head counts.
+  const groupsRef = useRef<MobGroup[]>([]);
   // The same mob size, timber and yards as the game's Muster setup (one shared setting).
-  const layoutRef = useRef<Layout>(
-    (() => {
-      const s = loadSetup();
-      return { mobSize: Math.min(s.mobSize, MOB_SIZE_MAX), timber: s.timber, rocks: s.rocks, yards: s.yards };
-    })(),
-  );
-  const [layout, setLayout] = useState<Layout>(layoutRef.current);
+  const [layout, setLayout] = useState<Layout>(loadLayout);
+  const layoutRef = useRef<Layout>(layout);
   const [trees, setTrees] = useState(0);
   const [rocks, setRocks] = useState(0);
-  const optsRef = useRef({ paused: false, timeScale: 1, colour: "coat" as ColourMode, zones: false, follow: false });
+  const [opts, setOpts] = useState(INITIAL_OPTS);
+  const optsRef = useRef(opts);
 
   const [hud, setHud] = useState<Hud | null>(null);
-  const [opts, setOpts] = useState(optsRef.current);
-  const [, forceRender] = useState(0);
   const [copied, setCopied] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [user] = useState(currentUser);
   const [pickerOff, setPickerOff] = useState(pickerSkipped);
+  const [mode, setMode] = useState<Mode>(loadMode);
+  const [openGroups, setOpenGroups] = useState<string[]>(loadOpenGroups);
 
   const updateOpts = useCallback((patch: Partial<typeof opts>) => {
     optsRef.current = { ...optsRef.current, ...patch };
@@ -172,6 +178,7 @@ export default function HerdDebug() {
       setRocks(world.rocks.length);
       configRef.current.count = layoutRef.current.mobSize;
       herdRef.current = createHerd(configRef.current, world, seedRef.current);
+      groupsRef.current = [];
       // Start at the gate end of the paddock, facing the mob.
       rider = createRiderState(0, world.paddock.minZ + 30, 0);
     };
@@ -233,13 +240,15 @@ export default function HerdDebug() {
         simMs = simMs * 0.9 + (performance.now() - t0) * 0.1;
       }
 
-      draw(ctx, canvas, world, herd, rider, o, zoom);
+      drawMap(ctx, canvas, world, herd, rider, o, zoom, groupsRef.current);
 
       if (fpsTimer >= 0.25) {
         fps = frames / fpsTimer;
         frames = 0;
         fpsTimer = 0;
-        setHud({ metrics: measureHerd(herd), time: herd.time, fps, simMs, riderKmh: Math.abs(rider.speed) * 3.6, breaks: { ...herd.brk.stats } });
+        const metrics = measureHerd(herd);
+        groupsRef.current = metrics.groups;
+        setHud({ metrics, time: herd.time, fps, simMs, riderKmh: Math.abs(rider.speed) * 3.6, breaks: { ...herd.brk.stats } });
       }
     };
     raf = requestAnimationFrame(frame);
@@ -257,16 +266,53 @@ export default function HerdDebug() {
     setLayout(layoutRef.current);
     // Shared with the game: a paddock muster with this mob, timber and yards.
     saveSetup({ ...loadSetup(), ...layoutRef.current, exercise: "paddock" });
-    setToast(Date.now());
+    setToast((t) => t + 1);
     resetRef.current();
   };
 
-  const cfg = configRef.current;
-  // Mob size is part of the muster setup, not the tuning.
-  const changed = (Object.keys(cfg) as (keyof HerdConfig)[]).filter(
-    (k) => k !== "count" && JSON.stringify(cfg[k]) !== JSON.stringify(HERD_CONFIG[k]),
-  );
+  /** Change some settings live (autosave picks them up). */
+  const setValues = (patch: Partial<HerdConfig>) => {
+    Object.assign(configRef.current, patch);
+    setCfg({ ...configRef.current });
+  };
+
+  const resetAll = () => setValues(cloneConfig({ count: configRef.current.count }));
+
+  /** A preset over the defaults; the herd starts again so its mob make-up takes effect. */
+  const applyPreset = (p: Preset) => {
+    setValues(cloneConfig({ ...p.config, count: configRef.current.count }));
+    if (p.mobSize && p.mobSize !== layoutRef.current.mobSize) changeLayout({ mobSize: p.mobSize });
+    else resetRef.current();
+  };
+
+  const changeMode = (m: Mode) => {
+    setMode(m);
+    remember(MODE_KEY, m);
+  };
+
+  const toggleGroup = (id: string) => {
+    const next = openGroups.includes(id) ? openGroups.filter((g) => g !== id) : [...openGroups, id];
+    setOpenGroups(next);
+    remember(OPEN_KEY, JSON.stringify(next));
+  };
+
+  /** Hovering or focusing a control lights up what it does on the map. */
+  const shows = (h?: Highlight) =>
+    h
+      ? {
+          onMouseEnter: () => updateOpts({ highlight: h }),
+          onMouseLeave: () => updateOpts({ highlight: null }),
+          onFocus: () => updateOpts({ highlight: h }),
+          onBlur: () => updateOpts({ highlight: null }),
+        }
+      : {};
+
+  const changed = changedKeys(cfg);
   const diffJson = JSON.stringify(Object.fromEntries(changed.map((k) => [k, cfg[k]])));
+  const activePreset = PRESETS.find((p) => {
+    const pc = cloneConfig(p.config);
+    return JSON.stringify(Object.fromEntries(changedKeys(pc).map((k) => [k, pc[k]]))) === diffJson;
+  });
 
   // Save automatically a moment after any change (so dragging a slider saves once, at the end).
   useEffect(() => {
@@ -300,8 +346,8 @@ export default function HerdDebug() {
   const largest = m?.groups[0];
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[#2b2a24] font-mono text-xs text-stone-200">
-      <div className="relative flex-1">
+    <div className="flex h-screen w-full overflow-hidden bg-[#2b2a24] font-sans text-[13px] text-stone-200 antialiased">
+      <div className="relative min-w-0 flex-1">
         <canvas ref={canvasRef} className="block h-full w-full" />
         <div
           role="status"
@@ -312,8 +358,8 @@ export default function HerdDebug() {
         >
           ✓ Settings saved
         </div>
-        <div className="pointer-events-none absolute left-3 top-3 space-y-0.5 rounded bg-black/60 p-3 leading-5">
-          <div className="text-sm font-bold">
+        <div className="pointer-events-none absolute left-3 top-3 space-y-0.5 rounded-lg bg-[#1f1e1a]/85 p-3 text-xs leading-5 tabular-nums shadow-lg">
+          <div className="text-sm font-bold text-stone-50">
             Yarded {m?.yarded ?? 0} / {m?.total ?? 0} &nbsp; {formatTime(hud?.time ?? 0)}
           </div>
           <div>
@@ -341,19 +387,26 @@ export default function HerdDebug() {
             largest group length:width {largest?.elongation.toFixed(1)}
             {largest && largest.elongation > 4 ? " (strung out)" : ""}
           </div>
-          {opts.paused && <div className="text-amber-300">PAUSED</div>}
+          {opts.paused && <div className="font-semibold text-amber-300">PAUSED</div>}
         </div>
-        <div className="pointer-events-none absolute bottom-3 left-3 rounded bg-black/60 p-3 leading-5 text-stone-300">
+        {opts.highlight && (
+          <div className="pointer-events-none absolute inset-x-3 bottom-14 flex justify-center">
+            <div className="rounded-lg bg-[#1f1e1a]/90 px-3 py-2 text-center text-sm text-amber-200 shadow-lg ring-1 ring-amber-500/40">
+              {HIGHLIGHT_CAPTIONS[opts.highlight]}
+            </div>
+          </div>
+        )}
+        <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg bg-[#1f1e1a]/85 px-3 py-2 text-xs leading-5 text-stone-300">
           W/S or ↑/↓ throttle/brake · A/D or ←/→ steer · R new herd · P pause · F follow · Z flight zones · 1/2/4
           speed · wheel zoom
         </div>
       </div>
 
-      <aside className="w-72 shrink-0 overflow-y-auto border-l border-stone-700 bg-[#1f1e1a] p-3">
-        <a href="/" className="mb-3 block rounded bg-amber-500 px-2 py-1.5 text-center font-bold text-black hover:bg-amber-400">
+      <aside className="w-[22rem] shrink-0 space-y-3 overflow-y-auto border-l border-stone-700/70 bg-[#1f1e1a] p-3 leading-snug">
+        <a href="/" className="block rounded-full bg-amber-500 px-3 py-2 text-center font-semibold text-black hover:bg-amber-400">
           ← Back to the game
         </a>
-        <div className="mb-3 text-center text-stone-400">
+        <div className="text-center text-stone-400">
           {user ? (
             <>
               Settings for <span className="font-semibold text-stone-100">{user}</span> ·{" "}
@@ -370,193 +423,252 @@ export default function HerdDebug() {
         <button
           type="button"
           onClick={() => setHelpOpen(true)}
-          className="mb-3 block w-full rounded bg-stone-700 px-2 py-1.5 text-center font-bold text-stone-100 hover:bg-stone-600"
+          className="block w-full rounded-lg bg-stone-700 px-2 py-1.5 text-center font-semibold text-stone-100 hover:bg-stone-600"
         >
           ? What's all this
         </button>
-        <a
-          href="/videos"
-          className="mb-3 block rounded bg-stone-700 px-2 py-1.5 text-center font-bold text-stone-100 hover:bg-stone-600"
-        >
-          Modelling Cattle from Videos
-        </a>
-        <a
-          href="/cattle"
-          title="Look round each of the game's 3D models, and the cattle's gaits in slow motion"
-          className="mb-3 block rounded bg-stone-700 px-2 py-1.5 text-center font-bold text-stone-100 hover:bg-stone-600"
-        >
-          3D models (cattle gaits, horse, bike, trees, rocks)
-        </a>
-        <div className="mb-3 space-y-2 rounded border border-stone-700 p-2">
-          <div className="font-bold text-amber-400">Muster setup</div>
-          <label className="block">
-            <div className="flex justify-between">
-              <span>mob size</span>
-              <span>{layout.mobSize}</span>
-            </div>
-            <input
-              type="range"
-              min={20}
-              max={MOB_SIZE_MAX}
-              step={10}
-              value={layout.mobSize}
-              onChange={(e) => changeLayout({ mobSize: Number(e.target.value) })}
-              className="w-full accent-amber-500"
-            />
-          </label>
-          <div className="flex items-center gap-1">
-            <span className="w-14">timber</span>
-            {(["none", "scattered", "heavy"] as Timber[]).map((t) => (
-              <button
-                key={t}
-                onClick={() => changeLayout({ timber: t })}
-                className={`rounded px-2 py-1 ${layout.timber === t ? "bg-amber-600 text-black" : "bg-stone-700"}`}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-1">
-            <span className="w-14">rocks</span>
-            {(["none", "scattered", "lots"] as Rocks[]).map((r) => (
-              <button
-                key={r}
-                onClick={() => changeLayout({ rocks: r })}
-                className={`rounded px-2 py-1 ${layout.rocks === r ? "bg-amber-600 text-black" : "bg-stone-700"}`}
-              >
-                {r}
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-1">
-            <span className="w-14">yards</span>
-            {([1, 2] as const).map((y) => (
-              <button
-                key={y}
-                onClick={() => changeLayout({ yards: y })}
-                className={`rounded px-2 py-1 ${layout.yards === y ? "bg-amber-600 text-black" : "bg-stone-700"}`}
-              >
-                {y === 1 ? "one" : "two (holding + final)"}
-              </button>
-            ))}
-          </div>
+        <div className="grid grid-cols-2 gap-2 text-xs">
+          <a href="/videos" className="rounded-lg bg-stone-800 px-2 py-1.5 text-center text-stone-200 hover:bg-stone-700">
+            Modelling Cattle from Videos
+          </a>
+          <a
+            href="/cattle"
+            title="Look round each of the game's 3D models, and the cattle's gaits in slow motion"
+            className="rounded-lg bg-stone-800 px-2 py-1.5 text-center text-stone-200 hover:bg-stone-700"
+          >
+            3D models (gaits, horse, bike, trees, rocks)
+          </a>
         </div>
-        <div className="mb-3 flex flex-wrap gap-1">
-          {(["coat", "state", "agitation"] as ColourMode[]).map((c) => (
+
+        <div role="radiogroup" aria-label="How much to show" className="flex rounded-full bg-black/30 p-1">
+          {(["simple", "advanced"] as Mode[]).map((md) => (
             <button
-              key={c}
-              onClick={() => updateOpts({ colour: c })}
-              className={`rounded px-2 py-1 ${opts.colour === c ? "bg-amber-600 text-black" : "bg-stone-700"}`}
+              key={md}
+              type="button"
+              role="radio"
+              aria-checked={mode === md}
+              onClick={() => changeMode(md)}
+              className={`flex-1 rounded-full px-3 py-1.5 font-semibold transition-colors ${
+                mode === md ? "bg-amber-500 text-black" : "text-stone-300 hover:bg-white/10"
+              }`}
             >
-              {c}
+              {md === "simple" ? "Simple" : "Advanced"}
             </button>
           ))}
-          <button
-            onClick={() => updateOpts({ zones: !opts.zones })}
-            className={`rounded px-2 py-1 ${opts.zones ? "bg-amber-600 text-black" : "bg-stone-700"}`}
-          >
-            zones
-          </button>
-          <button
-            onClick={() => updateOpts({ follow: !opts.follow })}
-            className={`rounded px-2 py-1 ${opts.follow ? "bg-amber-600 text-black" : "bg-stone-700"}`}
-          >
-            follow
-          </button>
         </div>
-        <div className="mb-3 flex gap-1">
-          <button
-            className="rounded bg-stone-700 px-2 py-1"
-            onClick={() => {
-              seedRef.current++;
-              resetRef.current();
-            }}
-          >
-            new herd
-          </button>
-          <button className="rounded bg-stone-700 px-2 py-1" onClick={() => resetRef.current()}>
-            restart
-          </button>
-          <button
-            className="rounded bg-stone-700 px-2 py-1"
-            onClick={() => {
-              Object.assign(configRef.current, cloneConfig());
-              forceRender((n) => n + 1);
-            }}
-          >
-            defaults
-          </button>
-        </div>
-        <div className="mb-2 text-stone-400">Habits</div>
-        <div className="mb-3 space-y-1">
-          {HABITS.map((hb) => {
-            const keys = Object.keys(hb.off) as (keyof HerdConfig)[];
-            const on = keys.some((k) => cfg[k] !== hb.off[k]);
-            return (
-              <div key={hb.label} className="flex items-stretch overflow-hidden rounded bg-stone-800">
-                <a
-                  href={hb.video ? `/videos?v=${hb.video}` : `/videos?obs=${hb.obs}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  title={hb.video ? `Watch Clancy's video on this: ${hb.hint}` : `Clancy's observation (no video): ${hb.hint}`}
-                  className="flex-1 px-2 py-1 text-left hover:bg-stone-700"
-                >
-                  {hb.label} <span className="text-amber-400">▶</span>
-                  <span className="block text-[10px] text-stone-500">{hb.hint}</span>
-                </a>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={on}
-                  aria-label={`${hb.label}: ${on ? "on" : "off"}`}
-                  onClick={() => {
-                    for (const k of keys) (configRef.current[k] as number) = (on ? hb.off[k] : HERD_CONFIG[k]) as number;
-                    forceRender((n) => n + 1);
-                  }}
-                  className="px-2 hover:bg-stone-700"
-                >
-                  <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${on ? "bg-amber-500 text-stone-900" : "bg-stone-600 text-stone-300"}`}>
-                    {on ? "ON" : "OFF"}
+        <p className="-mt-1 px-1 text-xs text-stone-400">
+          {mode === "simple"
+            ? "A few plain sliders that each move several settings together."
+            : "Every setting, grouped. Point at a slider to see what it does on the map."}
+        </p>
+
+        <Section title="Start from">
+          <div className="grid grid-cols-2 gap-2">
+            {PRESETS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => applyPreset(p)}
+                aria-pressed={activePreset === p}
+                className={`rounded-lg px-2 py-1.5 text-left transition-colors ${
+                  activePreset === p ? "bg-amber-500 text-black" : "bg-stone-800 text-stone-100 hover:bg-stone-700"
+                }`}
+              >
+                <span className="block font-semibold">{p.label}</span>
+                <span className={`block text-[11px] leading-tight ${activePreset === p ? "text-black/70" : "text-stone-400"}`}>{p.note}</span>
+              </button>
+            ))}
+          </div>
+        </Section>
+
+        <Section
+          title={changed.length ? `Changed from defaults (${changed.length})` : "Changed from defaults"}
+          action={
+            changed.length > 0 && (
+              <button type="button" onClick={resetAll} className="text-xs text-amber-400 hover:text-amber-300">
+                reset all
+              </button>
+            )
+          }
+        >
+          {changed.length === 0 ? (
+            <p className="text-xs text-stone-400">Nothing: everything is as Clancy set it.</p>
+          ) : (
+            <ul className="max-h-48 space-y-0.5 overflow-y-auto pr-1">
+              {changed.map((k) => (
+                <li key={k} className="flex items-center gap-2 rounded px-1 py-0.5 hover:bg-white/5" {...shows(SETTINGS.get(k)?.shows)}>
+                  <span className="min-w-0 flex-1 truncate" title={k}>
+                    {changeLabel(k)}
                   </span>
-                </button>
-              </div>
-            );
-          })}
-        </div>
-        <div className="mb-2 text-stone-400">Tuning (live)</div>
-        {TUNABLES.map(([key, min, max, step]) => (
-          <label key={key} className="mb-2 block">
-            <div className="flex justify-between">
-              <span className={changed.includes(key) ? "text-amber-400" : ""}>{key}</span>
-              <span>{String(cfg[key])}</span>
+                  <span className="font-mono text-xs tabular-nums text-amber-300">{formatValue(cfg[k])}</span>
+                  <span className="font-mono text-[11px] tabular-nums text-stone-500">was {formatValue(HERD_CONFIG[k])}</span>
+                  <ResetButton label={changeLabel(k)} onClick={() => setValues({ [k]: HERD_CONFIG[k] })} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+
+        {mode === "simple" ? (
+          <Section title="How the cattle behave">
+            <div className="space-y-3">
+              {SIMPLE_SLIDERS.map((sl) => (
+                <SimpleRow key={sl.id} sl={sl} cfg={cfg} onChange={setValues} hover={shows(sl.shows)} />
+              ))}
             </div>
-            <input
-              type="range"
-              min={min}
-              max={max}
-              step={step}
-              value={cfg[key] as number}
-              onChange={(e) => {
-                (configRef.current[key] as number) = Number(e.target.value);
-                forceRender((n) => n + 1);
-              }}
-              className="w-full accent-amber-500"
+            <p className="mt-2 text-xs text-stone-500">Each slider moves a few settings together; Advanced shows them one by one.</p>
+          </Section>
+        ) : (
+          <div className="space-y-2">
+            {GROUPS.map((g) => {
+              const open = openGroups.includes(g.id);
+              const nChanged = g.settings.filter((st) => changed.includes(st.key)).length;
+              return (
+                <div key={g.id} className="rounded-xl border border-stone-700/70 bg-[#25231e]">
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => toggleGroup(g.id)}
+                    {...shows(g.shows)}
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left hover:bg-white/5"
+                  >
+                    <span className={`text-stone-500 transition-transform ${open ? "rotate-90" : ""}`}>▶</span>
+                    <span className="flex-1 font-semibold text-amber-400">{g.title}</span>
+                    {nChanged > 0 && <span className="rounded-full bg-amber-500/20 px-2 text-[11px] text-amber-300">{nChanged} changed</span>}
+                  </button>
+                  {open && (
+                    <div className="space-y-3 px-3 pb-3">
+                      {g.note && <p className="text-xs text-stone-400">{g.note}</p>}
+                      {g.settings.map((st) => (
+                        <AdvancedRow
+                          key={st.key}
+                          st={st}
+                          value={cfg[st.key] as number}
+                          changed={changed.includes(st.key)}
+                          onChange={(v) => setValues({ [st.key]: v })}
+                          hover={shows(st.shows)}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <Section title="Habits">
+          <p className="mb-2 text-xs text-stone-400">Switch a habit off to see what it's doing. Its name opens Clancy's video.</p>
+          <div className="space-y-1">
+            {HABITS.map((hb) => {
+              const keys = Object.keys(hb.off) as (keyof HerdConfig)[];
+              const on = keys.some((k) => cfg[k] !== hb.off[k]);
+              return (
+                <div key={hb.label} className="flex items-stretch overflow-hidden rounded-lg bg-stone-800">
+                  <a
+                    href={hb.video ? `/videos?v=${hb.video}` : `/videos?obs=${hb.obs}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={hb.video ? `Watch Clancy's video on this: ${hb.hint}` : `Clancy's observation (no video): ${hb.hint}`}
+                    className="flex-1 px-2 py-1 text-left hover:bg-stone-700"
+                  >
+                    {hb.label} <span className="text-amber-400">▶</span>
+                    <span className="block text-[11px] text-stone-400">{hb.hint}</span>
+                  </a>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={on}
+                    aria-label={`${hb.label}: ${on ? "on" : "off"}`}
+                    onClick={() => setValues(Object.fromEntries(keys.map((k) => [k, on ? hb.off[k] : HERD_CONFIG[k]])))}
+                    className="px-2 hover:bg-stone-700"
+                  >
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${on ? "bg-amber-500 text-stone-900" : "bg-stone-600 text-stone-300"}`}>
+                      {on ? "ON" : "OFF"}
+                    </span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </Section>
+
+        <Section title="Muster setup">
+          <div className="space-y-2">
+            <label className="block">
+              <div className="flex justify-between">
+                <span>Mob size</span>
+                <span className="font-mono tabular-nums text-amber-300">{layout.mobSize}</span>
+              </div>
+              <input
+                type="range"
+                min={20}
+                max={MOB_SIZE_MAX}
+                step={10}
+                value={layout.mobSize}
+                onChange={(e) => changeLayout({ mobSize: Number(e.target.value) })}
+                className="w-full accent-amber-500"
+              />
+            </label>
+            <ChoiceRow label="Timber" options={["none", "scattered", "heavy"] as Timber[]} value={layout.timber} onPick={(t) => changeLayout({ timber: t })} />
+            <ChoiceRow label="Rocks" options={["none", "scattered", "lots"] as Rocks[]} value={layout.rocks} onPick={(r) => changeLayout({ rocks: r })} />
+            <ChoiceRow
+              label="Yards"
+              options={[1, 2] as const}
+              value={layout.yards}
+              onPick={(y) => changeLayout({ yards: y })}
+              name={(y) => (y === 1 ? "one" : "two (holding + final)")}
             />
-          </label>
-        ))}
-        <div className="mt-2 rounded bg-stone-800 px-2 py-1.5 text-stone-400">
+          </div>
+        </Section>
+
+        <Section title="Map">
+          <div className="space-y-2">
+            <ChoiceRow
+              label="Colour by"
+              options={["coat", "state", "agitation"] as ColourMode[]}
+              value={opts.colour}
+              onPick={(c) => updateOpts({ colour: c })}
+            />
+            <div className="flex flex-wrap gap-1">
+              <Chip on={opts.zones} onClick={() => updateOpts({ zones: !opts.zones })} {...shows("flight")}>
+                zones
+              </Chip>
+              <Chip on={opts.follow} onClick={() => updateOpts({ follow: !opts.follow })}>
+                follow
+              </Chip>
+              <Chip
+                onClick={() => {
+                  seedRef.current++;
+                  resetRef.current();
+                }}
+              >
+                new herd
+              </Chip>
+              <Chip onClick={() => resetRef.current()}>restart</Chip>
+              <Chip onClick={resetAll}>defaults</Chip>
+            </div>
+          </div>
+        </Section>
+
+        <div className="rounded-lg bg-stone-800 px-2 py-1.5 text-stone-300">
           ✓ Saves automatically{user ? ` for ${user}` : ""} · {changed.length ? `${changed.length} changed from defaults` : "all defaults"}
         </div>
-        {saveFailed && <p className="mt-1 text-red-400">Couldn't save: this browser is blocking storage (private window?).</p>}
-        <button className="mt-2 w-full rounded bg-stone-700 px-2 py-1" onClick={copyConfig} disabled={!changed.length}>
+        {saveFailed && <p className="text-red-400">Couldn't save: this browser is blocking storage (private window?).</p>}
+        <button
+          type="button"
+          className="w-full rounded-lg bg-stone-700 px-2 py-1.5 font-semibold hover:bg-stone-600 disabled:opacity-50"
+          onClick={copyConfig}
+          disabled={!changed.length}
+        >
           {copied ? "copied" : `copy ${changed.length} changed values`}
         </button>
-        <p className="mt-2 leading-4 text-stone-500">
+        <p className="text-xs leading-4 text-stone-500">
           Changes save as you make them, in this browser, and are used here and in the game (not in Clancy's demo).
           To make them the defaults for everyone (Azure, the client), copy them and send them to be put in
           src/sim/config.ts. "defaults" puts everything back.
         </p>
-        <button type="button" onClick={() => setHelpOpen(true)} className="mt-2 block text-left text-amber-400 hover:text-amber-300">
+        <button type="button" onClick={() => setHelpOpen(true)} className="block text-left text-amber-400 hover:text-amber-300">
           What does all this mean?
         </button>
       </aside>
@@ -573,166 +685,179 @@ export default function HerdDebug() {
   );
 }
 
+/** Handlers that light up a slider's effect on the map while it's hovered or focused. */
+type HoverProps = Partial<Record<"onMouseEnter" | "onMouseLeave" | "onFocus" | "onBlur", () => void>>;
+
+/** A titled block in the panel. */
+function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="rounded-xl border border-stone-700/70 bg-[#25231e] p-3">
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="font-semibold text-amber-400">{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Chip({ on, onClick, children, ...hover }: { on?: boolean; onClick: () => void; children: ReactNode } & HoverProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      {...hover}
+      className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+        on ? "bg-amber-500 text-black" : "bg-stone-700 text-stone-200 hover:bg-stone-600"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function ChoiceRow<T extends string | number>({
+  label,
+  options,
+  value,
+  onPick,
+  name = String,
+}: {
+  label: string;
+  options: readonly T[];
+  value: T;
+  onPick: (v: T) => void;
+  name?: (v: T) => string;
+}) {
+  return (
+    <div className="flex items-center gap-1">
+      <span className="w-16 shrink-0 text-stone-400">{label}</span>
+      <div className="flex flex-wrap gap-1">
+        {options.map((o) => (
+          <Chip key={o} on={value === o} onClick={() => onPick(o)}>
+            {name(o)}
+          </Chip>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ResetButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={`Put ${label} back to the default`}
+      aria-label={`Reset ${label}`}
+      className="shrink-0 rounded-full px-1.5 text-stone-400 hover:bg-white/10 hover:text-amber-300"
+    >
+      ×
+    </button>
+  );
+}
+
+/** A plain-English slider: a multiplier on a few settings, on a log scale so 1× sits mid-way-ish. */
+function SimpleRow({
+  sl,
+  cfg,
+  onChange,
+  hover,
+}: {
+  sl: SimpleSlider;
+  cfg: HerdConfig;
+  onChange: (patch: Partial<HerdConfig>) => void;
+  hover: HoverProps;
+}) {
+  const { m, mixed } = readSimple(sl, cfg);
+  const lo = Math.log(sl.range[0]);
+  const hi = Math.log(sl.range[1]);
+  const atDefault = !mixed && m > 0.95 && m < 1.05;
+  // Where 1× (Clancy's setting) sits along the track.
+  const tick = (-lo / (hi - lo)) * 100;
+  return (
+    <div {...hover}>
+      <div className="flex items-baseline gap-2">
+        <span className="flex-1 font-medium text-stone-100">{sl.label}</span>
+        <span className={`text-xs ${atDefault ? "text-stone-400" : "text-amber-300"}`}>
+          {mixed ? "Set separately" : describeSimple(sl, m)}
+        </span>
+        {!atDefault && (
+          <ResetButton label={sl.label} onClick={() => onChange(Object.fromEntries(sl.keys.map(([k]) => [k, HERD_CONFIG[k]])))} />
+        )}
+      </div>
+      <div className="relative">
+        <span className="pointer-events-none absolute top-0 h-1.5 w-px bg-stone-400" style={{ left: `${tick}%` }} />
+        <input
+          type="range"
+          min={lo}
+          max={hi}
+          step={0.01}
+          value={Math.log(m)}
+          aria-label={sl.label}
+          onChange={(e) => {
+            const v = Number(e.target.value);
+            // Snap to Clancy's setting near the middle, so it's easy to get back to.
+            onChange(applySimple(sl, Math.abs(v) < 0.05 ? 1 : Math.exp(v)));
+          }}
+          className="w-full accent-amber-500"
+        />
+      </div>
+      <div className="flex justify-between text-[11px] text-stone-500">
+        <span>← {sl.ends[0]}</span>
+        <span>{sl.ends[1]} →</span>
+      </div>
+    </div>
+  );
+}
+
+/** One setting: its name, a plain line on what it does, the code key small, and a slider. */
+function AdvancedRow({
+  st,
+  value,
+  changed,
+  onChange,
+  hover,
+}: {
+  st: Setting;
+  value: number;
+  changed: boolean;
+  onChange: (v: number) => void;
+  hover: HoverProps;
+}) {
+  return (
+    <label className="block" {...hover}>
+      <div className="flex items-baseline gap-2">
+        <span className={`flex-1 font-medium ${changed ? "text-amber-300" : "text-stone-100"}`}>{st.label}</span>
+        <span className="font-mono text-xs tabular-nums text-stone-100">{formatValue(value)}</span>
+        {changed && (
+          <ResetButton
+            label={st.label}
+            onClick={() => onChange(HERD_CONFIG[st.key] as number)}
+          />
+        )}
+      </div>
+      <span className="block text-xs text-stone-400">{st.desc}</span>
+      <input
+        type="range"
+        min={st.min}
+        max={st.max}
+        step={st.step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-full accent-amber-500"
+      />
+      <span className="flex justify-between font-mono text-[10px] text-stone-500">
+        <span>{st.key}</span>
+        <span>default {formatValue(HERD_CONFIG[st.key])}</span>
+      </span>
+    </label>
+  );
+}
+
 function formatTime(t: number): string {
   const m = Math.floor(t / 60);
   const s = Math.floor(t % 60);
   return `${m}:${s.toString().padStart(2, "0")}`;
-}
-
-function draw(
-  ctx: CanvasRenderingContext2D,
-  canvas: HTMLCanvasElement,
-  world: ReturnType<typeof createWorld>,
-  herd: Herd,
-  rider: ReturnType<typeof createRiderState>,
-  o: { colour: ColourMode; zones: boolean; follow: boolean },
-  zoom: number,
-) {
-  const dpr = window.devicePixelRatio || 1;
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
-  if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
-  }
-  const b = world.bounds;
-  const fit = Math.min(w / (b.maxX - b.minX), h / (b.maxZ - b.minZ)) * 0.96;
-  const scale = fit * zoom;
-  const cx = o.follow || zoom > 1 ? rider.x : (b.minX + b.maxX) / 2;
-  const cz = o.follow || zoom > 1 ? rider.z : (b.minZ + b.maxZ) / 2;
-
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = "#2b2a24";
-  ctx.fillRect(0, 0, w, h);
-  // World units from here: x right, z down (north up), metres.
-  ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * (w / 2 - cx * scale), dpr * (h / 2 - cz * scale));
-
-  const p = world.paddock;
-  ctx.fillStyle = "#b39a5c";
-  ctx.fillRect(p.minX, p.minZ, p.maxX - p.minX, p.maxZ - p.minZ);
-  const y = world.yard;
-  ctx.fillStyle = "#8f7a50";
-  ctx.fillRect(y.minX, y.minZ, y.maxX - y.minX, y.maxZ - y.minZ);
-  if (world.holding) {
-    const hy = world.holding;
-    ctx.fillStyle = "#a08a58";
-    ctx.fillRect(hy.minX, hy.minZ, hy.maxX - hy.minX, hy.maxZ - hy.minZ);
-  }
-
-  // 50 m grid
-  ctx.strokeStyle = "rgba(0,0,0,0.08)";
-  ctx.lineWidth = 0.4;
-  for (let gx = p.minX; gx <= p.maxX; gx += 50) line(ctx, gx, p.minZ, gx, p.maxZ);
-  for (let gz = p.minZ; gz <= p.maxZ; gz += 50) line(ctx, p.minX, gz, p.maxX, gz);
-
-  ctx.strokeStyle = "#f2ead8";
-  ctx.lineWidth = Math.max(0.6, 1.5 / scale);
-  for (const f of world.fences) line(ctx, f.ax, f.az, f.bx, f.bz);
-
-  // Dams.
-  ctx.fillStyle = "#4a6a7a";
-  for (const d of world.water) {
-    ctx.beginPath();
-    ctx.arc(d.x, d.z, d.radius, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  // Logs and stumps.
-  ctx.fillStyle = "#6b4f33";
-  for (const d of world.deadwood) {
-    for (const c of d.circles) {
-      ctx.beginPath();
-      ctx.arc(c.x, c.z, c.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  // Rocks.
-  ctx.fillStyle = "#8a7d6b";
-  for (const r of world.rocks) {
-    ctx.beginPath();
-    ctx.arc(r.x, r.z, r.radius, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  // Timber: canopy (blocks the cattle's sight of the rider) and trunk (blocks movement).
-  for (const t of world.trees) {
-    ctx.fillStyle = "rgba(60,95,40,0.35)";
-    ctx.beginPath();
-    ctx.arc(t.x, t.z, t.canopy * Math.SQRT1_2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#3b2a1a";
-    ctx.beginPath();
-    ctx.arc(t.x, t.z, Math.max(t.trunk, 0.8 / scale), 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  const c = herd.config;
-  if (o.zones) {
-    ctx.lineWidth = Math.max(0.15, 0.6 / scale);
-    for (let i = 0; i < herd.count; i++) {
-      const r = c.flightRadius * (1 + herd.temperament[i] * c.flightFreshScale) * (1 + herd.agitation[i] * c.flightAgitationScale);
-      ctx.strokeStyle = herd.temperament[i] > 0.5 ? "rgba(255,120,60,0.25)" : "rgba(255,255,255,0.12)";
-      ctx.beginPath();
-      ctx.arc(herd.x[i], herd.z[i], r, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-  }
-
-  for (let i = 0; i < herd.count; i++) {
-    const s = herd.size[i];
-    const len = 2.2 * s;
-    const wid = 0.9 * s;
-    ctx.save();
-    ctx.translate(herd.x[i], herd.z[i]);
-    // Heading h faces (sin h, cos h); canvas rotate is clockwise from +x.
-    ctx.rotate(Math.atan2(Math.cos(herd.heading[i]), Math.sin(herd.heading[i])));
-    ctx.fillStyle =
-      o.colour === "coat"
-        ? COAT_COLOURS[herd.coat[i]]
-        : o.colour === "state"
-          ? STATE_COLOURS[herd.state[i]]
-          : agitationColour(herd.agitation[i]);
-    ctx.globalAlpha = herd.state[i] === GRAZING && o.colour === "coat" ? 0.8 : 1;
-    ctx.fillRect(-len / 2, -wid / 2, len, wid);
-    // head
-    ctx.fillRect(len / 2 - 0.1, -wid * 0.3, 0.5 * s, wid * 0.6);
-    const bs = herd.brk.state[i];
-    if (bs === BREAK_ALERT || bs === BREAK_BOLT || bs === BREAK_RETURN) {
-      // Breakaway markers: amber = the tell, red = bolting, green = turned back.
-      ctx.strokeStyle = bs === BREAK_ALERT ? "#ffc020" : bs === BREAK_BOLT ? "#ff3020" : "#30d070";
-      ctx.lineWidth = 0.5;
-      ctx.strokeRect(-len / 2 - 0.4, -wid / 2 - 0.4, len + 0.8, wid + 0.8);
-    } else if (herd.state[i] === TROTTING && o.colour === "coat") {
-      ctx.strokeStyle = "#e04a2a";
-      ctx.lineWidth = 0.3;
-      ctx.strokeRect(-len / 2, -wid / 2, len, wid);
-    }
-    ctx.restore();
-  }
-  ctx.globalAlpha = 1;
-
-  // Rider: base flight radius ring, body, heading.
-  ctx.strokeStyle = "rgba(80,160,255,0.5)";
-  ctx.lineWidth = Math.max(0.2, 0.8 / scale);
-  ctx.beginPath();
-  ctx.arc(rider.x, rider.z, c.flightRadius, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.fillStyle = "#3a8dff";
-  ctx.beginPath();
-  ctx.arc(rider.x, rider.z, Math.max(1.2, 3 / scale), 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "#3a8dff";
-  ctx.lineWidth = Math.max(0.4, 1.5 / scale);
-  line(ctx, rider.x, rider.z, rider.x + Math.sin(rider.heading) * 5, rider.z + Math.cos(rider.heading) * 5);
-}
-
-function line(ctx: CanvasRenderingContext2D, ax: number, az: number, bx: number, bz: number) {
-  ctx.beginPath();
-  ctx.moveTo(ax, az);
-  ctx.lineTo(bx, bz);
-  ctx.stroke();
-}
-
-function agitationColour(a: number): string {
-  const r = Math.round(120 + 135 * a);
-  const g = Math.round(200 - 150 * a);
-  return `rgb(${r},${g},60)`;
 }

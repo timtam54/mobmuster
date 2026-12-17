@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import type { GroundMask } from "./groundMask";
 
 /**
  * The one place models and textures come from. Animal and prop geometry is
@@ -320,6 +321,38 @@ export function fenceRailGeometry(): THREE.BufferGeometry {
   return box(0.06, 0.13, 1, { at: [0, 0, 0.5] });
 }
 
+/**
+ * Steel star picket: a Y-section post (three thin fins), 1.2 m out of the ground.
+ * Built from boxes so it reads as a star from any side.
+ */
+export function starPicketGeometry(): THREE.BufferGeometry {
+  const fins = [0, 1, 2].map((k) => {
+    const a = (k * Math.PI * 2) / 3;
+    return place(new THREE.BoxGeometry(0.034, 1.2, 0.008), { at: [Math.cos(a) * 0.014, 0.6, Math.sin(a) * 0.014], rot: [0, -a, 0] });
+  });
+  return merge(fins);
+}
+
+/** Round steel yard post, 1.9 m tall. */
+export function steelPostGeometry(): THREE.BufferGeometry {
+  return cylinder(0.05, 0.05, 1.9, { at: [0, 0.95, 0] });
+}
+
+/** A steel bar (oval yard rail, gate tube): unit length along +z from 0 to 1, scaled per instance. */
+export function steelBarGeometry(): THREE.BufferGeometry {
+  return place(new THREE.CylinderGeometry(0.5, 0.5, 1, 6, 1), { rot: [Math.PI / 2, 0, 0], at: [0, 0, 0.5] });
+}
+
+/** Galvanised steel for yard rails, posts and gates. Kept only part-metallic so it reads without a sky map. */
+export function galvanisedMaterial(): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({ color: "#b4b8b6", metalness: 0.4, roughness: 0.5 });
+}
+
+/** Black-painted steel of star pickets. */
+export function picketMaterial(): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({ color: "#2e2c29", metalness: 0.2, roughness: 0.65 });
+}
+
 // --- trees (used only when there is no panorama) ---
 
 export function treeTrunkGeometry(): THREE.BufferGeometry {
@@ -431,28 +464,60 @@ function pbr(
 /**
  * Photo-scanned dry grass ground. Breaks up tiling by blending the texture
  * with itself at a second, rotated scale, and by large-scale vertex colour
- * patches on the ground mesh.
+ * patches on the ground mesh. With a ground mask (see groundMask.ts) it also
+ * shows bare red dirt, darker grass and cattle pads; the grass texture's own
+ * dark gaps let the dirt show through ragged edges.
  */
-export function groundMaterial(groundSize: number): THREE.MeshStandardMaterial {
+export function groundMaterial(groundSize: number, mask?: GroundMask): THREE.MeshStandardMaterial {
   const tileMetres = 3;
   const m = pbr(new THREE.MeshStandardMaterial({ vertexColors: true }), "/textures/withered_grass", [
     groundSize / tileMetres,
     groundSize / tileMetres,
   ]);
   m.normalScale.set(1.2, 1.2);
+  m.customProgramCacheKey = () => (mask ? "ground-mask" : "ground");
   m.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <map_fragment>",
-      `
+    if (mask) {
+      shader.uniforms.uMask = { value: mask.texture };
+      shader.uniforms.uMaskOrigin = { value: mask.origin };
+      shader.uniforms.uMaskExtent = { value: mask.extent };
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying vec2 vGroundXZ;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvGroundXZ = (modelMatrix * vec4(transformed, 1.0)).xz;");
+    }
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+        ${mask ? "varying vec2 vGroundXZ; uniform sampler2D uMask; uniform vec2 uMaskOrigin; uniform float uMaskExtent;" : ""}`,
+      )
+      .replace(
+        "#include <map_fragment>",
+        `
       #ifdef USE_MAP
         vec4 texA = texture2D( map, vMapUv );
         vec2 uvB = mat2( 0.8, -0.6, 0.6, 0.8 ) * vMapUv * 0.27 + vec2( 0.37, 0.71 );
         vec4 texB = texture2D( map, uvB );
         float blend = 0.5 + 0.35 * sin( vMapUv.x * 0.5 + 1.7 * sin( vMapUv.y * 0.37 ) );
-        diffuseColor *= mix( texA, texB, blend );
+        vec4 grassTex = mix( texA, texB, blend );
+        ${
+          mask
+            ? `
+        vec3 gm = texture2D( uMask, ( vGroundXZ - uMaskOrigin ) / uMaskExtent ).rgb;
+        float luma = dot( grassTex.rgb, vec3( 0.3, 0.55, 0.15 ) );
+        // Dirt shows first in the texture's darker gaps, so patch edges are ragged.
+        float bare = smoothstep( 0.25, 0.75, gm.r + ( 0.45 - luma ) * 0.9 );
+        float pad = smoothstep( 0.35, 0.75, gm.b + ( 0.45 - luma ) * 0.5 );
+        bare = max( bare, pad * 0.8 );
+        vec3 dirt = vec3( 0.34, 0.16, 0.085 ) * ( 0.55 + 1.1 * luma );
+        grassTex.rgb *= mix( vec3( 1.0 ), vec3( 0.74, 0.8, 0.62 ), gm.g );
+        grassTex.rgb = mix( grassTex.rgb, dirt, bare * 0.92 );`
+            : ""
+        }
+        diffuseColor *= grassTex;
       #endif
       `,
-    );
+      );
   };
   return m;
 }

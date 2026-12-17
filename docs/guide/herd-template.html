@@ -123,20 +123,18 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule);
 
     <section id="debug">
       <h2><span class="n">02</span>Reading this page</h2>
-      <p>A top-down view of the paddock (north at the top, yard above it) running exactly the same herd code as the game. You ride a blue dot with the same keys. Its purpose is to see and tune behaviour quickly.</p>
-      <h3>What you're looking at</h3>
+      <p>A view from above of the paddock (north at the top, the yards above it) running exactly the same herd as the game. You ride the horse and rider with the same keys. It's for seeing and tuning how the cattle behave.</p>
+      <h3>The map</h3>
       <ul>
-        <li>Each animal is a small oriented rectangle with a head, sized by age (cows, weaners, calves).</li>
-        <li>The blue ring round the rider is the base flight-zone radius: roughly where quiet cattle start to react.</li>
-        <li>The faint 50 m grid gives scale.</li>
+        <li>Each animal is a little cow from above (body, head, ears), sized by age, in its coat colour, turning red as it gets stirred up.</li>
+        <li>Grass paddock, dirt yards, the dam in blue, trees as green canopies, rocks grey, logs and stumps brown. The faint grid is 50 m (10 m when zoomed in).</li>
+        <li><strong>Point at a setting and the map shows what it does:</strong> flight zones as rings round each animal, the point of balance as wedges, the follow cone, personal space, the merge distance as halos that touch when two mobs are in range, how close you must be to be "working" a mob, the dam's and trees' pull, the gate's draw, and each calf's line to its mother (red when lost).</li>
       </ul>
-      <h3>Colour buttons</h3>
+      <h3>Map controls</h3>
       <ul>
-        <li><strong>coat</strong>: grey, red or dark, as in the game. Trotting animals get a red outline.</li>
-        <li><strong>state</strong>: green-grey grazing, yellow walking, red trotting.</li>
-        <li><strong>agitation</strong>: green when calm through to red when stirred up.</li>
-        <li><strong>zones</strong>: draws every animal's flight zone. Fresh cattle (bigger zones) in orange.</li>
-        <li><strong>follow</strong>: keeps the view centred on the rider.</li>
+        <li><strong>Colour by:</strong> coat (as in the game), state (grazing, walking, trotting) or agitation (green calm to red stirred up).</li>
+        <li><strong>zones</strong> draws every flight zone; <strong>follow</strong> keeps the view on you; <strong>new herd</strong>, <strong>restart</strong> and <strong>defaults</strong>.</li>
+        <li>Keys: <kbd>R</kbd> new herd, <kbd>P</kbd> pause, <kbd>1</kbd> <kbd>2</kbd> <kbd>4</kbd> speed, <kbd>F</kbd> follow, <kbd>Z</kbd> zones; the wheel zooms.</li>
       </ul>
       <h3>Breakaway markers</h3>
       <ul class="swatches">
@@ -144,27 +142,16 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule);
         <li><span class="sw" style="border-color:#ff3020"></span>Red: spilling or bolting</li>
         <li><span class="sw" style="border-color:#30d070"></span>Green: turned back, returning to the mob</li>
       </ul>
-      <h3>Read-outs, top left</h3>
+      <h3>Simple and Advanced</h3>
+      <p>The switch at the top of the panel (remembered).</p>
       <ul>
-        <li><strong>fps / sim ms</strong>: frame rate and how long each simulation step takes.</li>
-        <li><strong>grazing · walking · trotting</strong>: how many animals are in each state.</li>
-        <li><strong>agitation mean / max</strong>: how stirred up the mob is.</li>
-        <li><strong>groups</strong>: separate clumps (animals within 12 m of each other count as one group), largest first. More groups means the mob has split.</li>
-        <li><strong>largest group length:width</strong>: above about 4 the mob is strung out.</li>
-        <li><strong>breakaways · turned · got away · defused</strong>: committed bolts, ones rolled back by getting ahead of them, ones that pulled up and stood off, and tells that settled because the rider eased off.</li>
+        <li><strong>Simple:</strong> seven plain sliders: how flighty, how easily stirred up, how much they test you, how strongly they follow, walking pace, how quickly they settle, and how long they keep walking. Each moves a few settings together from Clancy's defaults (1× in the middle). If those settings have been changed one by one in Advanced, it says "Set separately".</li>
+        <li><strong>Advanced:</strong> every setting, in groups you can open and close, each with a plain description and its code name in small print.</li>
+        <li><strong>Start from:</strong> one-click presets: Clancy's settings, Quiet weaners, Fresh mob, Big mob of cows (which also sets 250 head). Choosing one starts a new herd.</li>
+        <li><strong>Changed from defaults:</strong> what you've changed, with a reset × on each, and reset all.</li>
+        <li><strong>Habits:</strong> each behaviour on or off; the name opens Clancy's video (or observation) about it.</li>
       </ul>
-      <h3>Keys and controls</h3>
-      <dl class="keys">
-        <dt><kbd>R</kbd> / new herd</dt><dd>A fresh randomly scattered mob.</dd>
-        <dt>restart</dt><dd>The same herd again from the start.</dd>
-        <dt><kbd>P</kbd></dt><dd>Pause.</dd>
-        <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>4</kbd></dt><dd>Run at normal, double or four times speed.</dd>
-        <dt><kbd>F</kbd> / <kbd>Z</kbd></dt><dd>Follow the rider / show flight zones.</dd>
-        <dt>Wheel</dt><dd>Zoom.</dd>
-      </dl>
-      <h3>Tuning sliders</h3>
-      <p>The <strong>Muster setup</strong> block at the top of the right-hand panel sets the mob size (20–250), the timber (none, scattered, heavy), the rocks (none, scattered, lots) and the yards (one, or a holding yard plus a final yard), the same choices as the game's start screen. The map draws each tree as its canopy (the area that hides the rider) and trunk. The corner shows the head count, tree count and yard layout.</p>
-      <p>Open it from <strong>Herd settings</strong> on the game's start screen; <strong>← Back to the game</strong> at the top of the right-hand panel returns. The sliders on the right change the herd live while it runs. Changes <strong>save automatically</strong> as you make them ("Settings saved" flashes up), in this browser: /debug reopens with them, and the game's musters use them too (Clancy's demo keeps the built-in values). They're only on this computer and browser; the Azure link and the client don't see them. To make them everyone's defaults, <strong>Copy changed values</strong> and paste them into <code>src/sim/config.ts</code> (or send them to whoever looks after the code). <strong>Defaults</strong> puts everything back. The mob size, timber and yards are one shared setting with the game's Muster setup: change them here or there and both use them (a muster already under way picks them up at <strong>Start again</strong>). All settings, including the ones without sliders, are listed under <a href="#settings">every setting</a> below.</p>
+      <p>Everything saves automatically, to your name if you've picked one (Who's riding), so it follows you to any device, and the game's musters use it (Clancy's demo keeps the built-in values). To make changes everyone's defaults, <strong>copy the changed values</strong> and send them to be put into the game. All settings are listed under <a href="#settings">every setting</a> below.</p>
     </section>
 
     <section id="model">

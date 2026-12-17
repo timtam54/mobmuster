@@ -1,10 +1,10 @@
 import { Html } from "@react-three/drei";
 import { findGroups } from "@/src/sim/metrics";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { XR } from "@react-three/xr";
 import { xrStore } from "@/src/game/vr";
 import { IS_TOUCH } from "@/src/game/device";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { advanceSession, type Session } from "@/src/game/session";
 import { engineSound } from "@/src/game/audio/engineSound";
@@ -21,6 +21,7 @@ import { Trees } from "./Trees";
 import { VRRig, type VRButtons, type VRPanel } from "./VRRig";
 import type { VRControl } from "@/src/game/vr";
 import { Water } from "./Water";
+import { Soundscape } from "@/src/game/audio/PaddockSound";
 
 const SKY = "#b9d3ea";
 const HAZE = "#d9dfd8";
@@ -39,20 +40,127 @@ function SimDriver({ session, running }: { session: Session; running: boolean })
   return null;
 }
 
-/** Fog and sun follow the panorama once it has loaded. */
-function Atmosphere({ pano }: { pano: PanoramaInfo | null }) {
-  const dir = pano?.sunDir ?? SUN;
+/**
+ * Time of day. undefined keeps the original look (sun where the panorama photo has it).
+ *  - "morning": low warm sun (about 12 degrees up) from the photo's sun bearing, long shadows,
+ *    warmer, softer haze.
+ *  - "midday": high white sun (about 72 degrees up), short shadows, a touch more exposure
+ *    (glare) and a paler, nearer heat haze.
+ * The panorama photo itself doesn't change, only the light, haze and fog.
+ */
+export type TimeOfDay = "morning" | "midday";
+/**
+ * Rendering quality.
+ *  - "high" (desktop default): a shadow-casting sun with a 2048 px shadow map that follows
+ *    the rider (cattle, near trees, rocks and fence posts within ~45 m cast real shadows;
+ *    blob shadows stay faint as contact shade), full grass and dust.
+ *  - "vr" (phone default; use in the headset): no shadow map, blob shadows only, fewer
+ *    and sparser grass tussocks, a smaller dust pool and a smaller ground map.
+ */
+export type SceneQuality = "high" | "vr";
+
+interface Look {
+  elevation: number | null;
+  sun: string;
+  sunPano: number;
+  sunPlain: number;
+  hemiScale: number;
+  hemiSky: string;
+  hemiGround: string;
+  /** Mix the fog colour towards this, by this much. */
+  fogTint: string;
+  fogTintAmount: number;
+  fogNear: number;
+  fogFar: number;
+  sky: string;
+  exposure: number;
+}
+
+const LOOKS: Record<TimeOfDay | "default", Look> = {
+  default: {
+    elevation: null, sun: "#fff0d6", sunPano: 3.2, sunPlain: 2.2, hemiScale: 1, hemiSky: "#e6efff", hemiGround: "#b39a6a",
+    fogTint: HAZE, fogTintAmount: 0, fogNear: 250, fogFar: 1700, sky: SKY, exposure: 1,
+  },
+  morning: {
+    elevation: 0.21, sun: "#ffc890", sunPano: 4.2, sunPlain: 3.2, hemiScale: 0.95, hemiSky: "#c9d6f0", hemiGround: "#8f6a48",
+    fogTint: "#e9cfae", fogTintAmount: 0.35, fogNear: 160, fogFar: 1400, sky: "#c4d3e6", exposure: 0.97,
+  },
+  midday: {
+    elevation: 1.25, sun: "#fffaf2", sunPano: 3.6, sunPlain: 2.7, hemiScale: 1.1, hemiSky: "#eef3ff", hemiGround: "#b8a07a",
+    fogTint: "#e8e6df", fogTintAmount: 0.4, fogNear: 120, fogFar: 1300, sky: "#c6d9ee", exposure: 1.08,
+  },
+};
+
+function applySkyAndExposure(scene: THREE.Scene, gl: THREE.WebGLRenderer, sky: string | null, exposure: number) {
+  if (sky) scene.background = new THREE.Color(sky);
+  gl.toneMappingExposure = exposure;
+}
+
+/** Half-width of the square around the rider that gets real shadows, m. */
+const SHADOW_RADIUS = 45;
+
+/** Fog and sun follow the panorama once it has loaded, shaped by the time of day. */
+function Atmosphere({
+  pano,
+  timeOfDay,
+  shadows,
+  rider,
+}: {
+  pano: PanoramaInfo | null;
+  timeOfDay?: TimeOfDay;
+  shadows: boolean;
+  rider: () => { x: number; z: number };
+}) {
+  const look = LOOKS[timeOfDay ?? "default"];
+  const dir = useMemo(() => {
+    const base = (pano?.sunDir ?? SUN).clone();
+    if (look.elevation === null) return base;
+    // Keep the photo's sun bearing; set the height for the time of day.
+    const az = Math.atan2(base.z, base.x);
+    return new THREE.Vector3(Math.cos(az) * Math.cos(look.elevation), Math.sin(look.elevation), Math.sin(az) * Math.cos(look.elevation));
+  }, [pano, look]);
+  const fogColour = useMemo(
+    () => new THREE.Color(pano ? pano.horizon : HAZE).lerp(new THREE.Color(look.fogTint), look.fogTintAmount),
+    [pano, look],
+  );
+
+  const scene = useThree((s) => s.scene);
+  const gl = useThree((s) => s.gl);
+  useEffect(() => applySkyAndExposure(scene, gl, pano ? null : look.sky, look.exposure), [scene, gl, pano, look]);
+
+  const sun = useMemo(() => {
+    const light = new THREE.DirectionalLight();
+    light.shadow.mapSize.set(2048, 2048);
+    const cam = light.shadow.camera;
+    cam.left = cam.bottom = -SHADOW_RADIUS;
+    cam.right = cam.top = SHADOW_RADIUS;
+    cam.near = 1;
+    cam.far = 600;
+    light.shadow.bias = -0.0004;
+    light.shadow.normalBias = 0.04;
+    cam.updateProjectionMatrix();
+    return light;
+  }, []);
+  useEffect(() => () => sun.dispose(), [sun]);
+  // The light (and its shadow box) follows the rider, snapped to whole shadow texels so edges don't crawl.
+  const snap = (2 * SHADOW_RADIUS) / 2048;
+  useFrame(() => {
+    const r = rider();
+    const x = Math.round(r.x / snap) * snap;
+    const z = Math.round(r.z / snap) * snap;
+    sun.target.position.set(x, 0, z);
+    sun.position.set(x + dir.x * 300, dir.y * 300, z + dir.z * 300);
+    sun.target.updateMatrixWorld();
+  });
+
   return (
     <>
       {/* Fog fades the 3D ground into the photo's horizon before the ground plane ends. */}
-      {pano ? (
-        <fog key="pano" attach="fog" args={[pano.horizon, 200, 1400]} />
-      ) : (
-        <fog key="plain" attach="fog" args={[HAZE, 250, 1700]} />
-      )}
+      <fog key={timeOfDay ?? "plain"} attach="fog" args={[fogColour, look.fogNear, look.fogFar]} />
       {/* With a panorama most light comes from the photo (environment map); the sun adds direction. */}
-      <hemisphereLight args={["#e6efff", "#b39a6a", pano ? 0.35 : 1.4]} />
-      <directionalLight position={[dir.x * 500, dir.y * 500, dir.z * 500]} intensity={pano ? 3.2 : 2.2} color="#fff0d6" />
+      <hemisphereLight args={[look.hemiSky, look.hemiGround, (pano ? 0.35 : 1.4) * look.hemiScale]} />
+      <primitive object={sun} color={look.sun} intensity={pano ? look.sunPano : look.sunPlain} castShadow={shadows} />
+      <primitive object={sun.target} />
     </>
   );
 }
@@ -69,7 +177,13 @@ export function MusterScene({
   vrPanel = null,
   vrButtons = {},
   vrControl = "stick",
+  timeOfDay,
+  quality = IS_TOUCH ? "vr" : "high",
 }: {
+  /** Light and haze for the time of day; undefined keeps the original look. See TimeOfDay. */
+  timeOfDay?: TimeOfDay;
+  /** "high": real sun shadows near the rider, full grass/dust. "vr": blob shadows, lighter load. See SceneQuality. */
+  quality?: SceneQuality;
   vrControl?: VRControl;
   session: Session;
   running: boolean;
@@ -83,28 +197,33 @@ export function MusterScene({
 }) {
   const [pano, setPano] = useState<PanoramaInfo | null>(null);
   const onPano = useCallback((info: PanoramaInfo) => setPano(info), []);
+  const rider = useCallback(() => session.riderState, [session]);
+  const shadows = quality === "high";
   return (
     <Canvas
       // Phones have very dense screens; full resolution would cost too much frame rate.
       dpr={IS_TOUCH ? [0.75, 1] : [1, 1.5]}
       camera={{ fov: 70, near: 0.1, far: 2500 }}
       gl={{ antialias: true, powerPreference: "high-performance" }}
+      shadows={shadows ? "percentage" : false}
       onCreated={({ scene }) => {
         scene.background = new THREE.Color(SKY);
       }}
     >
       <XR store={xrStore}>
       <SimDriver session={session} running={running && !gateView} />
+      {/* Paddock sound: wind, birds, the cattle and the horse (not under Clancy's demo voiceover). */}
+      <Soundscape session={session} running={running && !gateView && !session.driver} />
       <Panorama onLoaded={onPano} />
-      <Atmosphere pano={pano} />
-      <Landscape world={session.world} hasPanorama={pano !== null} />
-      <Fences world={session.world} />
-      <Trees trees={session.world.trees} />
-      <Rocks rocks={session.world.rocks} deadwood={session.world.deadwood} />
+      <Atmosphere pano={pano} timeOfDay={timeOfDay} shadows={shadows} rider={rider} />
+      <Landscape world={session.world} hasPanorama={pano !== null} quality={quality} />
+      <Fences world={session.world} shadows={shadows} />
+      <Trees trees={session.world.trees} shadows={shadows} />
+      <Rocks rocks={session.world.rocks} deadwood={session.world.deadwood} shadows={shadows} />
       <Water water={session.world.water} />
-      <Grass session={session} />
-      <Cattle herd={session.herd} />
-      <Dust herd={session.herd} />
+      <Grass session={session} quality={quality} />
+      <Cattle herd={session.herd} rider={rider} shadows={shadows} />
+      <Dust herd={session.herd} quality={quality} />
       <RiderView session={session} lookEnabled={running && !gateView} briefing={briefing} gateView={gateView} />
       {(briefing || gateView) && <GoalLabels session={session} showRider={gateView} />}
       <VRRig session={session} running={running} panel={vrPanel} buttons={vrButtons} aerial={gateView} control={vrControl} />

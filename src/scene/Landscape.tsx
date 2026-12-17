@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { createRng } from "@/src/sim/random";
 import { inRect, type World } from "@/src/sim/world";
+import { groundMask } from "./groundMask";
 import { groundMaterial, treeCanopyGeometry, treeTrunkGeometry } from "./models";
 
 const GROUND_SIZE = 3000;
@@ -13,7 +14,16 @@ const GROUND_SIZE = 3000;
  * the ranges give the horizon some shape. With a panorama the photo supplies
  * the horizon and trees, so the placeholder trees and ranges are hidden.
  */
-export function Landscape({ world, hasPanorama }: { world: World; hasPanorama: boolean }) {
+export function Landscape({
+  world,
+  hasPanorama,
+  quality = "high",
+}: {
+  world: World;
+  hasPanorama: boolean;
+  /** "vr": a smaller ground map and no shadow receiving. */
+  quality?: "high" | "vr";
+}) {
   const ground = useMemo(() => {
     // Photo-scanned grass texture for detail; large, gentle colour patches in
     // the vertex colours so the paddock isn't one uniform tile.
@@ -34,8 +44,8 @@ export function Landscape({ world, hasPanorama }: { world: World; hasPanorama: b
       colours.set([c.r, c.g, c.b], i * 3);
     }
     g.setAttribute("color", new THREE.BufferAttribute(colours, 3));
-    return { geo: g, mat: groundMaterial(GROUND_SIZE) };
-  }, []);
+    return { geo: g, mat: groundMaterial(GROUND_SIZE, groundMask(world, quality === "vr" ? 1024 : 2048)) };
+  }, [world, quality]);
 
   const trees = useMemo(() => {
     const rng = createRng(21);
@@ -110,7 +120,7 @@ export function Landscape({ world, hasPanorama }: { world: World; hasPanorama: b
 
   return (
     <>
-      <mesh geometry={ground.geo} material={ground.mat} />
+      <mesh geometry={ground.geo} material={ground.mat} receiveShadow={quality === "high"} />
       <instancedMesh ref={trunkRef} args={[treeAssets.trunk, treeAssets.trunkMat, trees.length]} visible={!hasPanorama} />
       <instancedMesh ref={canopyRef} args={[treeAssets.canopy, treeAssets.canopyMat, trees.length]} visible={!hasPanorama} />
       <instancedMesh ref={rangeRef} args={[ranges.geo, ranges.mat, ranges.parts.length]} visible={!hasPanorama} />

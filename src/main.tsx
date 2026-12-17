@@ -4,6 +4,7 @@ import CattleLab from "./debug/CattleLab";
 import HerdDebug from "./debug/HerdDebug";
 import MusterApp from "./game/MusterApp";
 import VideoLibrary from "./videos/VideoLibrary";
+import WalkthroughPage from "./walkthrough/WalkthroughPage";
 import { HAS_WEBGL } from "./game/device";
 import { NoWebGL } from "./game/NoWebGL";
 import { startProfileSync } from "./game/profile";
@@ -15,7 +16,7 @@ const SoundLab = import.meta.env.DEV
   ? lazy(() => import("./debug/SoundLab"))
   : null;
 // Pages that draw 3D show a clear message, not a black screen, when the browser can't.
-const needs3D = path !== "/videos" && path !== "/sound" && path !== "/debug";
+const needs3D = path !== "/videos" && path !== "/sound" && path !== "/debug" && path !== "/walkthrough";
 const App =
   needs3D && !HAS_WEBGL
     ? NoWebGL
@@ -25,6 +26,8 @@ const App =
         ? CattleLab
         : path === "/videos"
           ? VideoLibrary
+          : path === "/walkthrough"
+            ? WalkthroughPage
           : path === "/sound" && SoundLab
             ? SoundLab
             : MusterApp;

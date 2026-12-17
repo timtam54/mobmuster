@@ -55,7 +55,7 @@ interface Placed {
 }
 
 /** Every boulder, log and stump in the paddock. */
-export function Rocks({ rocks, deadwood }: { rocks: Rock[]; deadwood: Deadwood[] }) {
+export function Rocks({ rocks, deadwood, shadows = false }: { rocks: Rock[]; deadwood: Deadwood[]; shadows?: boolean }) {
   const groups = useMemo(() => {
     const g: Partial<Record<ModelKey, Placed[]>> = {};
     for (const r of rocks) (g[`rock${r.variant}` as ModelKey] ??= []).push(r);
@@ -65,13 +65,13 @@ export function Rocks({ rocks, deadwood }: { rocks: Rock[]; deadwood: Deadwood[]
   return (
     <>
       {(Object.keys(groups) as ModelKey[]).map((k) => (
-        <InstancedModel key={k} model={k} items={groups[k]!} />
+        <InstancedModel key={k} model={k} items={groups[k]!} shadows={shadows} />
       ))}
     </>
   );
 }
 
-function InstancedModel({ model, items }: { model: ModelKey; items: Placed[] }) {
+function InstancedModel({ model, items, shadows }: { model: ModelKey; items: Placed[]; shadows: boolean }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   useEffect(() => {
     let live = true;
@@ -101,5 +101,5 @@ function InstancedModel({ model, items }: { model: ModelKey; items: Placed[] }) 
   }, [loaded, items, model]);
 
   useEffect(() => () => mesh?.dispose(), [mesh]);
-  return mesh ? <primitive object={mesh} /> : null;
+  return mesh ? <primitive object={mesh} castShadow={shadows} receiveShadow={shadows} /> : null;
 }

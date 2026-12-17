@@ -1,4 +1,6 @@
-@import "tailwindcss";
+/* Only the app's code has class names: don't scan assets-src (transcripts, audio, scripts) or the
+   footage and static files, which made every reload slow. */
+@import "tailwindcss" source("../src");
 
 html,
 body,

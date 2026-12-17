@@ -87,7 +87,7 @@ function makeImpostor(gl: THREE.WebGLRenderer, model: TreeModel): THREE.Texture 
 }
 
 /** The paddock's timber: full models close to the camera, pictures further off, and a shade patch under each. */
-export function Trees({ trees }: { trees: Tree[] }) {
+export function Trees({ trees, shadows = false }: { trees: Tree[]; shadows?: boolean }) {
   const gl = useThree((s) => s.gl);
   const [model, setModel] = useState<TreeModel | null>(null);
 
@@ -105,6 +105,7 @@ export function Trees({ trees }: { trees: Tree[] }) {
 
   const view = useMemo(() => (model && trees.length > 0 ? new TreeView(gl, model, trees) : null), [gl, model, trees]);
   useEffect(() => () => view?.dispose(), [view]);
+  useEffect(() => view?.setShadows(shadows), [view, shadows]);
   useFrame(({ camera }) => view?.update(camera));
   return view ? <primitive object={view.group} /> : null;
 }
@@ -159,6 +160,15 @@ class TreeView {
     this.shade.instanceMatrix.needsUpdate = true;
     this.order = trees.map((_, i) => i);
     this.group.add(this.shade, this.far, ...this.near);
+  }
+
+  /** Near (full-detail) trees cast real shadows; the shade patch stays as soft ground shade. */
+  setShadows(on: boolean) {
+    for (const mesh of this.near) {
+      mesh.castShadow = on;
+      mesh.receiveShadow = on;
+    }
+    (this.shade.material as THREE.MeshBasicMaterial).opacity = on ? 0.3 : 0.55;
   }
 
   update(camera: THREE.Camera) {

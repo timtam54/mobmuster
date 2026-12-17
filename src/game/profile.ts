@@ -10,7 +10,7 @@ const SKIP_KEY = "muster-user-skip";
 /** The people to pick from when the server can't be reached (the server's list is used when it can). */
 export const PEOPLE = ["Clancy", "Johno", "Pete", "Tim"];
 /** The settings that follow a person (localStorage keys). */
-const SYNCED = ["muster-tuning", "muster-setup", "muster-coach-mode", "muster-vr-control", "muster-vr-panel"];
+const SYNCED = ["muster-tuning", "muster-setup", "muster-coach-mode", "muster-vr-control", "muster-vr-panel", "muster-progress"];
 
 export function currentUser(): string | null {
   try {

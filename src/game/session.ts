@@ -4,6 +4,7 @@ import { cloneConfig, type HerdConfig } from "@/src/sim/config";
 import { createHerd, stepHerd, yardedCount, type Herd } from "@/src/sim/herd";
 import { findGroups } from "@/src/sim/metrics";
 import { createWorld, hasObstacles, moveWithFences, pushOutOfObstacles, type ObstacleHit, type World } from "@/src/sim/world";
+import { scenarioFor } from "./scenarios";
 import { DEFAULT_SETUP, normaliseSetup, type MusterSetup } from "./setup";
 
 const SIM_STEP = 1 / 60;
@@ -90,6 +91,8 @@ export function createSession(
 ): Session {
   const setup = normaliseSetup(setupIn);
   const yardWork = setup.exercise === "yards";
+  // A skill exercise (ring a fresh mob, roll a fast lead, ...) sets up its own mob and start.
+  const scenario = scenarioFor(setup.exercise);
   // Yard work: the paddock gate is shut behind you.
   const world = createWorld({
     yards: setup.yards,
@@ -99,13 +102,14 @@ export function createSession(
     water: setup.water !== false,
     seed,
     closePaddockGate: yardWork,
+    ...(scenario?.gateWidth ? { gateWidth: scenario.gateWidth } : {}),
     // Room for the whole mob at about 2.5 m² a head.
     finalYardSize: Math.max(30, Math.ceil(Math.sqrt(setup.mobSize * 2.5))),
   });
-  const config = cloneConfig({ count: setup.mobSize, ...overrides });
+  const config = cloneConfig({ count: setup.mobSize, ...scenario?.herd, ...overrides });
   const herd = createHerd(config, world, seed);
   if (yardWork) penInHoldingYard(world, herd);
-  return {
+  const s: Session = {
     id: nextId++,
     world,
     herd,
@@ -123,6 +127,8 @@ export function createSession(
     accumulator: 0,
     timeScale: 1,
   };
+  scenario?.prepare(s);
+  return s;
 }
 
 export function advanceSession(s: Session, frameDt: number): void {
