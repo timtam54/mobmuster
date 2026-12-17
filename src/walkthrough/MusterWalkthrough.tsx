@@ -6,6 +6,9 @@ import {
   ControllersScreen,
   controllerRects,
   HandsScreen,
+  HerdScreen,
+  herdRects,
+  VideoShot,
   hudRect,
   obsRect,
   replayLayout,
@@ -78,6 +81,11 @@ function screens(p: boolean): Record<string, ReactNode> {
     replay: <ReplayScreen p={p} />,
     replay2: <ReplayScreen p={p} scrubbed />,
     videos: <VideosScreen p={p} />,
+    herdTop: <HerdScreen p={p} shot="top" />,
+    herdFlighty: <HerdScreen p={p} shot="flighty" />,
+    herdHabits: <HerdScreen p={p} shot="habits" />,
+    herdOff: <HerdScreen p={p} shot="off" />,
+    habitVideo: <VideoShot p={p} />,
     vrHome: <VrHomeScreen p={p} />,
     vrBrowser: <VrBrowserScreen p={p} />,
     vrEyes: <VrEyesScreen p={p} />,
@@ -115,6 +123,7 @@ function steps(p: boolean): WalkStep[] {
   const C = controllerRects(p);
   const vrb = vrButtonRects(p);
   const who = whoLayout(p)[0].r;
+  const Hd = herdRects(p);
   const z = p ? 1.25 : 1.6; // zoom on a card or button
   const zw = p ? 1.1 : 1.3; // zoom on a wide part
   return [
@@ -151,6 +160,17 @@ function steps(p: boolean): WalkStep[] {
     // --- Clancy's videos
     { screen: "start", caption: "Modelling Cattle from Videos", detail: "Each of Clancy's videos: his point, his words, and how the game's cattle match it.", ...on(S.videos, z, true) },
     { screen: "videos", caption: "Clancy's observations", detail: "Things he's told us that aren't in a video, and how the game matches them. Each is a habit you can switch on or off in Herd settings.", ...on(obsRect(p), zw) },
+
+    // --- Herd settings and habits
+    { screen: "start", caption: "Herd settings: how the cattle behave", detail: "Tune the herd, or switch habits on and off. It saves to your name.", ...on(S.herd, z, true) },
+    { screen: "herdTop", caption: "Simple or Advanced", detail: "Simple: a few plain sliders. Advanced: every setting, with what it does.", ...on(Hd.mode, p ? 1.3 : 1.7) },
+    { screen: "herdTop", caption: "Start from a preset", detail: "Clancy's settings, quiet weaners, a fresh mob, or a big mob of cows.", ...on(Hd.presets, p ? 1.2 : 1.5) },
+    { screen: "herdFlighty", caption: "Point at a setting: the map shows what it does", detail: "Here, how flighty they are: each animal's flight zone, fresh cattle in orange.", focus: { ...mid(Hd.map), scale: p ? 1.1 : 1.15 }, ring: pad(Hd.slider) },
+    { screen: "herdHabits", caption: "Habits: the behaviours Clancy describes", detail: "Ringing, rolling the lead, mothering, drifting to water and shade, mobs merging and more.", ...on(Hd.habits, p ? 1.05 : 1.2) },
+    { screen: "herdHabits", caption: "Switch a habit off", detail: "Here, mothering: the cows stop going back for lost calves.", ...on(Hd.sw, p ? 1.6 : 2, true) },
+    { screen: "herdOff", caption: "Off: watch what changes", detail: "Handy for seeing what a habit is doing. Switch it back on, or press reset all.", ...on(Hd.row.x < Hd.sw.x ? { x: Hd.row.x, y: Hd.row.y, w: Hd.sw.x + Hd.sw.w - Hd.row.x, h: Hd.row.h } : Hd.sw, p ? 1.4 : 1.8) },
+    { screen: "herdHabits", caption: "Its name opens Clancy's video", ...on(Hd.row, p ? 1.5 : 1.9, true) },
+    { screen: "habitVideo", caption: "Clancy on mothering up", detail: "His video, his point in a few lines, and his own words: click a quote to jump to that moment." },
 
     // --- VR
     { screen: "vrHome", caption: "In the VR headset: the Muster icon", detail: "Press the Meta button (∞) on the right controller and scroll to the bottom of the screen.", ...on(vrIconRect(p), p ? 1.5 : 1.8, true) },

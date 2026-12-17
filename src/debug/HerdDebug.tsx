@@ -24,9 +24,9 @@ const HABITS: { label: string; hint: string; video?: number; obs?: string; off: 
   { label: "Ringing", hint: "circling the mob sets it milling", video: 41, off: { millWeight: 0 } },
   { label: "Ringing trains them", hint: "rung cattle tuck in and test less", video: 75, off: { trainRate: 0, trainSpread: 0 } },
   { label: "Rolling the lead", hint: "a fast lead turned back comes away slower", video: 43, off: { leadRollDistance: 0 } },
-  { label: "Mothering", hint: "cows go back for lost calves", video: 107, off: { motherReturnWeight: 0, mismotherAgitation: 0 } },
-  { label: "Walking mindset", hint: "a mob walked on keeps walking", video: 125, off: { momentumGain: 0 } },
-  { label: "Drift to water", hint: "left alone, they head for the dam", video: 119, off: { waterWeight: 0 } },
+  { label: "Mothering", hint: "cows go back for lost calves", video: 97, off: { motherReturnWeight: 0, mismotherAgitation: 0 } },
+  { label: "Walking mindset", hint: "a mob walked on keeps walking", video: 66, off: { momentumGain: 0 } },
+  { label: "Drift to water", hint: "left alone, they head for the dam", video: 66, off: { waterWeight: 0 } },
   { label: "Drift to shade", hint: "left alone, they camp under trees", video: 49, off: { shadeWeight: 0 } },
   { label: "Hiding in timber", hint: "a rider behind a tree is out of sight", video: 50, off: { timberHidePressure: 1 } },
   { label: "Pull to the yard", hint: "cattle already in draw the rest", video: 48, off: { yardDrawBoost: 0 } },
@@ -346,8 +346,9 @@ export default function HerdDebug() {
   const largest = m?.groups[0];
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[#2b2a24] font-sans text-[13px] text-stone-200 antialiased">
-      <div className="relative min-w-0 flex-1">
+    // On a phone: the map across the top, the panel full width below it; side by side on wider screens.
+    <div className="flex h-screen w-full flex-col overflow-hidden bg-[#2b2a24] font-sans text-[13px] text-stone-200 antialiased md:flex-row">
+      <div className="relative h-[38vh] min-w-0 shrink-0 md:h-auto md:flex-1">
         <canvas ref={canvasRef} className="block h-full w-full" />
         <div
           role="status"
@@ -358,7 +359,7 @@ export default function HerdDebug() {
         >
           ✓ Settings saved
         </div>
-        <div className="pointer-events-none absolute left-3 top-3 space-y-0.5 rounded-lg bg-[#1f1e1a]/85 p-3 text-xs leading-5 tabular-nums shadow-lg">
+        <div className="pointer-events-none absolute left-3 top-3 hidden space-y-0.5 rounded-lg md:block bg-[#1f1e1a]/85 p-3 text-xs leading-5 tabular-nums shadow-lg">
           <div className="text-sm font-bold text-stone-50">
             Yarded {m?.yarded ?? 0} / {m?.total ?? 0} &nbsp; {formatTime(hud?.time ?? 0)}
           </div>
@@ -396,13 +397,13 @@ export default function HerdDebug() {
             </div>
           </div>
         )}
-        <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg bg-[#1f1e1a]/85 px-3 py-2 text-xs leading-5 text-stone-300">
+        <div className="pointer-events-none absolute bottom-3 left-3 hidden rounded-lg md:block bg-[#1f1e1a]/85 px-3 py-2 text-xs leading-5 text-stone-300">
           W/S or ↑/↓ throttle/brake · A/D or ←/→ steer · R new herd · P pause · F follow · Z flight zones · 1/2/4
           speed · wheel zoom
         </div>
       </div>
 
-      <aside className="w-[22rem] shrink-0 space-y-3 overflow-y-auto border-l border-stone-700/70 bg-[#1f1e1a] p-3 leading-snug">
+      <aside className="min-h-0 w-full flex-1 space-y-3 overflow-y-auto border-t border-stone-700/70 bg-[#1f1e1a] p-3 leading-snug md:w-[22rem] md:flex-none md:shrink-0 md:border-l md:border-t-0">
         <a href="/" className="block rounded-full bg-amber-500 px-3 py-2 text-center font-semibold text-black hover:bg-amber-400">
           ← Back to the game
         </a>

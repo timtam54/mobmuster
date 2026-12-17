@@ -4,7 +4,9 @@ import type { ReactNode } from "react";
  * Hand-built copies of the game's screens for the walkthrough (not screenshots): the same layout,
  * colours and wording as the real pages, drawn on the player's fixed canvas (computer 1200 × 760,
  * phone 390 × 844). Things that get ringed or clicked are absolutely placed boxes, so the steps'
- * coordinates are exact. Copies: src/game/MusterApp.tsx (start screen, corner panel, result),
+ * coordinates are exact. The 3D game views and the herd settings and video pages are real captures
+ * (static/walkthrough/*.jpg, rendered headlessly at these sizes); the panels drawn over them are copies.
+ * Copies: src/game/MusterApp.tsx (start screen, corner panel, result),
  * SetupPanel.tsx, CoachSwitch.tsx, WhoPicker.tsx, ReplayView.tsx, src/videos/VideoLibrary.tsx,
  * and the VR panel and buttons in src/scene/VRRig.tsx. Update them when those change.
  */
@@ -29,77 +31,22 @@ export const canvas = (p: boolean) => (p ? { W: 390, H: 844 } : { W: 1200, H: 76
 // ---------------------------------------------------------------------------------------------
 // The paddock, from the saddle
 
-/** A Brahman from the side, far off (s = size). */
-function Cow({ x, y, s = 1, red = false, flip = false }: { x: number; y: number; s?: number; red?: boolean; flip?: boolean }) {
-  const c = red ? "#9a5a34" : "#d6d0c2";
-  return (
-    <g transform={`translate(${x},${y}) scale(${flip ? -s : s},${s})`}>
-      <ellipse cx="0" cy="0" rx="14" ry="7" fill={c} />
-      <ellipse cx="-4" cy="-6" rx="5" ry="3" fill={c} />
-      <ellipse cx="15" cy="-3" rx="5" ry="4" fill={c} />
-      <rect x="-10" y="4" width="2.5" height="9" fill={c} />
-      <rect x="-3" y="4" width="2.5" height="9" fill={c} />
-      <rect x="5" y="4" width="2.5" height="9" fill={c} />
-      <rect x="10" y="4" width="2.5" height="9" fill={c} />
-    </g>
-  );
+
+/**
+ * The paddock from the saddle: a real render of the game (captured headlessly from MusterScene at the
+ * walkthrough's canvas size: static/walkthrough/saddle-*.jpg, strung-*.jpg). The horse's ears and mane
+ * are in the picture.
+ */
+export function Paddock({ p, mob = "near" }: { p: boolean; mob?: "near" | "strung" | "none"; trees?: boolean }) {
+  return <Shot name={mob === "strung" ? "strung" : "saddle"} p={p} />;
 }
 
-export function Paddock({ p, mob = "near", trees = false }: { p: boolean; mob?: "near" | "strung" | "none"; trees?: boolean }) {
-  const { W, H } = canvas(p);
-  const hz = H * 0.46;
-  const cows: [number, number, number, boolean][] =
-    mob === "near"
-      ? Array.from({ length: 26 }, (_, i) => [W * (0.3 + ((i * 37) % 40) / 100), hz + 18 + ((i * 13) % 22), 0.7 + ((i * 7) % 5) / 10, i % 5 === 0])
-      : mob === "strung"
-        ? Array.from({ length: 20 }, (_, i) => [W * (0.2 + i * 0.03), hz + 14 + i * 1.6, 0.6 + i * 0.03, i % 6 === 0])
-        : [];
-  return (
-    <svg className="absolute inset-0" width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
-      <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#9fc1e0" />
-          <stop offset="1" stopColor="#e9e1cc" />
-        </linearGradient>
-        <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#a08a5c" />
-          <stop offset="1" stopColor="#6e5a3a" />
-        </linearGradient>
-      </defs>
-      <rect width={W} height={hz} fill="url(#sky)" />
-      <path d={`M0 ${hz} Q ${W * 0.25} ${hz - 30} ${W * 0.5} ${hz - 8} T ${W} ${hz - 14} V ${hz} Z`} fill="#8b8f74" opacity="0.7" />
-      <rect y={hz} width={W} height={H - hz} fill="url(#ground)" />
-      <line x1="0" y1={hz + 4} x2={W} y2={hz + 2} stroke="#5c4a32" strokeWidth="1.5" strokeDasharray="10 6" opacity="0.6" />
-      {trees &&
-        [0.12, 0.78, 0.9].map((f, i) => (
-          <g key={i} transform={`translate(${W * f},${hz + 10})`}>
-            <rect x="-3" y="-30" width="6" height="36" fill="#d9d2c0" />
-            <ellipse cx="0" cy="-42" rx="34" ry="22" fill="#5f7a45" />
-          </g>
-        ))}
-      {cows.map(([x, y, s, r], i) => (
-        <Cow key={i} x={x} y={y} s={s} red={r} flip={i % 3 === 0} />
-      ))}
-      {Array.from({ length: p ? 40 : 90 }, (_, i) => {
-        const x = (i * 97) % W;
-        const y = hz + 40 + ((i * 53) % (H - hz - 40));
-        return <path key={i} d={`M${x} ${y} l -4 -12 M${x} ${y} l 1 -14 M${x} ${y} l 5 -11`} stroke="#3f3a22" strokeWidth="1.4" opacity="0.7" />;
-      })}
-    </svg>
-  );
+/** A real capture of the game or a page (static/walkthrough/<name>-d.jpg computer, -p.jpg phone). */
+export function Shot({ name, p }: { name: string; p: boolean }) {
+  return <img src={`/walkthrough/${name}-${p ? "p" : "d"}.jpg`} alt="" className="absolute inset-0 h-full w-full object-cover" draggable={false} />;
 }
 
 /** The horse's ears and neck at the bottom of the view. */
-export function Ears({ p }: { p: boolean }) {
-  const { W, H } = canvas(p);
-  const cx = W / 2;
-  return (
-    <svg className="absolute inset-0" width={W} height={H}>
-      <path d={`M${cx - 70} ${H} Q ${cx - 40} ${H - 90} ${cx - 30} ${H - 120} Q ${cx - 18} ${H - 90} ${cx - 10} ${H}`} fill="#6b6259" />
-      <path d={`M${cx + 10} ${H} Q ${cx + 18} ${H - 90} ${cx + 30} ${H - 120} Q ${cx + 40} ${H - 90} ${cx + 70} ${H}`} fill="#6b6259" />
-    </svg>
-  );
-}
 
 // ---------------------------------------------------------------------------------------------
 // Start screen (MusterApp start card)
@@ -346,7 +293,6 @@ export function RideScreen({
   return (
     <div className="absolute inset-0 font-sans text-stone-100">
       <Paddock p={p} mob={strung ? "strung" : "near"} trees />
-      <Ears p={p} />
       <Box r={hudRect(p)} className="rounded-lg bg-black/45 px-4 py-3 text-sm leading-6">
         <div className="text-lg font-semibold">
           Yarded 0 / 130 <span className="ml-1 text-xs font-normal text-stone-400">goal 117</span>
@@ -397,40 +343,56 @@ export function RideScreen({
 
 export function AboveScreen({ p }: { p: boolean }) {
   const { W, H } = canvas(p);
-  const lab = "absolute whitespace-nowrap rounded-full px-3 py-1 text-sm font-semibold shadow-lg -translate-x-1/2";
   return (
     <div className="absolute inset-0 font-sans">
-      <svg className="absolute inset-0" width={W} height={H}>
-        <rect width={W} height={H} fill="#8a7a55" />
-        <rect x={W * 0.38} y={H * 0.04} width={W * 0.24} height={H * 0.14} fill="#6b5338" stroke="#c9b38a" />
-        <line x1={W * 0.1} y1={H * 0.18} x2={W * 0.9} y2={H * 0.18} stroke="#c9b38a" strokeWidth="2" />
-        <line x1={W * 0.46} y1={H * 0.18} x2={W * 0.54} y2={H * 0.18} stroke="#f59e0b" strokeWidth="5" />
-        {Array.from({ length: 60 }, (_, i) => (
-          <circle key={i} cx={W * 0.3 + ((i * 29) % 120)} cy={H * 0.55 + ((i * 17) % 70)} r="3.5" fill="#d6d0c2" />
-        ))}
-        {Array.from({ length: 20 }, (_, i) => (
-          <circle key={i} cx={W * 0.68 + ((i * 23) % 70)} cy={H * 0.4 + ((i * 11) % 40)} r="3.5" fill="#9a5a34" />
-        ))}
-        <circle cx={W * 0.42} cy={H * 0.78} r="7" fill="#60a5fa" />
-      </svg>
-      <span className={`${lab} bg-amber-500 text-black`} style={{ left: W * 0.5, top: H * 0.2 }}>
-        Open gate
-      </span>
-      <span className={`${lab} bg-black/70 text-stone-100`} style={{ left: W * 0.5, top: H * 0.06 }}>
-        Yards: bring them in here
-      </span>
-      <span className={`${lab} bg-black/55 text-xs text-stone-100`} style={{ left: W * 0.36, top: H * 0.5 }}>
-        96 head
-      </span>
-      <span className={`${lab} bg-black/55 text-xs text-stone-100`} style={{ left: W * 0.72, top: H * 0.35 }}>
-        34 head
-      </span>
-      <span className={`${lab} bg-sky-500 text-black`} style={{ left: W * 0.42, top: H * 0.82 }}>
-        You
-      </span>
+      <Shot name="above" p={p} />
       <Box r={{ x: W / 2 - (p ? 170 : 220), y: H - 60, w: p ? 340 : 440, h: 36 }} className="flex items-center justify-center rounded-full bg-black/60 text-sm text-stone-100">
         View from above · muster paused{p ? "" : " · G or an arrow key to ride on"}
       </Box>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Herd settings (/debug): real captures, with the positions of what the steps ring and click
+// (measured with getBoundingClientRect when captured).
+
+export function herdRects(p: boolean) {
+  return p
+    ? {
+        herdButton: startLayout(p).herd,
+        mode: { x: 16, y: 507, w: 358, h: 38 },
+        presets: { x: 16, y: 584, w: 358, h: 230 },
+        slider: { x: 25, y: 574, w: 340, h: 54 },
+        map: { x: 60, y: 8, w: 270, h: 304 },
+        habits: { x: 16, y: 316, w: 358, h: 520 },
+        row: { x: 25, y: 523, w: 291, h: 41 },
+        sw: { x: 311, y: 522, w: 54, h: 41 },
+      }
+    : {
+        herdButton: startLayout(p).herd,
+        mode: { x: 862, y: 186, w: 326, h: 38 },
+        presets: { x: 862, y: 280, w: 326, h: 182 },
+        slider: { x: 874, y: 595, w: 301, h: 54 },
+        map: { x: 110, y: 100, w: 630, h: 640 },
+        habits: { x: 862, y: 2, w: 326, h: 612 },
+        row: { x: 874, y: 201, w: 252, h: 41 },
+        sw: { x: 1121, y: 200, w: 54, h: 41 },
+      };
+}
+
+export function HerdScreen({ p, shot }: { p: boolean; shot: "top" | "habits" | "off" | "flighty" }) {
+  return (
+    <div className="absolute inset-0 bg-[#2b2a24]">
+      <Shot name={`herd-${shot}`} p={p} />
+    </div>
+  );
+}
+
+export function VideoShot({ p }: { p: boolean }) {
+  return (
+    <div className="absolute inset-0 bg-[#1f1e1a]">
+      <Shot name="video" p={p} />
     </div>
   );
 }
@@ -693,8 +655,7 @@ export function VrEyesScreen({ p }: { p: boolean }) {
         >
           <div style={{ transform: `translateX(${s * -14}px) scale(${d / (p ? 390 : 1200) * 1.6})`, transformOrigin: "50% 50%", width: p ? 390 : 1200, height: p ? 844 : 760, position: "absolute", left: d / 2 - (p ? 195 : 600), top: d / 2 - (p ? 422 : 380) }}>
             <Paddock p={p} />
-            <Ears p={p} />
-          </div>
+                </div>
         </div>
       ))}
     </div>
@@ -722,7 +683,6 @@ export function VrSaddleScreen({
   return (
     <div className="absolute inset-0 font-sans">
       <Paddock p={p} trees />
-      <Ears p={p} />
       <Box r={panel} className="flex flex-col items-center justify-center rounded-md bg-[#1c1a16]/80 px-3 text-center text-stone-100 shadow-xl" >
         {title && <div className="font-semibold">{title}</div>}
         {lines.map((l) => (
