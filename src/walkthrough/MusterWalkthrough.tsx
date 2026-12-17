@@ -6,6 +6,7 @@ import {
   ControllersScreen,
   controllerRects,
   HandsScreen,
+  Flick,
   HerdScreen,
   herdRects,
   VideoShot,
@@ -38,7 +39,8 @@ import {
  * exercises, riding (the corner panel, the coach, blow-outs, the view from above), after the muster
  * (what cost you stars, watching it back, your best), Clancy's videos and observations, and VR on the
  * Meta Quest (the Muster icon, Ride in VR, the controllers, reins and handlebars, the info panel).
- * Computer and phone versions (docs: JobSafePro's docs/Demo-Walkthroughs.md, rule 2).
+ * Computer only: the trainer is for a VR headset, or a computer without one, not phones. (The screens
+ * still take a phone flag from when there was a phone version; it's always false now.)
  * Screens are hand-built copies in screens.tsx.
  */
 
@@ -77,6 +79,8 @@ function screens(p: boolean): Record<string, ReactNode> {
       />
     ),
     above: <AboveScreen p={p} />,
+    flickRing: <Flick name="ring" />,
+    flickWalk: <Flick name="walk" />,
     result: <ResultScreen p={p} />,
     replay: <ReplayScreen p={p} />,
     replay2: <ReplayScreen p={p} scrubbed />,
@@ -142,9 +146,11 @@ function steps(p: boolean): WalkStep[] {
 
     // --- Riding
     { screen: "ride", caption: "In the saddle", detail: p ? "Thumb stick: up to go, back to slow, sideways to steer. Drag anywhere else to look." : "Arrow keys or W/A/S/D to ride, the mouse to look around." },
+    { screen: "flickRing", caption: "Ringing a fresh mob", detail: "Ride round them and pick up anything that spills off the edge.", duration: 4500 },
     { screen: "ride", caption: "The corner panel", detail: "Yarded and the goal, time and speed, which way the gate is, blow-outs and ones brought back, and how settled the mob is.", ...on(hudRect(p), p ? 1.3 : 1.7) },
     { screen: "rideTip", caption: "The coach talks you through it", detail: "In Clancy's own voice, from his course videos. It follows the stage: ringing a fresh mob first." },
     { screen: "rideBolt", caption: "One blows out: don't chase it", detail: "Let it stand off and settle, then sneak round it. Chase it and it comes back bolder." },
+    { screen: "flickWalk", caption: "Then walk them on", detail: "Settled, strung out and walking towards the gate.", duration: 4500 },
     { screen: "rideWalk", caption: "Walking on: different advice", detail: "Once they're settled and moving, the coach watches the lead, the wings, the tail and any pulling up to feed.", ...on(hudRect(p), p ? 1.3 : 1.7) },
     { screen: "above", caption: p ? "Tap Gate for a view from above" : "Press G for a view from above", detail: "The muster pauses: you, the mobs with their head counts, the gate and the yards." },
 
@@ -193,7 +199,7 @@ function steps(p: boolean): WalkStep[] {
 }
 
 export default function MusterWalkthrough({
-  device = "auto",
+  device = "browser",
   autoStart = false,
   popup = false,
   onExit,

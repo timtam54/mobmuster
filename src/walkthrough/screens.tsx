@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 /**
  * Hand-built copies of the game's screens for the walkthrough (not screenshots): the same layout,
@@ -815,6 +815,36 @@ export function HandsScreen({ p, kind }: { p: boolean; kind: "reins" | "bars" })
           </>
         )}
       </Box>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// A few seconds of the real game, flicked through like a short clip: frames captured a third of a
+// second apart while a rider works the mob (static/walkthrough/flick/<name>-00.jpg …).
+
+const FLICK_FRAMES = 12;
+const FLICK_MS = 260;
+
+export function Flick({ name }: { name: "ring" | "walk" }) {
+  const [f, setF] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setF((n) => (n + 1) % FLICK_FRAMES), FLICK_MS);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <div className="absolute inset-0 bg-black">
+      {/* All frames stacked and loaded up front; only the current one shows, so there's no flicker. */}
+      {Array.from({ length: FLICK_FRAMES }, (_, i) => (
+        <img
+          key={i}
+          src={`/walkthrough/flick/${name}-${String(i).padStart(2, "0")}.jpg`}
+          alt=""
+          draggable={false}
+          className="absolute inset-0 h-full w-full object-cover"
+          style={{ opacity: i === f ? 1 : 0 }}
+        />
+      ))}
     </div>
   );
 }
