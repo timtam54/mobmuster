@@ -16,7 +16,7 @@ const SoundLab = import.meta.env.DEV
   ? lazy(() => import("./debug/SoundLab"))
   : null;
 // Pages that draw 3D show a clear message, not a black screen, when the browser can't.
-const needs3D = path !== "/videos" && path !== "/sound" && path !== "/debug" && path !== "/walkthrough";
+const needs3D = path !== "/videos" && path !== "/sound" && path !== "/debug" && path !== "/walkthrough" && path !== "/demo";
 const App =
   needs3D && !HAS_WEBGL
     ? NoWebGL
@@ -26,7 +26,7 @@ const App =
         ? CattleLab
         : path === "/videos"
           ? VideoLibrary
-          : path === "/walkthrough"
+          : path === "/walkthrough" || path === "/demo"
             ? WalkthroughPage
           : path === "/sound" && SoundLab
             ? SoundLab

@@ -113,19 +113,20 @@ export default function WalkthroughPlayer({ steps: bodySteps, screens: bodyScree
   const screens: Record<string, ReactNode> = {
     ...bodyScreens,
     __intro: (
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-gradient-to-br from-[#2a1c10] via-[#7a4a1e] to-[#2a1c10] px-10 text-center text-white" style={{ height: H }}>
-        <motion.img src="/icons/icon-512.png" alt="Mustering Demo" className={phone ? "h-24 w-24" : "h-32 w-32"} initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.8 }} />
-        <motion.p className={`font-extrabold leading-tight ${phone ? "text-3xl" : "text-5xl"}`} initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3, duration: 0.7 }}>{intro?.title}</motion.p>
-        {intro?.subtitle && <motion.p className={`max-w-2xl text-amber-100 ${phone ? "text-base" : "text-2xl"}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8, duration: 0.7 }}>{intro.subtitle}</motion.p>}
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 overflow-hidden bg-gradient-to-b from-[#c98d4f] via-[#7a4a1e] to-[#2a1c10] px-10 text-center text-white" style={{ height: H }}>
+        {/* Clancy's logo: the rider in the dust, in a circle. */}
+        <motion.img src="/images/clancy-logo.png" alt="Clancy's logo" className={`relative rounded-full shadow-2xl ${phone ? "h-36 w-36" : "h-52 w-52"}`} initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.8 }} />
+        <motion.p className={`relative font-extrabold leading-tight drop-shadow-lg ${phone ? "text-3xl" : "text-5xl"}`} initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3, duration: 0.7 }}>{intro?.title}</motion.p>
+        {intro?.subtitle && <motion.p className={`relative max-w-2xl text-amber-100 drop-shadow ${phone ? "text-base" : "text-2xl"}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8, duration: 0.7 }}>{intro.subtitle}</motion.p>}
       </div>
     ),
     __outro: (
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-gradient-to-br from-gray-950 via-[#2a1c10] to-[#7a4a1e] text-center text-white" style={{ height: H }}>
-        <motion.img src="/icons/icon-512.png" alt="Mustering Demo" className={phone ? "h-28 w-28" : "h-40 w-40"} initial={{ scale: 0.6, opacity: 0, rotate: -8 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ duration: 0.9, type: "spring" }} />
-        <motion.p className={`font-extrabold ${phone ? "text-4xl" : "text-6xl"}`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 overflow-hidden bg-gradient-to-b from-[#2a1c10] via-[#7a4a1e] to-[#c98d4f] text-center text-white" style={{ height: H }}>
+        <motion.img src="/images/clancy-logo.png" alt="Clancy's logo" className={`relative rounded-full shadow-2xl ${phone ? "h-40 w-40" : "h-60 w-60"}`} initial={{ scale: 0.6, opacity: 0, rotate: -8 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ duration: 0.9, type: "spring" }} />
+        <motion.p className={`relative font-extrabold drop-shadow-lg ${phone ? "text-4xl" : "text-6xl"}`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
           <span className="text-white">Mustering</span> <span className="text-amber-400">Demo</span>
         </motion.p>
-        <motion.p className={`text-gray-300 ${phone ? "text-sm" : "text-xl"}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9 }}>Clancy's method, in the saddle</motion.p>
+        <motion.p className={`relative text-amber-100 drop-shadow ${phone ? "text-sm" : "text-xl"}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9 }}>Clancy's method, in the saddle</motion.p>
       </div>
     ),
   }

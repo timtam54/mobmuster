@@ -40,3 +40,7 @@ wrap-around at each end. Total about 2.5 MB.
 | `breath-1` | horse breathing (blowing) | [275388](https://freesound.org/s/275388/) "Horse Breathing" | metaepitome | CC0 |
 | `creak-1` .. `creak-4` | saddle and tack creaks | [481831](https://freesound.org/s/481831/) "R12-63-Sitting Down on Horse Saddle" | craigsmith | CC0 |
 | `creak-5`, `creak-6` | leather creaks | [536187](https://freesound.org/s/536187/) "Leather Creak / Stretching" | IENBA | CC0 |
+
+## Walkthrough music
+
+- `demo-music.mp3`: the walkthrough's background track (/demo). It's JobSafePro's `upbeat-music.mp3`, from the same owner; per JobSafePro's rules its music comes from licensed sources (YouTube Audio Library, Pixabay, Uppbeat or Artlist). Check its licence covers this app too before wider use.
